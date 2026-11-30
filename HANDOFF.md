@@ -31,6 +31,20 @@ Arquivo de passagem de contexto. Leia antes de mexer no código, seja você, um 
 
 Repo do firmware do toy (v1): https://github.com/lama-av/astral-boy
 
+## Documentos de referência no repo (`docs/`)
+
+Estes arquivos são fonte da verdade. **Nunca apague, renomeie ou mova** sem o Raphael pedir; ao mudar algo que eles descrevem, siga o que está neles.
+
+| Arquivo | O que é |
+|---|---|
+| `docs/UX-EDITOR.pdf` | Plano de UX do editor **com os 4 wireframes** (layout, Formas, minimalista, Galeria Céu). Referência visual obrigatória para qualquer mudança de interface |
+| `docs/TAREFA-UX-AGENTE.md` | Roteiro passo a passo da modernização da UI (fases, tokens, testes) |
+| `docs/ARQUITETURA.md` | Camadas do motor, versões (`G1`, `Ed1`, semver) e determinismo |
+| `docs/PROCESSO.md` | Como o trabalho é feito e revisado |
+| `docs/ROADMAP.md` | O que vem depois |
+
+PDFs, wireframes e imagens de referência novos entram em `docs/` (imagens em `docs/img/`) e ganham uma linha nesta tabela.
+
 ## Regras que não podem ser quebradas
 
 1. **O rosto de um bichinho nunca muda depois que nasce.** Mesmo DNA + mesma edição = mesmo rosto, no navegador, no ESP32 e em qualquer versão futura.
