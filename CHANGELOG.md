@@ -2,6 +2,15 @@
 
 Formato: [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/). Versões do motor em semver.
 
+## [0.2.3] — 2026-11-30
+
+### Revertido
+- O editor volta ao estado da 0.2.0. As mudanças de 0.2.1 a 0.3.0 foram feitas por outra IA sem aprovação e pioraram o motor. Continuam no histórico do git (commit aeeef95) e podem ser recuperadas por partes.
+
+### Adicionado
+- PDF do plano de UX do editor em `docs/UX-EDITOR.pdf`.
+- Tags de versão no git (`v0.1.0`, `v0.2.0`) para voltar a qualquer versão.
+
 ## [0.3.0] — 2026-11-30
 
 ### Alterado
