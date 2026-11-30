@@ -1,0 +1,1435 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Nebulosa</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE everyday toy lab: playful but precise, an animator's rig panel
+   IDEA the device itself: a round screen in a coloured case, beside a five-mode rig panel
+   PICTURE the live face on the round 412px screen, bezel tinted by the case colour
+   COLOUR night ground #0c0a17, panels #161328, ink #efeaff, lavender #9d8cff controls, warm #ffd36e for active/rare
+   TYPE Fredoka (soft round toy lettering) + Inter
+   LAYOUT laptop: device sticky left, mode panel right; phone: device sticky on top, panel below */
+:root{color-scheme:dark;--bg:#0c0a17;--panel:#161328;--line:#2b2648;--ink:#efeaff;--mute:#a7a1c8;--acc:#ffd36e;--acc2:#9d8cff;--case:#c9c6d6;--bad:#ff7a7a}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.5 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3,.pose,.chip,.tab,.tier{font-family:Fredoka,Inter,sans-serif}
+.top{display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap;max-width:1280px;margin:0 auto;padding:18px max(4vw,16px) 0}
+h1{font-weight:600;font-size:clamp(26px,3.4vw,36px);line-height:1.05;letter-spacing:-.02em;margin:0}
+.tabs{display:flex;gap:6px;flex-wrap:wrap}
+.tab{min-height:44px;padding:0 16px;border-radius:12px;border:1px solid var(--line);background:var(--panel);color:var(--ink);font-weight:600;font-size:15px;cursor:pointer}
+.tab[aria-selected=true]{background:var(--acc2);color:#140f2a;border-color:var(--acc2)}
+.app{display:grid;grid-template-columns:minmax(0,420px) minmax(0,1fr);gap:clamp(20px,3vw,36px);max-width:1280px;margin:0 auto;padding:18px max(4vw,16px) 48px}
+.stage{position:sticky;top:12px;align-self:start}
+.device{width:min(100%,var(--dw,360px));margin:0 auto;aspect-ratio:var(--ar,.62)}
+.device.real{width:var(--realw)}
+.device canvas{display:block;width:100%;height:100%;cursor:pointer;touch-action:none}
+.status{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;color:var(--mute);font-size:14px;margin:12px 2px 8px}
+.status b{color:var(--ink);font-weight:600}
+.poses,.row-btns{display:flex;flex-wrap:wrap;gap:6px}
+.pose{min-height:40px;padding:0 13px;border-radius:999px;border:1px solid var(--line);background:var(--panel);color:var(--ink);font-weight:600;font-size:14px;cursor:pointer}
+.pose:hover,.tab:hover{border-color:var(--acc2)}
+.pose.on{background:var(--acc);color:#1b1630;border-color:var(--acc)}
+.pose kbd{font:500 11px Inter;opacity:.6;margin-left:5px}
+button:focus-visible,select:focus-visible,input:focus-visible,textarea:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+.seg{display:grid;grid-template-columns:1fr 1fr;gap:4px;background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:4px;margin:12px auto 0;max-width:340px}
+.seg button{min-height:38px;border:0;border-radius:9px;background:transparent;color:var(--mute);font:600 14px Inter;cursor:pointer}
+.seg button[aria-pressed=true]{background:var(--acc2);color:#140f2a}
+.mats{display:grid;grid-template-columns:repeat(auto-fit,minmax(9.5em,1fr));gap:8px}
+.mat{min-height:52px;border:1px solid var(--line);border-radius:12px;background:#0e0c1c;color:var(--ink);font:600 14px Inter;cursor:pointer;text-align:left;padding:8px 12px}
+.mat small{display:block;color:var(--mute);font-weight:500;font-size:12px}
+.mat[aria-pressed=true]{border-color:var(--acc);box-shadow:inset 0 0 0 1px var(--acc)}
+.chk{display:flex;align-items:center;gap:8px;font-size:14px;min-height:36px}
+.chk input{accent-color:var(--acc2);width:18px;height:18px}
+.cpick{display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:14px;min-height:44px}
+.cpick input{width:52px;height:36px;border:1px solid var(--line);border-radius:10px;background:none;padding:2px}
+.fxItem{border:1px solid var(--line);border-radius:12px;padding:8px 12px;margin-top:8px;background:#0e0c1c}
+.fxItem header{display:flex;justify-content:space-between;align-items:center;font-weight:600;font-size:14px}
+.fxItem header .fxDel{min-height:32px;border:1px solid #5a2a3a;border-radius:8px;background:#2a1220;color:#ff9db0;cursor:pointer;font:600 13px Inter;padding:0 10px}
+.fxItem header .fxDel:hover{background:#3a1828}
+.zh{margin:6px 0 6px;font-size:16px}
+.zh small{font:400 12px Inter;color:var(--mute)}
+.zone{display:grid;grid-template-columns:repeat(auto-fill,minmax(96px,1fr));gap:8px;min-height:96px;border:1px dashed var(--line);border-radius:14px;padding:8px;margin-bottom:10px;transition:border-color .15s,background .15s}
+.zone.over{border-color:var(--acc);background:#1d1830}
+.card{border:1px solid var(--line);background:#0e0c1c;border-radius:12px;display:grid;gap:2px;padding:4px 4px 6px;cursor:grab}
+.card.sys{border-style:dashed}
+.card[aria-selected=true]{border-color:var(--acc)}
+.card.drag{opacity:.4}
+.card .cm{border:0;background:none;color:var(--mute);font:500 12px Inter;cursor:pointer;display:grid;gap:3px;justify-items:center;padding:4px 2px}
+.card .cm canvas{width:52px;height:52px}
+.card .cm span{color:var(--ink);text-align:center;line-height:1.2}
+.card .cm small{font-size:10px;text-align:center;line-height:1.2}
+.card .kind{font:500 10px Inter;font-style:normal;color:var(--mute)}
+.card .nv{min-height:28px;font:600 12px Fredoka,Inter;border-radius:999px;border:0;padding:0 6px;text-align:center;cursor:pointer;margin:2px 4px}
+.card .pct{font-size:10.5px;color:var(--mute);text-align:center;line-height:1.25;min-height:2.5em}
+.card .gen{display:flex;align-items:center;justify-content:center;gap:5px;font-size:12px;color:var(--mute);min-height:26px}
+.card .gen input{accent-color:var(--acc);width:15px;height:15px}
+.shapes{display:grid;grid-template-columns:repeat(auto-fill,minmax(84px,1fr));gap:8px}
+.shapes button{border:1px solid var(--line);background:#0e0c1c;border-radius:12px;padding:8px 6px;color:var(--mute);font:500 12px Inter;cursor:pointer;display:grid;gap:4px;justify-items:center}
+.shapes button[aria-pressed=true]{border-color:var(--acc);color:var(--ink)}
+.shapes canvas{width:56px;height:56px}
+.shapes small{font-size:10.5px;color:var(--mute);text-align:center;line-height:1.2}
+.shapes.sys button{border-style:dashed}
+.editorWrap{max-width:440px;margin:0 auto;aspect-ratio:1}
+#fEd{width:100%;height:100%;display:block;background:#0e0c1c;border:1px solid var(--line);border-radius:14px;touch-action:none;cursor:crosshair}
+.cheekRow{display:grid;grid-template-columns:auto minmax(0,1fr);gap:8px;margin-top:12px}
+#cheekBtn[aria-pressed=false],#caseCheekBtn[aria-pressed=false]{background:transparent;color:var(--ink);border-color:var(--line)}
+.mini{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px;font-size:13px;color:var(--mute)}
+.mini label{display:flex;align-items:center;gap:6px;min-height:32px}
+.mini input{accent-color:var(--acc2);width:16px;height:16px}
+.panel{display:grid;gap:14px;align-content:start}
+.editing{font-size:14px;color:var(--mute);background:#120f22;border:1px dashed var(--line);border-radius:12px;padding:8px 12px}
+.editing b{color:var(--acc)}
+.grp{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:14px 16px}
+.grp h2{font-size:19px;font-weight:600;margin:0 0 4px}
+.grp h3{font-size:16px;font-weight:600;margin:12px 0 4px}
+.h{color:var(--mute);font-size:13px;margin:0 0 10px}
+.two{display:grid;grid-template-columns:repeat(auto-fit,minmax(11em,1fr));gap:8px}
+.cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr));gap:4px 18px}
+label.sm{font-size:13px;color:var(--mute);display:block;margin-bottom:2px}
+select,input[type=text],input[type=number]{font:16px Inter;color:var(--ink);background:#0e0c1c;border:1px solid var(--line);border-radius:10px;min-height:44px;padding:0 10px;width:100%}
+input[type=number]{min-height:36px;font-size:14px;padding:0 6px;font-variant-numeric:tabular-nums}
+.codeRow{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:8px;margin:10px 0 4px}
+.err{color:var(--bad);font-size:13px;min-height:18px}
+.btn{min-height:44px;padding:0 16px;border-radius:12px;border:1px solid var(--acc2);background:var(--acc2);color:#140f2a;font:600 15px Inter;cursor:pointer;white-space:nowrap}
+.btn.ghost{background:transparent;color:var(--ink);border-color:var(--line)}
+.btn.sm{min-height:36px;padding:0 12px;font-size:14px}
+.btn:hover{filter:brightness(1.1)}
+.btn:disabled{opacity:.4;cursor:default}
+.ficha{display:grid;grid-template-columns:auto minmax(0,1fr);gap:16px;align-items:start}
+.code{font:600 20px ui-monospace,Menlo,monospace;letter-spacing:.04em}
+.tier{display:inline-block;font-weight:600;font-size:14px;padding:3px 12px;border-radius:999px;background:#241f40;color:var(--mute)}
+.tier.incomum{background:#163a2c;color:#7fe0a0}.tier.raro{background:#1a2c4d;color:#8fc3ff}.tier.epico{background:#3a1f4d;color:#d9b8ff}.tier.lendario{background:#4a3410;color:var(--acc)}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}
+.chip{font-size:13px;font-weight:500;padding:3px 10px;border-radius:999px;background:#241f40;color:var(--mute)}
+.chip.r{background:#3a2a10;color:var(--acc)}
+.swatch{display:inline-block;width:16px;height:16px;border-radius:50%;vertical-align:-3px;margin-right:6px;border:1px solid #fff3}
+.bar{display:grid;grid-template-columns:7.5em minmax(0,1fr);gap:10px;align-items:center;font-size:13px;margin:6px 0}
+.bar .tr{height:10px;border-radius:5px;background:#241f40;position:relative;overflow:hidden}
+.bar .tr i{position:absolute;inset:0 auto 0 0;background:var(--acc2);border-radius:5px}
+.bar .ends{display:flex;justify-content:space-between;color:var(--mute);font-size:11.5px;grid-column:2}
+.sl{display:block;margin:4px 0}
+.sl .t{display:flex;justify-content:space-between;gap:8px;font-size:13.5px;align-items:center}
+.sl output{color:var(--acc2);font-variant-numeric:tabular-nums;white-space:nowrap}
+.sl .dot{width:18px;height:18px;border-radius:50%;border:0;background:transparent;cursor:pointer;padding:0;margin-left:4px;vertical-align:middle}
+.sl .dot.on{background:var(--acc)}
+input[type=range]{width:100%;height:28px;accent-color:var(--acc2);margin:0;cursor:pointer}
+.scroll{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:13.5px}
+th,td{text-align:left;padding:5px 6px;border-bottom:1px solid var(--line);vertical-align:middle}
+th{color:var(--mute);font-weight:500;white-space:nowrap}
+td.n,th.n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+td input[type=number]{width:5.2em}
+td input.w{width:9em}
+.prev{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
+.prev figure{margin:0;text-align:center}
+.prev canvas,.thumbs canvas{width:100%;aspect-ratio:1;border-radius:50%;display:block;background:#000}
+.prev figcaption{font-size:12px;color:var(--mute);margin-top:4px}
+.thumbs{display:grid;grid-template-columns:repeat(auto-fill,minmax(76px,1fr));gap:10px}
+.thumbs button{border:0;background:none;padding:0;cursor:pointer;color:var(--mute);font-size:11px;font-family:inherit}
+.thumbs button:hover canvas{outline:2px solid var(--acc2)}
+.thumbs .lab{display:block;margin-top:3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.dist{display:grid;gap:6px}
+.dist .r{display:grid;grid-template-columns:6.5em minmax(0,1fr) 4.2em 4.2em;gap:8px;align-items:center;font-size:13px}
+.dist .tr{height:14px;background:#241f40;border-radius:4px;position:relative}
+.dist .tr i{position:absolute;inset:0 auto 0 0;border-radius:4px;background:var(--acc2)}
+.dist .tr b{position:absolute;top:-3px;bottom:-3px;width:2px;background:var(--acc)}
+.log{list-style:none;margin:0;padding:0;max-height:220px;overflow:auto;font-size:13.5px}
+.log li{padding:5px 0;border-bottom:1px solid var(--line);display:flex;gap:10px}
+.log time{color:var(--mute);font-variant-numeric:tabular-nums;white-space:nowrap}
+.stim{display:grid;grid-template-columns:repeat(auto-fit,minmax(9em,1fr));gap:8px}
+.state{display:flex;flex-wrap:wrap;gap:6px 16px;font-size:14px;color:var(--mute);margin:10px 0}
+.state b{color:var(--ink)}
+textarea{width:100%;height:150px;font:12px/1.45 ui-monospace,Menlo,monospace;color:#d8d2f5;background:#0e0c1c;border:1px solid var(--line);border-radius:10px;padding:10px;resize:vertical}
+details summary{cursor:pointer;color:var(--acc2);font-size:14px;min-height:32px;display:flex;align-items:center}
+.lock{accent-color:var(--acc);width:16px;height:16px}
+.favs{display:flex;gap:10px;overflow-x:auto;padding-bottom:4px}
+.favs button{flex:none;width:70px;border:0;background:none;padding:0;cursor:pointer;color:var(--mute);font-size:11px;font-family:inherit}
+.favs canvas{width:70px;height:70px;border-radius:50%;display:block}
+[hidden]{display:none!important}
+@media(max-width:860px){.app{grid-template-columns:minmax(0,1fr)}.stage{top:0;z-index:3;background:var(--bg);padding:8px 0 10px}.device{--dw:min(40vw,190px)}.poses{justify-content:center}.pose{min-height:36px;padding:0 10px;font-size:13px}.pose kbd{display:none}.mini{justify-content:center}.prev{grid-template-columns:repeat(2,minmax(0,1fr))}.ficha{grid-template-columns:minmax(0,1fr)}}
+</style>
+</head>
+<body>
+<header class="top">
+  <h1>Nebulosa <span style="font:500 15px Inter;color:var(--mute);letter-spacing:0">motor de rostos do Astral Boy</span></h1>
+  <nav class="tabs" role="tablist" aria-label="Modos">
+    <button class="tab" role="tab" data-m="criar" aria-selected="true">Criar</button>
+    <button class="tab" role="tab" data-m="especie" aria-selected="false">Espécie</button>
+    <button class="tab" role="tab" data-m="poses" aria-selected="false">Poses</button>
+    <button class="tab" role="tab" data-m="formas" aria-selected="false">Formas</button>
+    <button class="tab" role="tab" data-m="sim" aria-selected="false">Simulador</button>
+    <button class="tab" role="tab" data-m="galeria" aria-selected="false">Galeria</button>
+    <button class="tab" role="tab" data-m="corpo" aria-selected="false">Corpo</button>
+  </nav>
+</header>
+<div class="app">
+  <section class="stage">
+    <div class="device" id="device"><canvas id="cv" aria-label="Astral Boy no chaveiro, com o rosto animado"></canvas></div>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;max-width:340px;margin:12px auto 0"><button class="btn" id="shakeBtn">Chacoalhar!</button><button class="btn ghost" id="gravBtn" aria-pressed="false">Gravidade: desligada</button></div>
+    <div class="seg" role="group" aria-label="Visualização"><button data-v="tela" aria-pressed="false">Só o rosto</button><button data-v="chaveiro" aria-pressed="true">Com o corpo</button></div>
+    <div class="status"><span>Pose: <b id="poseName">Neutro</b></span><span id="stCode"></span></div>
+    <div class="poses" id="poses"></div>
+    <div class="cheekRow"><button class="btn" id="caseCheekBtn" aria-pressed="true" style="grid-column:1/-1">Bochechas do case: ligadas</button>
+      <button class="btn" id="cheekBtn" aria-pressed="true">Bochechas da tela: ligadas</button>
+      <select id="cheekSel" aria-label="Formato da bochecha"><option value="dna">Formato do DNA</option><option value="0">Círculo</option><option value="1">Oval deitada</option><option value="2">Oval alta</option></select>
+    </div>
+    <div class="mini">
+      <label><input type="checkbox" id="follow" checked> Seguir mouse (F)</label>
+      <label><input type="checkbox" id="idle" checked> Vida própria (espaço)</label>
+      <label><input type="checkbox" id="phys" checked> Física</label>
+      <button class="btn ghost sm" id="real">Tamanho real</button>
+      
+      <button class="btn ghost sm" id="undo" title="Ctrl+Z" disabled>Desfazer</button>
+      <button class="btn ghost sm" id="redo" title="Ctrl+Shift+Z" disabled>Refazer</button>
+    </div>
+  </section>
+
+  <section class="panel">
+    <div class="editing" id="editing"></div>
+
+    <!-- CRIAR -->
+    <div data-mode="criar">
+      <div class="grp">
+        <h2>DNA astral</h2>
+        <p class="h">O arquétipo define o temperamento. O código vem do chip (MAC) + edição. Cole um código do card ou um MAC.</p>
+        <div class="two">
+          <div><label class="sm" for="arch">Arquétipo (temperamento)</label><select id="arch"></select></div>
+          <div><label class="sm" for="ed">Edição</label><select id="ed"><option value="petg">PETG</option><option value="resina">Resina / especial</option></select></div>
+        </div>
+        <div class="codeRow">
+          <input type="text" id="code" aria-label="Código ou MAC" spellcheck="false" autocomplete="off">
+          <button class="btn ghost" id="apply">Aplicar</button>
+          <button class="btn" id="roll">Gerar DNA <kbd style="opacity:.6;font-size:11px">G</kbd></button>
+        </div>
+        <div class="err" id="codeErr"></div>
+        <label class="sl" for="luck"><span class="t">Sorte (só para teste, multiplica as chances de incomum e raro)<output id="oLuck">×1</output></span><input type="range" id="luck" min="1" max="5" step="0.5" value="1"></label>
+      </div>
+      <div class="grp" style="margin-top:14px">
+        <h2>Corpo</h2>
+        <p class="h">Simulação de cor e material, separada do DNA. Trocar o DNA não muda o corpo.</p>
+        <div class="two">
+          <div><label class="sm" for="qMat">Material</label><select id="qMat" data-bk="material"></select></div>
+          <div style="display:flex;align-items:end;gap:8px"><button class="btn" id="qGen" style="flex:1">Sortear cores e material</button><button class="btn ghost" id="qMore">Mais opções</button></div>
+        </div>
+        <div class="cols" style="margin-top:8px">
+          <label class="cpick">Corpo <input type="color" data-bk="cor" value="#c9c6d6"></label>
+          <label class="cpick">Argola <input type="color" data-bk="arg" value="#a3a0b0"></label>
+          <label class="cpick">Bochecha do case esquerda <input type="color" data-bk="ccCor" value="#f050c0"></label>
+          <label class="cpick">Bochecha do case direita <input type="color" data-bk="ccCor2" value="#f050c0"></label>
+        </div>
+        <div class="h" style="margin:6px 0 0">Código do corpo: <b id="qCode" style="color:var(--ink)">Padrão</b></div>
+      </div>
+      <div class="grp" style="margin-top:14px">
+        <div class="ficha">
+          <div>
+            <div class="code" id="fCode"></div>
+            <div style="margin-top:6px"><span class="tier" id="fTier"></span></div>
+          </div>
+          <div>
+            <div id="fArch" style="font-weight:600"></div>
+            <div style="font-size:14px;color:var(--mute)" id="fFav"></div>
+            <div class="chips" id="fChips"></div>
+          </div>
+        </div>
+        <div id="fBars"></div>
+        <div class="row-btns" style="margin-top:10px">
+          <button class="btn sm" id="fav">Salvar nos favoritos</button>
+          <button class="btn ghost sm" id="copyFicha">Copiar ficha</button>
+        </div>
+        <div class="err" id="lockNote" style="color:var(--acc)"></div>
+      </div>
+      <div class="grp" style="margin-top:14px">
+        <h2>Favoritos</h2>
+        <div class="favs" id="favs"></div>
+        <p class="h" id="favEmpty">Nenhum ainda. Salve os DNAs que você curtir para comparar.</p>
+      </div>
+      <div class="grp" style="margin-top:14px">
+        <details>
+          <summary>Genoma em bytes e travas</summary>
+          <p class="h">Trave um gene e aperte Gerar DNA: só os destravados mudam. Um DNA com travas fica marcado como modificado.</p>
+          <div class="scroll"><table id="genome"></table></div>
+        </details>
+      </div>
+    </div>
+
+    <!-- ESPECIE -->
+    <div data-mode="especie" hidden>
+      <div class="grp">
+        <h2>Genes de forma</h2>
+        <p class="h">Faixa (mínimo e máximo) dos genes em sino, chances (%) dos genes de categoria. Muda todos os bichinhos desta espécie.</p>
+        <div class="scroll"><table id="spForma"></table></div>
+        <div class="row-btns" style="margin-top:10px"><button class="btn sm" id="explore">Explorar fora do DNA <kbd style="opacity:.6;font-size:11px">R</kbd></button><button class="btn ghost sm" id="backDna">Voltar ao DNA</button></div>
+      </div>
+      <div class="grp">
+        <h2>Arquétipos (médias de personalidade)</h2>
+        <p class="h">O DNA varia em sino em torno destes valores (desvio ~10% da faixa, corte em ±25%).</p>
+        <div class="scroll"><table id="spArch"></table></div>
+      </div>
+      <div class="grp">
+        <h2>Peso por raridade das formas</h2>
+        <p class="h">Quanto pesa cada nível no sorteio das formas. Uma forma comum com 100 sai 20 vezes mais que uma rara com 5, entre as formas ativas do mesmo tipo.</p>
+        <div class="scroll"><table id="spPeso"></table></div>
+      </div>
+      <div class="grp">
+        <h2>Traços raros (%)</h2>
+        <div class="scroll"><table id="spRare"></table></div>
+      </div>
+      <div class="grp">
+        <h2>Exportar especie.json</h2>
+        <textarea id="spJson" readonly aria-label="especie.json"></textarea>
+        <div class="row-btns" style="margin-top:8px"><button class="btn sm" id="copySp">Copiar especie.json</button><button class="btn ghost sm" id="importSp">Importar do texto colado</button><button class="btn ghost sm" id="resetSp">Restaurar padrão</button></div>
+        <div class="err" id="spErr"></div>
+      </div>
+    </div>
+
+    <!-- POSES -->
+    <div data-mode="poses" hidden>
+      <div class="grp">
+        <h2>Prévia em 4 rostos</h2>
+        <p class="h">A pose é um delta sobre o rosto neutro. Ela precisa funcionar em todos.</p>
+        <div class="prev" id="prev"></div>
+      </div>
+      <div class="grp">
+        <h2 id="poseTitle">Pose</h2>
+        <p class="h">Tamanhos multiplicam (+0,20 = 20% maior). O resto soma. O ponto amarelo marca o que foi alterado; clique nele para zerar.</p>
+        <div class="two" id="poseFormas" style="margin-bottom:12px"></div>
+        <div class="cols" id="poseSliders"></div>
+        <div class="row-btns" style="margin-top:10px"><button class="btn ghost sm" id="zeroPose">Zerar pose</button></div>
+      </div>
+    </div>
+
+    <!-- FORMAS -->
+    <div data-mode="formas" hidden>
+      <div class="grp">
+        <h2>Biblioteca de formas</h2>
+        <p class="h">Olhos e bocas desenhados à mão. Toda forma vira 96 pontos, então qualquer uma se transforma suavemente em qualquer outra.</p>
+        <div class="seg" id="fTipo" style="margin:0 0 10px;max-width:440px;grid-template-columns:repeat(4,1fr)"><button data-t="olho" aria-pressed="true">Olhos</button><button data-t="pupila" aria-pressed="false">Pupilas</button><button data-t="boca" aria-pressed="false">Bocas</button><button data-t="bochecha" aria-pressed="false">Bochechas</button></div>
+        <div id="zones">
+          <h3 class="zh">Na geração do DNA <small>podem sair num bichinho novo · arraste para cá ou marque "Gerar"</small></h3>
+          <div class="zone" data-zone="on" id="zoneOn"></div>
+          <h3 class="zh">Fora da geração <small>guardadas para poses · arraste para cá para desativar</small></h3>
+          <div class="zone" data-zone="off" id="zoneOff"></div>
+        </div>
+        <p class="h" style="margin:8px 0 0">Formas do sistema (borda tracejada) são calculadas pelo DNA: clique para criar uma cópia editável. Desenhadas: clique para editar; clique de novo (ou duplo clique) para renomear.</p>
+        <div class="row-btns" style="margin-top:10px"><select id="fTemplate" aria-label="Começar de" style="width:auto;flex:1;min-height:36px"></select><button class="btn sm" id="fNew">Nova forma</button><button class="btn ghost sm" id="fDup">Duplicar</button><button class="btn ghost sm" id="fDel">Apagar</button></div>
+      </div>
+      <div class="grp">
+        <h2 id="fTitle">Editor</h2>
+        <p class="h">Roda do mouse dá zoom; arraste no vazio (ou com espaço, ou botão do meio) para mover a vista. Você desenha o elemento da esquerda do rosto; com "espelhados: sim", o da direita é o espelho dele pelo centro do rosto. Arraste pontos e alças; clique num ponto (sem arrastar) para alternar entre quina reta e curva suave. A forma aparece no rosto enquanto você desenha. Arraste dentro da caixa azul para mover tudo, os quadradinhos azuis para escalar (Shift mantém a proporção) e a bolinha acima da caixa para girar (Shift trava de 15 em 15°). Duplo clique na linha adiciona ponto sem deformar a curva; Delete apaga; setas movem o ponto selecionado (ou a forma toda), Shift anda mais. Alt na alça quebra a simetria; Ctrl na alça espelha a outra com o mesmo tamanho.</p>
+        <div class="editorWrap"><canvas id="fEd" aria-label="Editor de forma"></canvas></div>
+        <div class="row-btns" style="margin-top:8px;justify-content:center"><button class="btn ghost sm" id="edOut" aria-label="Diminuir zoom">−</button><button class="btn ghost sm" id="edFit">Ajustar vista</button><button class="btn ghost sm" id="edIn" aria-label="Aumentar zoom">+</button></div>
+        <div class="row-btns" style="margin-top:8px"><button class="btn sm" id="fSym" aria-pressed="true">Olhos espelhados: sim</button><button class="btn sm" id="fAdd">Adicionar ponto</button><label class="chk" style="min-height:36px"><input type="checkbox" id="fAddMode"> Clique na linha adiciona ponto</label></div>
+        <div class="row-btns" style="margin-top:6px"><button class="btn ghost sm" id="fCorner">Ponto: suave ↔ quina</button><button class="btn ghost sm" id="fRotL">Girar −15°</button><button class="btn ghost sm" id="fRotR">Girar +15°</button><button class="btn ghost sm" id="fRot90">Girar 90°</button><button class="btn ghost sm" id="fCenter">Centralizar</button><button class="btn ghost sm" id="fFit">Encaixar no círculo</button><button class="btn ghost sm" id="fFlipH">Espelhar ↔</button><button class="btn ghost sm" id="fFlipV">Espelhar ↕</button></div>
+        <div class="two" style="margin-top:10px">
+          <div><label class="sm" for="fNome">Nome</label><input type="text" id="fNome"></div>
+          <div><label class="sm" for="fEstilo">Estilo</label><select id="fEstilo"><option value="fill">Preenchido</option><option value="stroke">Contorno</option></select></div>
+        </div>
+        <label class="sl" for="fTraco"><span class="t">Espessura do contorno<output id="oTraco"></output></span><input type="range" id="fTraco" min=".01" max="1" step=".01"></label>
+        <label class="sl" for="fGap" id="fGapRow"><span class="t">Distância entre olhos<output id="oGap"></output></span><input type="range" id="fGap" min=".4" max="2.2" step=".01"></label>
+        <label class="chk"><input type="checkbox" id="fPupila"> Mostrar pupila</label>
+        <label class="chk" hidden><input type="checkbox" id="fMirror"> Espelhar no olho direito</label>
+      </div>
+      <div class="grp">
+        <h2>Efeitos</h2>
+        <p class="h">Empilhe efeitos animados na linha da forma, como efeitos no After. A linha tracejada amarela no editor mostra o valor base. Cada bichinho varia os valores dentro da "Variação pelo DNA" e ganha uma fase própria, então dois com a mesma forma nunca se mexem igual.</p>
+        <div id="fxList"></div>
+        <div class="row-btns" style="margin-top:8px"><select id="fxAdd" aria-label="Efeito" style="width:auto;flex:1;min-height:36px"></select><button class="btn sm" id="fxAddBtn">Adicionar efeito</button><button class="btn ghost sm" id="fxClear">Apagar todos</button></div>
+      </div>
+      <div class="grp">
+        <h2>No rosto</h2>
+        <p class="h">Tamanho, proporção, posição e rotação da forma dentro do olho ou da boca. Não altera o desenho.</p>
+        <div class="cols" id="fPlace"></div>
+        <div class="row-btns" style="margin-top:8px"><button class="btn ghost sm" id="fpReset">Zerar posição e tamanho</button></div>
+      </div>
+      <div class="grp">
+        <h2>Usar a forma</h2>
+        <div class="two"><div><label class="sm" for="fPose">Pose</label><select id="fPose"></select></div><div style="display:flex;align-items:end"><button class="btn" id="fApply" style="width:100%">Aplicar nesta pose</button></div></div>
+        <div class="err" id="fMsg" style="color:var(--acc)"></div>
+        <label class="chk"><input type="checkbox" id="fGen"> Na geração do DNA</label>
+        <div class="two"><div><label class="sm" for="fNivel">Raridade</label><select id="fNivel"><option value="comum">Comum</option><option value="incomum">Incomum</option><option value="raro">Raro</option><option value="epico">Épico</option></select></div><div hidden><input type="number" id="fPeso"></div></div>
+        <p class="h" style="margin-top:8px" id="fChance"></p>
+      </div>
+    </div>
+
+    <!-- SIMULADOR -->
+    <div data-mode="sim" hidden>
+      <div class="grp">
+        <h2>Estímulos</h2>
+        <p class="h">Testa o comportamento com a personalidade deste DNA. Os sensores reais entram quando as peças chegarem.</p>
+        <label class="sl" for="dist"><span class="t">Distância da mão (VCNL4040)<output id="oDist"></output></span><input type="range" id="dist" min="0" max="20" step="0.5" value="20"></label>
+        <div class="stim" style="margin-top:8px">
+          <button class="btn" id="sTouch">Fazer carinho</button>
+          <button class="btn" id="sShake">Chacoalhar</button>
+          <button class="btn ghost" id="sDark">Apagar a luz</button>
+          <button class="btn ghost" id="sHour">Pular 1 hora</button>
+        </div>
+        <div class="state" id="simState"></div>
+      </div>
+      <div class="grp">
+        <h2>Linha do tempo</h2>
+        <ul class="log" id="log"></ul>
+      </div>
+    </div>
+
+    <!-- CORPO -->
+    <div data-mode="corpo" hidden>
+      <div class="grp">
+        <h2>Cores e material</h2>
+        <p class="h">O corpo é fixo. O sorteio, separado do DNA, só simula cor e material: corpo, argola e bochechas do case.</p>
+        <div class="codeRow" style="grid-template-columns:minmax(0,1fr) auto"><div class="code" id="bCode" style="align-self:center">Padrão</div><button class="btn" id="bGen">Sortear cores e material <kbd style="opacity:.6;font-size:11px">B</kbd></button></div>
+      </div>
+      <div class="grp">
+        <h2>Material</h2>
+        <p class="h">Demonstração flat de cada acabamento. No translúcido e no fumê dá pra ver a placa e a bateria por dentro.</p>
+        <div class="mats" id="mats"></div>
+      </div>
+      <div class="grp">
+        <h2>Cor</h2>
+        <label class="cpick">Cor do corpo <input type="color" data-bk="cor" value="#c9c6d6"></label>
+      </div>
+      <div class="grp">
+        <h2>Bochechas do case</h2>
+        <label class="cpick">Bochecha esquerda <input type="color" data-bk="ccCor" value="#f050c0"></label>
+        <label class="cpick">Bochecha direita <input type="color" data-bk="ccCor2" value="#f050c0"></label>
+        <div class="cols" id="bCc"></div>
+      </div>
+      <div class="grp">
+        <details>
+          <summary>Ajustar o modelo do corpo (fixo, fora do sorteio)</summary>
+          <p class="h">Só para acertar a silhueta com o modelo 3D. O sorteio nunca mexe nisso.</p>
+          <div class="cols" id="bForma"></div>
+        </details>
+      </div>
+      <div class="grp">
+        <h2>Argola</h2>
+        <label class="sm" for="bArgCor">Cor</label>
+        <select id="bArgCor"><option value="">Escolher um preset</option><option value="#a3a0b0">Prata</option><option value="#d4a73c">Dourada</option><option value="#26232e">Preta</option><option value="corpo">Cor do corpo</option></select>
+        <label class="cpick">Cor da argola <input type="color" data-bk="arg" value="#a3a0b0"></label>
+        <div class="cols" id="bArg" style="margin-top:8px"></div>
+        <div class="row-btns" style="margin-top:10px"><button class="btn ghost sm" id="bReset">Voltar ao padrão</button></div>
+      </div>
+    </div>
+
+    <!-- GALERIA -->
+    <div data-mode="galeria" hidden>
+      <div class="grp">
+        <h2>A série está equilibrada?</h2>
+        <p class="h">Gera DNAs com a edição escolhida e compara com a tabela publicada (traço amarelo).</p>
+        <div class="row-btns">
+          <button class="btn sm" data-n="50">Gerar 50</button>
+          <button class="btn sm" data-n="100">Gerar 100</button>
+          <button class="btn sm" data-n="1000">Gerar 1.000</button>
+          <label class="mini" style="margin:0"><input type="checkbox" id="galAll" checked> Todas as cores de case</label>
+        </div>
+        <div class="dist" id="dist2" style="margin-top:14px"></div>
+      </div>
+      <div class="grp">
+        <h2 id="galTitle">Rostos</h2>
+        <div class="thumbs" id="thumbs"></div>
+      </div>
+      <div class="grp">
+        <h2>Arquivo de rostos</h2>
+        <p class="h">Todo DNA gerado (no Criar ou na Galeria) fica guardado aqui como números: código, arquétipo, edição e a versão da espécie. Nada de PNG: as miniaturas são redesenhadas na hora. Clique num rosto para vê-lo no chaveiro e use ← → para navegar.</p>
+        <div class="two" style="grid-template-columns:repeat(auto-fit,minmax(8.5em,1fr))">
+          <div><label class="sm" for="arqTier">Nível</label><select id="arqTier"><option value="">Todos</option></select></div>
+          <div><label class="sm" for="arqArch">Arquétipo</label><select id="arqArch"><option value="">Todos</option></select></div>
+          <div><label class="sm" for="arqEd">Edição</label><select id="arqEd"><option value="">Todas</option><option value="petg">PETG</option><option value="resina">Resina</option></select></div>
+          <div><label class="sm" for="arqModo">Desenhar com</label><select id="arqModo"><option value="epoca">A espécie da época</option><option value="atual">A espécie atual</option></select></div>
+        </div>
+        <div class="h" id="arqInfo" style="margin:8px 0 4px"></div>
+        <div class="state" style="margin:4px 0"><span>Vendo: <b id="arqNow">nenhum</b></span></div>
+        <div class="row-btns" style="margin-bottom:8px"><button class="btn sm" id="arqPrevF">← Anterior</button><button class="btn sm" id="arqNextF">Próximo →</button><button class="btn ghost sm" id="arqOpen">Abrir no Criar</button></div>
+        <div class="thumbs" id="arqThumbs"></div>
+        <div class="row-btns" style="margin-top:10px;align-items:center"><button class="btn ghost sm" id="arqPrev">Página anterior</button><span class="h" id="arqPage" style="margin:0"></span><button class="btn ghost sm" id="arqNext">Próxima página</button></div>
+        <div class="row-btns" style="margin-top:10px"><button class="btn ghost sm" id="arqCopy">Copiar arquivo (JSON)</button><button class="btn ghost sm" id="arqImp">Importar</button><button class="btn ghost sm" id="arqClear">Apagar arquivo</button></div>
+        <textarea id="arqTa" hidden aria-label="Arquivo em JSON"></textarea>
+        <div class="err" id="arqMsg" style="color:var(--acc)"></div>
+      </div>
+    </div>
+  </section>
+</div>
+
+<script>
+{
+const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
+const TAU=Math.PI*2, N=140;
+const clamp=(x,a,b)=>Math.min(b,Math.max(a,x));
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const RM=matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+/* ================= ESPÉCIE (especie.json) ================= */
+const SPECIES0={
+ versaoEspecie:3,versaoGenoma:1,formaAutoral:{petg:12,resina:22},
+ forma:[
+  {id:'eyeSize',nome:'Tamanho do olho',min:36,max:58,dist:'sino'},
+  {id:'eyeAspect',nome:'Proporção do olho',min:1,max:1.5,dist:'sino'},
+  {id:'eyeGap',nome:'Distância entre olhos',min:80,max:120,dist:'sino'},
+  {id:'eyeY',nome:'Altura dos olhos',min:-36,max:-14,dist:'sino'},
+  {id:'eyeShape',nome:'Formato do olho',dist:'cat',opcoes:['oval','arredondado','quadrado'],valores:[2,3,4.5],petg:[66,22,12],resina:[55,25,20],niveis:['comum','incomum','raro']},
+  {id:'eyeTilt',nome:'Inclinação de repouso',min:-.08,max:.08,dist:'sino'},
+  {id:'pupilSize',nome:'Tamanho da pupila',min:.38,max:.64,dist:'sino'},
+  {id:'pupilShape',nome:'Formato da pupila',dist:'cat',opcoes:['redonda','oval','fenda'],valores:[1,.65,.38],petg:[80,12,8],resina:[68,18,14],raro:[40,30,30],niveis:['comum','incomum','raro']},
+  {id:'contour',nome:'Contorno',dist:'cat',opcoes:['liso','ondulado','espinhento','pétala','serrilhado','gota'],valores:[0,1,2,3,4,5],petg:[70,9,7,6,5,3],resina:[50,12,10,10,10,8],niveis:['comum','incomum','incomum','raro','raro','epico']},
+  {id:'mouthSize',nome:'Tamanho da boca',min:8,max:18,dist:'sino'},
+  {id:'mouthOpen',nome:'Abertura da boca',min:.55,max:1.05,dist:'sino'},
+  {id:'mouthSmile',nome:'Sorriso de repouso',min:-.1,max:.2,dist:'sino'},
+  {id:'mouthY',nome:'Altura da boca',min:56,max:80,dist:'sino'},
+  {id:'mouthShape',nome:'Formato da boca',dist:'cat',opcoes:['redonda','larga','gota'],valores:[0,1,2],petg:[80,12,8],resina:[65,20,15],niveis:['comum','incomum','raro']},
+  {id:'cheekShape',nome:'Formato da bochecha',dist:'cat',opcoes:['círculo','oval deitada','oval alta'],valores:[0,1,2],petg:[80,6,14],resina:[70,10,20],niveis:['comum','incomum','incomum']},
+  {id:'cheekSize',nome:'Tamanho da bochecha',min:60,max:116,dist:'sino'},
+  {id:'cheekAngle',nome:'Altura da bochecha (graus abaixo do meio)',min:6,max:30,dist:'sino'},
+  {id:'cheekOut',nome:'Quanto a bochecha sai da tela',min:-8,max:26,dist:'sino'}
+ ],
+ personalidade:[
+  {id:'tempo',nome:'Velocidade',min:.3,max:2.5},{id:'mola',nome:'Elasticidade',min:0,max:1},{id:'exag',nome:'Exagero',min:.4,max:1.6},
+  {id:'restless',nome:'Inquietação',min:0,max:1},{id:'blink',nome:'Piscar',min:0,max:1},{id:'delay',nome:'Atraso (ms)',min:0,max:600},
+  {id:'limiar',nome:'Limiar (cm)',min:2,max:16},{id:'carencia',nome:'Carência (min)',min:10,max:120}
+ ],
+ pesosNivel:{comum:{petg:100,resina:100},incomum:{petg:22,resina:35},raro:{petg:5,resina:12},epico:{petg:1.2,resina:4},lendario:{petg:.25,resina:1.2}},
+ fundoClaro:{petg:55,resina:45},bochechasDiferentes:{petg:35,resina:50},
+ desvio:.1,corte:.25,
+ arquetipos:{
+  equilibrado:{nome:'Cinza equilibrado',cs:'#c9c6d6',hue:250,p:{tempo:1,mola:.3,exag:1,restless:.35,blink:.5,delay:120,limiar:8,carencia:60}},
+  eletrico:{nome:'Vermelho elétrico',cs:'#ff4a3d',hue:5,p:{tempo:1.9,mola:.75,exag:1.35,restless:.85,blink:.75,delay:0,limiar:12,carencia:30}},
+  sonhador:{nome:'Azul sonhador',cs:'#8fc3ff',hue:210,p:{tempo:.6,mola:.15,exag:.85,restless:.25,blink:.3,delay:350,limiar:5,carencia:90}},
+  curioso:{nome:'Verde curioso',cs:'#7fe0a0',hue:140,p:{tempo:1.3,mola:.45,exag:1.15,restless:.7,blink:.55,delay:60,limiar:14,carencia:45}},
+  carente:{nome:'Rosa carente',cs:'#ffa3c8',hue:330,p:{tempo:1.1,mola:.55,exag:1.25,restless:.5,blink:.6,delay:80,limiar:10,carencia:15}},
+  ranzinza:{nome:'Fumê ranzinza',cs:'#5b5566',hue:270,p:{tempo:.75,mola:.05,exag:.7,restless:.15,blink:.25,delay:450,limiar:4,carencia:120}},
+  dramatico:{nome:'Glitter dramático',cs:'#d9b8ff',hue:285,p:{tempo:1.4,mola:.9,exag:1.6,restless:.6,blink:.5,delay:150,limiar:9,carencia:25}}
+ },
+ raridades:[
+  {id:'olhos',nome:'Olhos raros',petg:10,resina:30,nivel:'raro'},
+  {id:'hetero',nome:'Heterocromia',petg:6,resina:18,nivel:'raro'},
+  {id:'contra',nome:'Contraditório',petg:6,resina:12,nivel:'raro'},
+  {id:'invert',nome:'Paleta invertida',petg:4,resina:10,nivel:'raro'},
+  {id:'dif',nome:'Olhos diferentes',petg:2,resina:6,nivel:'epico'},
+  {id:'ciclope',nome:'Ciclope',petg:1,resina:3,nivel:'epico'},
+  {id:'terceiro',nome:'Terceiro olho',petg:1,resina:4,nivel:'lendario'}
+ ],
+ poses:{
+  neutro:{nome:'Neutro',d:{}},
+  feliz:{nome:'Feliz',d:{blush:.4,happy:.8,mouthSmile:.9,mouthOpen:-.2,gazeY:-.15,mouthW:.25}},
+  assustado:{nome:'Assustado',d:{blush:-.3,pupil:-.45,amp:.1,spike:.85,freq:6,flow:2,mouthOpen:.4,mouthSmile:-.3,eyeW:.12,eyeH:.18,mouthW:-.15}},
+  sono:{nome:'Sono',d:{blush:-.2,open:-.94,gazeY:.6,mouthOpen:-.65,mouthSmile:.15,amp:-.2}},
+  curioso:{nome:'Curioso',d:{gazeX:.55,gazeY:-.35,pupil:.2,mouthOpen:-.45,eyeTilt:-.12,eyeH:.06}},
+  bravo:{nome:'Bravo',d:{blush:.3,eyeTilt:.32,open:-.45,pupil:-.3,mouthSmile:-.9,mouthOpen:-.7,amp:.05,spike:1,freq:8,flow:1}},
+  carinho:{nome:'Ronronando',d:{blush:.5,happy:1,mouthSmile:1,mouthOpen:-.55,amp:.04,flow:1.5}},
+  saudade:{nome:'Saudade',d:{blush:-.2,open:-.25,gazeY:.35,pupil:.15,mouthSmile:-.5,mouthOpen:-.5,eyeTilt:-.15}},
+  astral:{nome:'Astral',d:{third:1,open:-.1,pupil:.3,amp:.08,flow:.5,mouthOpen:-.1,gazeY:-.5}}
+ }
+};
+/* ================= FORMAS (bezier → 96 pontos, morph entre quaisquer formas) ================= */
+const NPTS=96,KAPPA=.5523;
+const P0=(x,y,i=[0,0],o=[0,0],c=0)=>({x,y,i,o,c});
+const polyA=pts=>pts.map(([x,y])=>P0(x,y,[0,0],[0,0],1));
+const flipY=A=>A.map(a=>({x:a.x,y:-a.y,i:[a.i[0],-a.i[1]],o:[a.o[0],-a.o[1]],c:a.c}));
+const TEMPLATES={
+ 'círculo':()=>[P0(0,-1,[-KAPPA,0],[KAPPA,0]),P0(1,0,[0,-KAPPA],[0,KAPPA]),P0(0,1,[KAPPA,0],[-KAPPA,0]),P0(-1,0,[0,KAPPA],[0,-KAPPA])],
+ 'olho fechado feliz':()=>[P0(-1,.4,[.15,-.3],[0,-.6],1),P0(0,-.55,[-.6,0],[.6,0]),P0(1,.4,[0,-.6],[-.15,-.3],1),P0(0,-.05,[.45,0],[-.45,0])],
+ 'olho fechado sono':()=>flipY(TEMPLATES['olho fechado feliz']()),
+ 'seta':()=>polyA([[-.9,-.85],[.95,0],[-.9,.85],[-.9,.45],[.3,0],[-.9,-.45]]),
+ 'coração':()=>[P0(0,-.4,[-.35,-.55],[.35,-.55],1),P0(1,-.25,[0,-.45],[0,.4]),P0(0,1,[.45,-.35],[-.45,-.35],1),P0(-1,-.25,[0,.4],[0,-.45])],
+ 'estrela':()=>polyA(Array.from({length:10},(_,i)=>{const a=-Math.PI/2+i*Math.PI/5,r=i%2?.45:1;return[+(Math.cos(a)*r).toFixed(3),+(Math.sin(a)*r).toFixed(3)]})),
+ 'gota':()=>[P0(0,-1,[-.25,.35],[.25,.35],1),P0(.78,.3,[0,-.45],[0,.4]),P0(0,1,[.45,0],[-.45,0]),P0(-.78,.3,[0,.4],[0,-.45])],
+ 'boca D':()=>[P0(-1,-.35,[0,.55],[.5,0],1),P0(1,-.35,[-.5,0],[0,.55],1),P0(0,.9,[.6,0],[-.6,0])],
+ 'fenda':()=>TEMPLATES['círculo']().map(a=>({x:a.x*.32,y:a.y,i:[a.i[0]*.32,a.i[1]],o:[a.o[0]*.32,a.o[1]],c:0})),
+ 'losango':()=>polyA([[0,-1],[.75,0],[0,1],[-.75,0]]),
+ 'ponto':()=>TEMPLATES['círculo']().map(a=>({x:a.x*.4,y:a.y*.4,i:[a.i[0]*.4,a.i[1]*.4],o:[a.o[0]*.4,a.o[1]*.4],c:0}))
+};
+function defaultShapes(){
+ const S=(nome,tipo,tpl,ex={})=>({nome,tipo,estilo:'fill',traco:.25,pupila:false,espelhar:true,sim:false,geracao:false,nivel:'incomum',peso:1,a:TEMPLATES[tpl](),...ex});
+ return{
+  'olho-circulo':S('Círculo','olho','círculo',{pupila:true}),
+  'olho-feliz':S('Fechado feliz ^','olho','olho fechado feliz'),
+  'olho-sono':S('Fechado sono ‿','olho','olho fechado sono'),
+  'olho-seta':S('Seta > <','olho','seta'),
+  'olho-coracao':S('Coração','olho','coração',{nivel:'raro',geracao:true,peso:1}),
+  'olho-estrela':S('Estrela','olho','estrela',{nivel:'raro',geracao:true,peso:1}),
+  'olho-gota':S('Gota','olho','gota',{pupila:true,geracao:true,peso:2}),
+  'boca-anel':S('Anel','boca','círculo',{estilo:'stroke',traco:.3}),
+  'boca-d':S('Sorriso D','boca','boca D',{geracao:true,peso:1}),
+  'boca-ponto':S('Ponto','boca','ponto',{geracao:true,peso:2}),
+  'pupila-estrela':S('Estrela','pupila','estrela',{espelhar:false,nivel:'raro',geracao:true,peso:1}),
+  'pupila-coracao':S('Coração','pupila','coração',{espelhar:false,nivel:'raro',geracao:true,peso:1}),
+  'pupila-fenda':S('Fenda','pupila','fenda',{espelhar:false}),
+  'pupila-losango':S('Losango','pupila','losango',{espelhar:false,geracao:true,peso:2}),
+  'bochecha-coracao':S('Coração','bochecha','coração',{espelhar:false,geracao:true,peso:2}),
+  'bochecha-estrela':S('Estrela','bochecha','estrela',{espelhar:false,nivel:'raro',geracao:true,peso:1})
+ };
+}
+const SHAPES={};let PREVIEW_SHAPE=null;
+const PLACE=[['fs','Tamanho',.3,2,1],['fsx','Largura',.4,1.8,1],['fsy','Altura',.4,1.8,1],['ftx','Posição horizontal',-1,1,0],['fty','Posição vertical',-1,1,0],['frot','Rotação',-3.14,3.14,0]];
+function flatten(A){const out=[],n=A.length;for(let s=0;s<n;s++){const a=A[s],b=A[(s+1)%n],p1x=a.x+a.o[0],p1y=a.y+a.o[1],p2x=b.x+b.i[0],p2y=b.y+b.i[1];for(let k=0;k<32;k++){const t=k/32,u=1-t;out.push(u*u*u*a.x+3*u*u*t*p1x+3*u*t*t*p2x+t*t*t*b.x,u*u*u*a.y+3*u*u*t*p1y+3*u*t*t*p2y+t*t*t*b.y)}}return out}
+function normPts(P){const n=P.length/2;let area=0;for(let i=0;i<n;i++){const j=(i+1)%n;area+=P[2*i]*P[2*j+1]-P[2*j]*P[2*i+1]}
+ if(area<0){const R=[];for(let i=n-1;i>=0;i--)R.push(P[2*i],P[2*i+1]);P=R}
+ let cx=0,cy=0;for(let i=0;i<n;i++){cx+=P[2*i];cy+=P[2*i+1]}cx/=n;cy/=n;
+ let best=0,bd=9;for(let i=0;i<n;i++){let a=Math.atan2(P[2*i+1]-cy,P[2*i]-cx)+Math.PI/2;a=Math.abs(Math.atan2(Math.sin(a),Math.cos(a)));if(a<bd){bd=a;best=i}}
+ return P.slice(2*best).concat(P.slice(0,2*best))}
+function resampleFlat(F,N){const n=F.length/2,L=[0];for(let i=1;i<=n;i++){const a=(i-1)%n,b=i%n;L.push(L[i-1]+Math.hypot(F[2*b]-F[2*a],F[2*b+1]-F[2*a+1]))}const tot=L[n]||1,out=[];let j=0;for(let k=0;k<N;k++){const d=k/N*tot;while(j<n-1&&L[j+1]<d)j++;const a=j%n,b=(j+1)%n,t=(d-L[j])/((L[j+1]-L[j])||1);out.push(F[2*a]+(F[2*b]-F[2*a])*t,F[2*a+1]+(F[2*b+1]-F[2*a+1])*t)}return out}
+function resample(A){return resampleFlat(normPts(resampleFlat(flatten(A),480)),NPTS)}
+function mirrorPts(P){const M=[];for(let i=0;i<P.length;i+=2)M.push(-P[i],P[i+1]);return resampleFlat(normPts(M),NPTS)}
+function shapeFrom(f){if(!f||!f.a||f.a.length<3)return null;let pts=resample(f.a);const g=k=>f[k]??PLACE.find(p=>p[0]===k)[4],S=g('fs'),sx=S*g('fsx'),sy=S*g('fsy'),tx=g('ftx'),ty=g('fty'),r=g('frot'),co=Math.cos(r),si=Math.sin(r);
+ if(sx!==1||sy!==1||tx||ty||r){const T=[];for(let i=0;i<pts.length;i+=2){const x=pts[i]*sx,y=pts[i+1]*sy;T.push(x*co-y*si+tx,x*si+y*co+ty)}pts=resampleFlat(normPts(T),NPTS)}
+ return{pts,ptsM:mirrorPts(pts),raw:resample(f.a),gap:+(f.gap??1),style:f.estilo,traco:+f.traco,pupila:!!f.pupila,mirror:!!f.espelhar,fx:f.fx||[]}}
+function rebuildShape(id){const S=shapeFrom(SP.formas[id]);if(S)SHAPES[id]=S;else delete SHAPES[id]}
+function rebuildAllShapes(){for(const k in SHAPES)delete SHAPES[k];for(const id in (SP.formas||{}))rebuildShape(id)}
+function eyePoints(v,sc,op,round,t){const a=v.eyeW*sc,b=v.eyeH*sc,e=2/Math.max(2,round),amp=Math.max(0,v.amp),fq=Math.max(1,v.freq),f0=Math.floor(fq),fr=fq-f0,ph=t*v.flow+(v.phase||0),hp=clamp(v.happy,0,1),sp=clamp(v.spike,0,1),out=[];
+ for(let i=0;i<NPTS;i++){const th=-Math.PI/2+i/NPTS*TAU,co=Math.cos(th),si=Math.sin(th);let x=a*Math.sign(co)*Math.abs(co)**e,y=b*Math.sign(si)*Math.abs(si)**e;const w=wave(th,f0,ph,sp)*(1-fr)+wave(th,f0+1,ph,sp)*fr,m=1+amp*w;x*=m;y*=m*op;if(y>0)y*=1-1.75*hp;out.push(x,y)}return out}
+function mouthPoints(v,shape){let w=Math.max(2,v.mouthW),h=Math.max(1.5,w*Math.max(0,v.mouthOpen));const s=clamp(v.mouthSmile,-1,1);if(shape===1){w*=1.5;h*=.6}const bend=xx=>-s*w*.55*(xx/w)**2+s*w*.2,out=[];
+ for(let i=0;i<NPTS;i++){const th=-Math.PI/2+i/NPTS*TAU,co=Math.cos(th),si=Math.sin(th),xx=w*co*(shape===2?1-.55*Math.max(0,si)**2:1);let yy=h*si+bend(xx);if(si>0)yy+=Math.max(0,s)*h*.35*si+(shape===2?h*.45*si**4:0);out.push(xx,yy)}return out}
+function morphTarget(f,ph,slot){if(f===main&&PREVIEW_SHAPE&&PREVIEW_SHAPE.slot===slot&&SHAPES[PREVIEW_SHAPE.id])return PREVIEW_SHAPE.id;const p=SP.poses[f.pose]||{};const id=(p.formas&&p.formas[slot])||ph[SLOT_PH[slot]]||null;return id&&SHAPES[id]?id:null}
+function morphStep(f,dt,ph){const r=1-Math.exp(-dt*11*ph.pers.tempo);
+ for(const slot of SLOTS){const id=morphTarget(f,ph,slot);let m=f.morph[slot];
+  if(id){const S=SHAPES[id];if(!m){m=f.morph[slot]={w:0,pts:S.pts.slice(),ptsM:S.ptsM.slice()}}for(let i=0;i<m.pts.length;i++){m.pts[i]+=(S.pts[i]-m.pts[i])*r;m.ptsM[i]+=(S.ptsM[i]-m.ptsM[i])*r}m.style=S.style;m.traco=S.traco;m.pupila=S.pupila;m.mirror=S.mirror;m.fx=S.fx;m.gap=S.gap;m.vr=fxVarFor(ph.fxSeed,id,S.fx);m.w+=(1-m.w)*r}
+  else if(m){m.w+=(0-m.w)*r;if(m.w<.002)f.morph[slot]=null}}}
+function staticMorph(ph,map=SHAPES){const o={};for(const slot of SLOTS){const id=ph[SLOT_PH[slot]],S=id&&map[id];o[slot]=S?{w:1,pts:S.pts,ptsM:S.ptsM,style:S.style,traco:S.traco,pupila:S.pupila,mirror:S.mirror,fx:S.fx,gap:S.gap,vr:fxVarFor(ph.fxSeed,id,S.fx)}:null}return o}
+const SLOTS=['olho','boca','pupila','bochecha'],SLOT_PH={olho:'formaOlho',boca:'formaBoca',pupila:'formaPupila',bochecha:'formaBochecha'},SLOT_NOME={olho:'olho',boca:'boca',pupila:'pupila',bochecha:'bochecha'};
+const FX_DEFS={onda:{n:'Onda (seno)',p:[['amp','Intensidade',0,.4,.08],['freq','Ondas',1,24,6],['vel','Velocidade',-8,8,2]]},
+ espinhos:{n:'Espinhos',p:[['amp','Intensidade',0,.5,.15],['freq','Quantidade',2,24,8],['vel','Velocidade',-8,8,0]]},
+ serra:{n:'Dente de serra',p:[['amp','Intensidade',0,.4,.1],['freq','Dentes',2,30,10],['vel','Velocidade',-8,8,0]]},
+ quadrada:{n:'Onda quadrada',p:[['amp','Intensidade',0,.4,.08],['freq','Ondas',1,24,6],['vel','Velocidade',-8,8,0]]},
+ triangulo:{n:'Onda triangular',p:[['amp','Intensidade',0,.4,.08],['freq','Ondas',1,24,6],['vel','Velocidade',-8,8,1]]},
+ bolha:{n:'Bolha que gira',p:[['amp','Intensidade',0,.6,.25],['larg','Largura',.1,1.5,.5],['vel','Velocidade',-8,8,2]]},
+ ruido:{n:'Ruído orgânico',p:[['amp','Intensidade',0,.4,.1],['escala','Detalhe',.5,6,2],['vel','Velocidade',0,6,1]]},
+ tremido:{n:'Tremido (boiling)',p:[['amp','Intensidade',0,.2,.04],['fps','Quadros por segundo',4,24,12],['escala','Detalhe',1,8,3]]},
+ pulso:{n:'Pulso',p:[['amp','Intensidade',0,.4,.1],['vel','Velocidade',0,10,3]]},
+ squash:{n:'Achatar e esticar',p:[['amp','Intensidade',0,.5,.15],['vel','Velocidade',0,10,3]]},
+ gelatina:{n:'Gelatina',p:[['amp','Intensidade',0,.5,.15],['vel','Velocidade',0,10,4]]},
+ derreter:{n:'Derreter',p:[['amp','Intensidade',0,1,.3],['vel','Velocidade',0,6,1.5]]},
+ balanco:{n:'Balanço',p:[['amp','Ângulo',0,1,.2],['vel','Velocidade',0,10,2]]},
+ girar:{n:'Girar',p:[['vel','Velocidade',-6,6,1]]},
+ pixel:{n:'Pixelado',p:[['passo','Tamanho do pixel',.02,.3,.08],['amp','Pulsar o tamanho',0,1,0],['vel','Velocidade do pulso',0,10,2],['desloc','Deslizar a grade',0,2,0],['fps','Quadros por segundo (0 = liso)',0,24,0]]}};
+function fxNoise(th,esc,ph){const k1=Math.max(1,Math.round(2*esc)),k2=Math.max(1,Math.round(3*esc)),k3=Math.max(1,Math.round(5*esc));return(Math.sin(k1*th+ph*1.3+1.1)*.6+Math.sin(k2*th-ph*.9+2.7)*.4+Math.sin(k3*th+ph*1.7+.4)*.25)/1.25}
+const FXV_CACHE=new Map();
+function fxVarFor(seed,id,fx){if(!seed||!id||!fx||!fx.length)return null;const key=seed+'|'+id+'|'+JSON.stringify(fx);let v=FXV_CACHE.get(key);if(v)return v;
+ v=fx.map((e,j)=>{const r=p=>mulberry(hash32(seed+'|fx|'+id+'|'+j+'|'+p))(),va=e.var??.3,m={};for(const p of ['amp','freq','vel','escala','larg','passo'])if(e[p]!=null)m[p]=1+(r(p)*2-1)*va;return{m,ph:r('fase')*20}});
+ if(FXV_CACHE.size>400)FXV_CACHE.clear();FXV_CACHE.set(key,v);return v}
+function fxPts(P,fx0,t0,vr){if(!fx0||!fx0.length)return P;const fx=vr?fx0.map((e,j)=>{const V=vr[j];if(!V)return e;const o={...e};for(const p in V.m)o[p]=p==='freq'?Math.max(1,Math.round(e.freq*V.m[p])):e[p]*V.m[p];o._ph=V.ph;return o}):fx0;const on=fx.filter(e=>e.on!==false);if(!on.length)return P;{const pe=on.find(e=>e.tipo==='pixel'&&e.fps>0);if(pe)t0=Math.floor(t0*pe.fps)/pe.fps}const n=P.length/2;let cx=0,cy=0;for(let i=0;i<n;i++){cx+=P[2*i];cy+=P[2*i+1]}cx/=n;cy/=n;
+ let ang=0,sqx=1,sqy=1,jel=null,melt=0,meltV=0,pix=0,pixO=0;
+ for(const e of on){const t=t0+(e._ph||0);if(e.tipo==='balanco')ang+=e.amp*Math.sin(e.vel*t);else if(e.tipo==='girar')ang+=e.vel*t;else if(e.tipo==='squash'){const s=Math.sin(e.vel*t)*e.amp;sqx*=1+s;sqy*=1-s}else if(e.tipo==='gelatina')jel={a:e.amp*Math.sin(e.vel*t*1.7),phi:e.vel*t*.5};else if(e.tipo==='derreter'){melt+=e.amp;meltV=e.vel}else if(e.tipo==='pixel'){pix=Math.max(.01,e.passo*(1+(e.amp||0)*Math.sin((e.vel||0)*t)));pixO=((e.desloc||0)*t*.5)%pix}}
+ const co=Math.cos(ang),si=Math.sin(ang),out=new Array(P.length);
+ for(let i=0;i<n;i++){const th=i/n*TAU,dx0=P[2*i]-cx,dy0=P[2*i+1]-cy,r=Math.hypot(dx0,dy0)||1e-6,nx=dx0/r,ny=dy0/r;let d=0;
+  for(const e of on){const t=t0+(e._ph||0),F=Math.round(e.freq||1),ph=F*th+(e.vel||0)*t;
+   if(e.tipo==='onda')d+=e.amp*Math.sin(ph);
+   else if(e.tipo==='espinhos'){const s=Math.sin(ph);d+=e.amp*(Math.pow((s+1)/2,6)*2-.3)}
+   else if(e.tipo==='serra'){const u=ph/TAU;d+=e.amp*(2*(u-Math.floor(u))-1)}
+   else if(e.tipo==='quadrada')d+=e.amp*Math.tanh(Math.sin(ph)*8);
+   else if(e.tipo==='triangulo')d+=e.amp*(2/Math.PI)*Math.asin(Math.sin(ph));
+   else if(e.tipo==='bolha'){let a=th-(-Math.PI/2+e.vel*t);a=Math.atan2(Math.sin(a),Math.cos(a));d+=e.amp*Math.exp(-(a*a)/(2*e.larg*e.larg))}
+   else if(e.tipo==='ruido')d+=e.amp*fxNoise(th,e.escala,t*e.vel);
+   else if(e.tipo==='tremido')d+=e.amp*fxNoise(th,e.escala,Math.floor(t*e.fps)*2.17);
+   else if(e.tipo==='pulso')d+=r*e.amp*Math.sin(e.vel*t)}
+  let x=(dx0+nx*d)*sqx,y=(dy0+ny*d)*sqy;
+  if(jel){const ca=Math.cos(jel.phi),sa=Math.sin(jel.phi),u=x*ca+y*sa,w=-x*sa+y*ca;x=(u*(1+jel.a))*ca-(w*(1-jel.a))*sa;y=(u*(1+jel.a))*sa+(w*(1-jel.a))*ca}
+  if(melt&&ny>0)y+=melt*Math.pow(ny,3)*r*(1+.5*Math.sin(5*th+meltV*t0));
+  let X=cx+x*co-y*si,Y=cy+x*si+y*co;if(pix){X=Math.round((X-pixO)/pix)*pix+pixO;Y=Math.round((Y-pixO)/pix)*pix+pixO}out[2*i]=X;out[2*i+1]=Y}return out}
+function saveSP(){try{localStorage.setItem('nebulosaSP',JSON.stringify(SP))}catch(_){}}
+SPECIES0.formas=defaultShapes();
+SPECIES0.poses.carinho.formas={olho:'olho-feliz'};SPECIES0.poses.sono.formas={olho:'olho-sono'};SPECIES0.poses.assustado.formas={boca:'boca-anel'};
+let SP=JSON.parse(JSON.stringify(SPECIES0));
+try{const o=JSON.parse(localStorage.getItem('nebulosaSP')||'null');if(o&&o.versaoEspecie===SPECIES0.versaoEspecie&&o.formas&&o.poses)SP=o}catch(_){}
+for(const [id,f] of Object.entries(SPECIES0.formas))if(!SP.formas[id])SP.formas[id]=JSON.parse(JSON.stringify(f));
+if(!SP.pesosNivel)SP.pesosNivel=JSON.parse(JSON.stringify(SPECIES0.pesosNivel));for(const f of SP.forma){const d=SPECIES0.forma.find(x=>x.id===f.id);if(d&&d.niveis&&!f.niveis)f.niveis=[...d.niveis]}for(const id in SP.formas){const f=SP.formas[id];if(!f.nivel)f.nivel='incomum';if(f.nivel==='lendario')f.nivel='epico'}for(const f of SP.forma)if(f.niveis)f.niveis=f.niveis.map(n=>n==='lendario'?'epico':n);
+SP.raridades=SP.raridades.filter(r=>r.id!=='nariz');
+if(!SP.migr2){for(const f of Object.values(SP.formas)){if(f.tipo==='olho')f.espelhar=true;f.sim=false}SP.migr2=true}
+if(!SP.migr1){for(const [id,f] of Object.entries(SPECIES0.formas))if(f.geracao&&SP.formas[id]){SP.formas[id].geracao=true;SP.formas[id].peso=f.peso}SP.formaAutoral={...SPECIES0.formaAutoral};SP.migr1=true}
+setInterval(saveSP,3000);
+
+/* eixos do rig: tipo do delta e faixa do slider de pose */
+const RIG={
+ eyeW:{n:'Largura do olho',k:'mul',r:[-.6,.6]},eyeH:{n:'Altura do olho',k:'mul',r:[-.6,.6]},eyeGap:{n:'Distância',k:'mul',r:[-.4,.4]},
+ eyeY:{n:'Altura no rosto',k:'add',r:[-30,30]},eyeRound:{n:'Redondo ↔ quadrado',k:'add',r:[-2,3]},eyeTilt:{n:'Inclinação',k:'add',r:[-.5,.5]},
+ open:{n:'Abertura',k:'add',r:[-1,.2]},happy:{n:'Olho sorrindo',k:'add',r:[0,1]},
+ amp:{n:'Contorno: intensidade',k:'add',r:[-.2,.3]},freq:{n:'Contorno: ondas',k:'add',r:[-6,12]},spike:{n:'Onda ↔ espinho',k:'add',r:[-1,1]},flow:{n:'Contorno: velocidade',k:'add',r:[-2,3]},
+ pupil:{n:'Pupila: tamanho',k:'mul',r:[-.7,.7]},slit:{n:'Pupila: fenda ↔ redonda',k:'add',r:[-.6,.4]},gazeX:{n:'Olhar horizontal',k:'add',r:[-1,1]},gazeY:{n:'Olhar vertical',k:'add',r:[-1,1]},
+ mouthW:{n:'Boca: largura',k:'mul',r:[-.6,.8]},mouthOpen:{n:'Boca: abertura',k:'add',r:[-1,1]},mouthSmile:{n:'Boca: triste ↔ sorriso',k:'add',r:[-2,2]},mouthY:{n:'Boca: posição',k:'add',r:[-30,30]},
+ third:{n:'Terceiro olho: abertura',k:'add',r:[0,1]},blush:{n:'Bochechas: tamanho',k:'add',r:[-.5,.5]}
+};
+const LIM={blush:[0,1],open:[0,1.2],happy:[0,1],pupil:[.08,.95],amp:[0,.4],spike:[0,1],slit:[.2,1],gazeX:[-1,1],gazeY:[-1,1],mouthOpen:[0,1.6],mouthSmile:[-1,1],third:[0,1],freq:[1,30],flow:[0,6],eyeRound:[2,7]};
+function applyPose(base,d,ex){const o={...base};for(const k in d){const R=RIG[k];if(!R)continue;o[k]=R.k==='mul'?base[k]*(1+d[k]*ex):base[k]+d[k]*ex;if(LIM[k])o[k]=clamp(o[k],LIM[k][0],LIM[k][1])}return o}
+
+/* ================= IDENTIDADE E GENOMA (só inteiros) ================= */
+function hash32(str){let h=0x811c9dc5;for(let i=0;i<str.length;i++){h^=str.charCodeAt(i);h=Math.imul(h,0x01000193)>>>0}return h>>>0}
+function mulberry(a){return()=>{a=(a+0x6D2B79F5)>>>0;let t=a;t=Math.imul(t^(t>>>15),t|1);t^=t+Math.imul(t^(t>>>7),t|61);return((t^(t>>>14))>>>0)/4294967296}}
+const B32='0123456789ABCDEFGHJKMNPQRSTVWXYZ';
+function checkChar(hex8){let s=0;for(let i=0;i<8;i++)s+=parseInt(hex8[i],16)*(i+1);return B32[s%32]}
+function fmtCode(hex8){return`AB-${hex8.slice(0,4)}-${hex8.slice(4)}-${checkChar(hex8)}`}
+function codeFromMac(mac,ed){return hash32(mac.toUpperCase().replace(/[^0-9A-F]/g,'')+'|'+ed).toString(16).toUpperCase().padStart(8,'0')}
+function parseInput(s,ed){
+ const t=s.trim().toUpperCase();
+ const mac=t.replace(/[^0-9A-F]/g,'');
+ if(/^([0-9A-F]{2}[:\-]){5}[0-9A-F]{2}$/.test(t))return{hex:codeFromMac(mac,ed),from:'MAC '+t};
+ const m=t.match(/^(?:AB-?)?([0-9A-F]{4})-?([0-9A-F]{4})(?:-?([0-9A-Z]))?$/);
+ if(!m)return{err:'Use um código como AB-3F9C-21E7-K ou um MAC como 24:6F:28:AB:12:9C.'};
+ const hex=m[1]+m[2];
+ if(m[3]&&m[3]!==checkChar(hex))return{err:`O verificador não bate (esperado ${checkChar(hex)}). Confira se digitou certo.`};
+ return{hex};
+}
+const geneRng=(hex,name)=>mulberry(hash32(hex+'|'+name));
+const bellByte=r=>Math.min(255,Math.floor((r()+r()+r())/3*256));
+const uniByte=r=>Math.floor(r()*256);
+const COLOR_GENES=['hue','bgL','eyeHue','eyeS','eyeL','pupilL','favMode','favShift','vivid1','vivid2','difScale','difShape','cheekHue','contA','contF','cheekCol','cheekS','cheekL','light','cheekDiff','cheekCol2','cheekHue2','ccCol','ccHue','ccCol2','ccHue2','ccDiff','ccSize','ccS','ccL','autO','autOp','autB','autBp','autP','autPp','autC','autCp'];
+let CASE_CHEEKS=true;
+const CHEEK_CORES=[{n:'rosa',h:318,w:36,ch:[55,45]},{n:'cor favorita',h:null,w:20,ch:[20,25]},{n:'pêssego',h:16,w:24,ch:[15,15]},{n:'lilás',h:282,w:30,ch:[10,15]}];
+let LUCK=1,CHEEKS=true,CHEEK_OVR='dna';
+const INCOMUM_GENES=['eyeShape','pupilShape','contour','mouthShape'];
+const CT=[{a:[0,0],f:[8,8],s:0},{a:[.04,.08],f:[6,10],s:0},{a:[.06,.11],f:[9,15],s:.9},{a:[.08,.13],f:[4,6],s:0},{a:[.025,.045],f:[18,26],s:.9},{a:[.12,.17],f:[1,1],s:.45,drop:1}];
+function genome(hex,sp){
+ const g={};
+ for(const f of sp.forma)g['f.'+f.id]=f.dist==='sino'?bellByte(geneRng(hex,'f.'+f.id)):uniByte(geneRng(hex,'f.'+f.id));
+ for(const p of sp.personalidade)g['p.'+p.id]=bellByte(geneRng(hex,'p.'+p.id));
+ for(const c of COLOR_GENES)g['c.'+c]=(c==='hue'?bellByte:uniByte)(geneRng(hex,'c.'+c));
+ for(const r of sp.raridades)g['r.'+r.id]=uniByte(geneRng(hex,'r.'+r.id));
+ return g;
+}
+
+/* ================= FENÓTIPO ================= */
+function hsl2hex(h,s,l){h=((h%360)+360)%360;s=clamp(s,0,1);l=clamp(l,0,1);const k=n=>(n+h/30)%12,a=s*Math.min(l,1-l),f=n=>l-a*Math.max(-1,Math.min(k(n)-3,9-k(n),1));return'#'+[f(0),f(8),f(4)].map(x=>Math.round(x*255).toString(16).padStart(2,'0')).join('')}
+function pickCat(b,ch){const tot=ch.reduce((a,c)=>a+c,0)||1;let x=b/256*tot,acc=0;for(let i=0;i<ch.length;i++){acc+=ch[i];if(x<acc)return i}return ch.length-1}
+const TIERS=['comum','incomum','raro','epico','lendario'];
+const TIER_NOME={comum:'Comum',incomum:'Incomum',raro:'Raro',epico:'Épico',lendario:'Lendário'};
+const TIER_I={comum:0,incomum:1,raro:2,epico:3,lendario:4},SHAPE_TIERS=['comum','incomum','raro','epico'];
+const GENE_SLOT={eyeShape:'olho',pupilShape:'pupila',mouthShape:'boca',cheekShape:'bochecha'},SLOT_GENE={olho:'eyeShape',pupila:'pupilShape',boca:'mouthShape',bochecha:'cheekShape'};
+function tierW(sp,nv,ed){const W=sp.pesosNivel||SPECIES0.pesosNivel;return W[nv]?+W[nv][ed]:1}
+function genePool(f,sp,ed,luck=1,olhosRaros=false){const nv=f.niveis||f.opcoes.map((_,i)=>i?'incomum':'comum'),pool=[];
+ f.opcoes.forEach((o,i)=>{if(!(f.ativo&&f.ativo[i]===false))pool.push({i,nv:nv[i]})});
+ const slot=GENE_SLOT[f.id];if(slot)for(const [id,s] of Object.entries(sp.formas||{}))if(s.tipo===slot&&s.geracao)pool.push({id,nv:s.nivel||'incomum'});
+ if(!pool.length)pool.push({i:Math.max(0,nv.indexOf('comum')),nv:'comum'});
+ for(const x of pool)x.w=tierW(sp,x.nv,ed)*(x.nv==='comum'?1:luck)*(f.id==='pupilShape'&&olhosRaros&&x.nv!=='comum'?3:1);
+ return pool}
+function poolPct(f,ed){const P=genePool(f,SP,ed),t=P.reduce((a,x)=>a+x.w,0)||1,o={};for(const x of P)o[x.id?'d:'+x.id:'s:'+x.i]=x.w/t*100;return o}
+const fmtPct=v=>v>=10?Math.round(v)+'%':v>=1?v.toFixed(1)+'%':v.toFixed(2)+'%';
+function phenotype(g,archKey,ed,sp,luck=LUCK){
+ const A=sp.arquetipos[archKey]||Object.values(sp.arquetipos)[0];
+ const rare={};for(const r of sp.raridades)rare[r.id]=g['r.'+r.id]/256*100<Math.min(95,r[ed]*luck);
+ if(rare.ciclope){rare.hetero=false;rare.dif=false}
+ const F={},cat={},drawn={olho:null,pupila:null,boca:null,bochecha:null},chosen=[];
+ for(const f of sp.forma){const b=g['f.'+f.id];
+  if(f.dist==='sino'){F[f.id]=f.min+b/255*(f.max-f.min);continue}
+  const pool=genePool(f,sp,ed,luck,rare.olhos),pk=pool[pickCat(b,pool.map(x=>x.w))];
+  const ci=(f.niveis||[]).indexOf('comum'),bi=pk.i!=null?pk.i:Math.max(0,ci);
+  F[f.id]=f.valores[bi];cat[f.id]=pk.id?sp.formas[pk.id].nome:f.opcoes[pk.i];
+  if(pk.id)drawn[GENE_SLOT[f.id]]=pk.id;chosen.push({gene:f.id,nv:pk.nv})}
+ if(drawn.olho){F.contour=0;cat.contour='—'}
+ const P={};
+ for(const p of sp.personalidade){const R=p.max-p.min,dev=clamp((g['p.'+p.id]/255-.5)*(sp.desvio/0.1667)*R,-sp.corte*R,sp.corte*R);let v=clamp(A.p[p.id]+dev,p.min,p.max);P[p.id]=p.id==='delay'?Math.round(v/10)*10:+v.toFixed(2)}
+ const ct=F.contour,C=CT[ct],lerp=(r,b)=>r[0]+(r[1]-r[0])*b/255;
+ const base={eyeW:F.eyeSize,eyeH:F.eyeSize*F.eyeAspect,eyeGap:F.eyeGap,eyeY:F.eyeY,eyeRound:F.eyeShape,eyeTilt:F.eyeTilt,open:1,happy:0,
+  amp:lerp(C.a,g['c.contA']),freq:Math.round(lerp(C.f,g['c.contF'])),spike:C.s,flow:C.drop?0:.4+P.restless*2,phase:C.drop?Math.PI:0,blush:.5,pupil:F.pupilSize,slit:F.pupilShape,gazeX:0,gazeY:0,
+  mouthW:F.mouthSize,mouthOpen:F.mouthOpen,mouthSmile:F.mouthSmile,mouthY:F.mouthY,third:0};
+ const pn=k=>{const d=sp.personalidade.find(x=>x.id===k);return(P[k]-d.min)/(d.max-d.min)};
+ let energy=(pn('tempo')+pn('restless')+pn('mola'))/3;if(rare.contra)energy=1-energy;
+ const sat=.25+.6*energy,hue=A.hue+(g['c.hue']/255-.5)*70;
+ const fav=hue+(g['c.favMode']<128?0:150+g['c.favShift']/255*60);
+ const claro=(g['c.light']/256*100<(sp.fundoClaro?sp.fundoClaro[ed]:50))!==!!rare.invert;
+ const col=claro?{bg:hsl2hex(hue,.1+.25*g['c.eyeS']/255,.93+.05*g['c.bgL']/255),eye:hsl2hex(hue+g['c.eyeHue']/255*60,.25,.08+.07*g['c.eyeL']/255),
+   pupil:hsl2hex(hue,.3,.28+.08*g['c.pupilL']/255),mouth:hsl2hex(fav,clamp(sat+.2,0,1),.5),fav:hsl2hex(fav,clamp(sat+.1,0,1),.55),pupil2:null}
+  :{bg:hsl2hex(hue,.2+.3*sat,.04+g['c.bgL']/255*.08),eye:hsl2hex(hue+g['c.eyeHue']/255*180,.08+.35*g['c.eyeS']/255,.88+.09*g['c.eyeL']/255),
+   pupil:hsl2hex(hue,.2+.25*sat,.06+.08*g['c.pupilL']/255),mouth:hsl2hex(fav,sat,.76-.16*energy),fav:hsl2hex(fav,clamp(sat+.1,0,1),.6),pupil2:null};
+ col.claro=claro;
+ if(rare.olhos)col.pupil=hsl2hex(g['c.vivid1']/256*360,.82,.55);
+ if(rare.hetero)col.pupil2=hsl2hex(g['c.vivid2']/256*360,.82,.55);
+ const eyeR={scale:rare.dif?.72+g['c.difScale']/255*.12:1,round:rare.dif?(g['c.difShape']<128?4.5:2):null};
+ const rc=['olhos','hetero','nariz','contra','invert'].filter(k=>rare[k]).length;
+ const formaOlho=drawn.olho,formaBoca=drawn.boca,formaPupila=drawn.pupila,formaBochecha=drawn.bochecha;
+ let smax=0,sraros=0;for(const c of chosen){if(c.gene==='contour'&&drawn.olho)continue;smax=Math.max(smax,TIER_I[c.nv]||0);if(c.nv==='raro')sraros++}
+ const tr=rc+sraros;
+ const tier=(rare.terceiro||smax>=4)?'lendario':(rare.dif||rare.ciclope||smax>=3||tr>=2)?'epico':tr===1?'raro':smax>=1?'incomum':'comum';
+ const cheek={shape:F.cheekShape,size:F.cheekSize,angle:F.cheekAngle,out:F.cheekOut,col:null,cor:''};
+ {const ci=pickCat(g['c.cheekCol'],CHEEK_CORES.map(x=>x.ch[ed==='petg'?0:1])),C2=CHEEK_CORES[ci],h=C2.h==null?fav:C2.h+(g['c.cheekHue']/255-.5)*C2.w;cheek.col=hsl2hex(h,.65+.25*g['c.cheekS']/255,.56+.14*g['c.cheekL']/255);cheek.col2=cheek.col;cheek.cor=C2.n;cat.cheekColor=C2.n;
+  if(g['c.cheekDiff']/256*100<(sp.bochechasDiferentes?sp.bochechasDiferentes[ed]:40)){const cj=pickCat(g['c.cheekCol2'],CHEEK_CORES.map(x=>x.ch[ed==='petg'?0:1])),C3=CHEEK_CORES[cj];let h2=C3.h==null?fav:C3.h+(g['c.cheekHue2']/255-.5)*C3.w;if(cj===ci)h2+=28+g['c.cheekHue2']/255*20;cheek.col2=hsl2hex(h2,.65+.25*g['c.cheekS']/255,.56+.14*g['c.cheekL']/255);cat.cheekColor=C2.n+' e '+(cj===ci?C3.n+' (outro tom)':C3.n)}}
+ const chs=CHEEK_CORES.map(x=>x.ch[ed==='petg'?0:1]),ccol=(ci,hb)=>{const C=CHEEK_CORES[ci];return hsl2hex(C.h==null?fav:C.h+(hb/255-.5)*C.w,.62+.25*g['c.ccS']/255,.55+.15*g['c.ccL']/255)};
+ const k1=pickCat(g['c.ccCol'],chs),caseCheek={size:.85+.3*g['c.ccSize']/255,col:ccol(k1,g['c.ccHue']),col2:null};caseCheek.col2=caseCheek.col;cat.caseCheek=CHEEK_CORES[k1].n;
+ if(g['c.ccDiff']/256*100<(sp.bochechasDiferentes?sp.bochechasDiferentes[ed]:40)){const k2=pickCat(g['c.ccCol2'],chs);caseCheek.col2=k2===k1?ccol(k2,(g['c.ccHue2']+128)%256):ccol(k2,g['c.ccHue2']);cat.caseCheek+=' e '+(k2===k1?'outro tom':CHEEK_CORES[k2].n)}
+ const fxSeed=String(hash32([g['f.eyeSize'],g['p.tempo'],g['c.hue'],g['c.bgL'],g['f.mouthSize']].join(',')));
+ return{base,pers:P,col,rare,cat,tier,eyeR,energy,arch:archKey,cheek,caseCheek,mouthShape:F.mouthShape,formaOlho,formaBoca,formaPupila,formaBochecha,fxSeed};
+}
+
+/* ================= RENDERER ================= */
+function wave(t,f,ph,sp){const s=Math.sin(f*t+ph);const sh=Math.pow((s+1)/2,5)*2.2-.35;return s+(sh-s)*sp}
+function eyePath(c,v,sc,op,round,t){
+ const a=v.eyeW*sc,b=v.eyeH*sc,e=2/Math.max(2,round),amp=Math.max(0,v.amp),fq=Math.max(1,v.freq),f0=Math.floor(fq),fr=fq-f0,ph=t*v.flow+(v.phase||0),hp=clamp(v.happy,0,1),sp=clamp(v.spike,0,1);
+ c.beginPath();
+ for(let i=0;i<=N;i++){const th=i/N*TAU,co=Math.cos(th),si=Math.sin(th);let x=a*Math.sign(co)*Math.abs(co)**e,y=b*Math.sign(si)*Math.abs(si)**e;
+  const w=wave(th,f0,ph,sp)*(1-fr)+wave(th,f0+1,ph,sp)*fr,m=1+amp*w;x*=m;y*=m*op;if(y>0)y*=1-1.75*hp;i?c.lineTo(x,y):c.moveTo(x,y)}
+ c.closePath();
+}
+function eye(c,x,y,side,v,col,pc,sc,op,round,t,po,m,bm=1,pm=null,mode='both'){
+ c.save();c.translate(x,y);c.rotate(-side*v.eyeTilt);
+ const cw=m&&m.w>.002&&m.pts;let stroked=false;
+ if(mode==='pupil'){}else if(cw){const P=eyePoints(v,sc,op,round,t),C=fxPts(side>0&&m.mirror?m.ptsM:m.pts,m.fx,t,m.vr),ax=v.eyeW*sc,ay=v.eyeH*sc*bm,w=m.w;c.beginPath();for(let i=0;i<NPTS;i++){const X=P[2*i]+(C[2*i]*ax-P[2*i])*w,Y=P[2*i+1]+(C[2*i+1]*ay-P[2*i+1])*w;i?c.lineTo(X,Y):c.moveTo(X,Y)}c.closePath();
+  if(m.style==='stroke'&&w>.5){stroked=true;c.lineWidth=Math.max(.5,m.traco*Math.min(ax,v.eyeH*sc));c.lineJoin='round';c.strokeStyle=col.eye;c.stroke()}else{c.fillStyle=col.eye;c.fill()}}
+ else{eyePath(c,v,sc,op,round,t);c.fillStyle=col.eye;c.fill()}
+ if(mode==='eye'){c.restore();return}
+ const vis=mode==='pupil'?clamp((op-.12)/.3,0,1)*(1-clamp((clamp(v.happy,0,1)-.3)/.4,0,1)):1;
+ const pa=(cw?1-m.w*(m.pupila?0:1):1)*vis;
+ if(pa>.02){if(!stroked&&mode==='both')c.clip();
+  const a=v.eyeW*sc,b=v.eyeH*sc*Math.max(op,.2),pr=clamp(v.pupil,.08,.95)*Math.min(v.eyeW,v.eyeH)*sc,rx=pr*clamp(v.slit,.2,1),ry=pr;
+  let px=clamp(v.gazeX,-1,1)*Math.max(0,a-rx)*.8,py=clamp(v.gazeY,-1,1)*Math.max(0,b-ry)*.8;
+  if(po){px+=po.x;py+=po.y;const ax=Math.max(1,a-rx),by=Math.max(1,b-ry),nn=(px/ax)**2+(py/by)**2;if(nn>1){const f=1/Math.sqrt(nn);px*=f;py*=f}}
+  c.globalAlpha=pa;c.fillStyle=pc;c.beginPath();
+  if(pm&&pm.w>.002&&pm.pts){const C=fxPts(side>0&&pm.mirror?pm.ptsM:pm.pts,pm.fx,t,pm.vr),w=pm.w;for(let i=0;i<NPTS;i++){const th=-Math.PI/2+i/NPTS*TAU,ex=rx*Math.cos(th),ey=ry*Math.sin(th),X=px+ex+(C[2*i]*pr-ex)*w,Y=py+ey+(C[2*i+1]*pr-ey)*w;i?c.lineTo(X,Y):c.moveTo(X,Y)}c.closePath();if(pm.style==='stroke'&&w>.5){c.strokeStyle=pc;c.lineWidth=Math.max(1.5,pm.traco*pr);c.lineJoin='round';c.stroke()}else c.fill()}
+  else{c.ellipse(px,py,rx,ry,0,0,TAU);c.fill()}c.globalAlpha=1}
+ c.restore();
+}
+function mouth(c,x,y,v,col,shape,m){
+ if(m&&m.w>.002&&m.pts){const P=mouthPoints(v,shape),k=Math.max(4,v.mouthW)*1.35,w=m.w,MP=fxPts(m.pts,m.fx,performance.now()/1000,m.vr);c.save();c.translate(x,y);c.beginPath();for(let i=0;i<NPTS;i++){const X=P[2*i]+(MP[2*i]*k-P[2*i])*w,Y=P[2*i+1]+(MP[2*i+1]*k-P[2*i+1])*w;i?c.lineTo(X,Y):c.moveTo(X,Y)}c.closePath();c.fillStyle=c.strokeStyle=col.mouth;c.lineJoin='round';
+  if(m.style==='stroke'&&w>.5){c.lineWidth=Math.max(.5,m.traco*k);c.stroke()}else c.fill();c.restore();return}
+ let w=Math.max(2,v.mouthW),h=w*Math.max(0,v.mouthOpen);const s=clamp(v.mouthSmile,-1,1);if(shape===1){w*=1.5;h*=.6}
+ c.save();c.translate(x,y);c.fillStyle=c.strokeStyle=col.mouth;c.lineWidth=4;c.lineCap=c.lineJoin='round';
+ const bend=xx=>-s*w*.55*(xx/w)**2+s*w*.2;
+ c.beginPath();
+ if(h<2){for(let i=0;i<=24;i++){const xx=-w+2*w*i/24;i?c.lineTo(xx,bend(xx)):c.moveTo(xx,bend(xx))}c.stroke()}
+ else{for(let i=0;i<=64;i++){const th=i/64*TAU,co=Math.cos(th),si=Math.sin(th),xx=w*co*(shape===2?1-.55*Math.max(0,si)**2:1);let yy=h*si+bend(xx);if(si>0)yy+=Math.max(0,s)*h*.35*si+(shape===2?h*.45*si**4:0);i?c.lineTo(xx,yy):c.moveTo(xx,yy)}c.closePath();c.fill()}
+ c.restore();
+}
+function drawFace(c,Wpx,v,ph,t,bm,bob,M){c.setTransform(Wpx/412,0,0,Wpx/412,0,0);faceAt(c,v,ph,t,bm,bob,NOPHYS,M)}
+const NOPHYS={L:{x:0,y:0,sq:0},R:{x:0,y:0,sq:0},M:{x:0,y:0,sq:0},CL:{x:0,y:0,sq:0},CR:{x:0,y:0,sq:0},pL:null,pR:null};
+function squish(c,x,y,el,fn){c.save();c.translate(x+el.x,y+el.y);if(el.sq){const a=el.na||0;c.rotate(a);c.scale(1-el.sq*.35,1+el.sq*.25);c.rotate(-a)}fn();c.restore()}
+function faceAt(c,v,ph,t,bm,bob,P=NOPHYS,M=null){
+ const col=ph.col;c.fillStyle=col.bg;c.fillRect(0,0,412,412);
+ const cx=206,cy=206+bob,op=clamp(v.open,0,1.2)*bm,R=ph.rare;
+ if(CHEEKS){c.save();c.beginPath();c.arc(206,206,206,0,TAU);c.clip();cheeks(c,v,ph,P,M);c.restore()}
+ const mo=M&&M.olho,gm=mo&&mo.gap!=null?1+(mo.gap-1)*mo.w:1;if(gm!==1)v={...v,eyeGap:v.eyeGap*gm};
+ const mx=R.ciclope?P.L.x:(P.L.x+P.R.x)/2,my=R.ciclope?P.L.y:(P.L.y+P.R.y)/2;
+ squish(c,cx,cy+v.mouthY,P.M,()=>mouth(c,0,0,v,col,ph.mouthShape,M&&M.boca));
+ if(false&&R.nariz){c.strokeStyle=col.eye;c.globalAlpha=.75;c.lineWidth=3.5;c.lineCap='round';c.beginPath();c.arc(cx+(mx+P.M.x)/2,cy+(my+P.M.y)/2+(v.eyeY+v.mouthY)/2+(R.ciclope?16:4),5,.15*Math.PI,.85*Math.PI);c.stroke();c.globalAlpha=1}
+ const eyes=mode=>{if(R.ciclope)squish(c,cx,cy+v.eyeY+6,P.L,()=>eye(c,0,0,1,{...v,eyeTilt:0},col,col.pupil,1.6,op,v.eyeRound,t,P.pL,M&&M.olho,bm,M&&M.pupila,mode));
+  else{squish(c,cx-v.eyeGap/2,cy+v.eyeY,P.L,()=>eye(c,0,0,-1,v,col,col.pupil,1,op,v.eyeRound,t,P.pL,M&&M.olho,bm,M&&M.pupila,mode));
+   squish(c,cx+v.eyeGap/2,cy+v.eyeY,P.R,()=>eye(c,0,0,1,v,col,col.pupil2||col.pupil,ph.eyeR.scale,op,ph.eyeR.round||v.eyeRound,t,P.pR,M&&M.olho,bm,M&&M.pupila,mode))}};
+ eyes('eye');
+ if(R.terceiro){const tv={...v,eyeTilt:0,happy:0,amp:v.amp*.5,gazeX:v.gazeX*.5};const top=R.ciclope?v.eyeH*1.6:v.eyeH;eye(c,cx+mx,cy+my+v.eyeY-top*.95-26,1,tv,col,col.fav,.42,Math.max(.03,clamp(v.third,0,1)*op),2,t)}
+ eyes('pupil');
+}
+function cheeks(c,v,ph,P=NOPHYS,M=null){const cm=M&&M.bochecha&&M.bochecha.w>.002&&M.bochecha.pts?M.bochecha:null;
+ const ck=ph.cheek,shape=CHEEK_OVR==='dna'?ck.shape:+CHEEK_OVR,b=clamp(v.blush,0,1),r=ck.size*(.82+.36*b),a=ck.angle*Math.PI/180,d=206+ck.out;
+ for(const sd of [-1,1]){const o=sd<0?P.CL:P.CR,x=206+sd*Math.cos(a)*d+o.x,y=206+Math.sin(a)*d+o.y;c.fillStyle=sd<0?ck.col:ck.col2;c.beginPath();
+  if(cm){const C=fxPts(sd<0&&cm.mirror?cm.ptsM:cm.pts,cm.fx,performance.now()/1000,cm.vr),w=cm.w;for(let i=0;i<NPTS;i++){const th=-Math.PI/2+i/NPTS*TAU,ex=r*Math.cos(th),ey=r*Math.sin(th),X=x+ex+(C[2*i]*r-ex)*w,Y=y+ey+(C[2*i+1]*r-ey)*w;i?c.lineTo(X,Y):c.moveTo(X,Y)}c.closePath();c.fill();continue}
+  if(shape===0)c.arc(x,y,r,0,TAU);else if(shape===1)c.ellipse(x,y,r*1.1,r*.92,0,0,TAU);else c.ellipse(x,y,r*.92,r*1.08,0,0,TAU);c.fill()}
+}
+/* chaveiro: unidades do rosto (412 = display de ~37 mm), centro do display em (0,0) */
+const BEZ=34;
+const BODY0={margem:120,pescoco:210,ponta:36,curva:1,base:0,arg:'#a3a0b0',argW:44,argR:190,material:'fosco',cor:'#c9c6d6',ccCor:'#f050c0',ccCor2:'#f050c0',ccR:1,ccX:1.35,ccY:.95,code:''};
+let BODY={...BODY0},view='chaveiro';
+const MATERIAIS=[{id:'fosco',n:'Fosco',ed:'PETG'},{id:'seda',n:'Seda (brilho)',ed:'PETG'},{id:'marmore',n:'Marmorizado',ed:'PETG'},{id:'translucido',n:'Translúcido',ed:'Resina'},{id:'fume',n:'Fumê',ed:'Resina'},{id:'glitter',n:'Glitter',ed:'Resina'}];
+function G(){const RB=206+BEZ+BODY.margem,LOOP_Y=-RB-BODY.pescoco,RL=BODY.ponta;return{RB,LOOP_Y,RL,BF:1-.22*BODY.base,EXP:2+1.4*BODY.base,RING:BODY.argR,RW:BODY.argW,RING_Y:LOOP_Y-BODY.argR+RL*.35}}
+function viewBox(){const g=G(),p=56;if(view==='chaveiro'){const hx=Math.max(g.RB,g.RING+g.RW/2)+14+p;return{x0:-hx,x1:hx,y0:g.RING_Y-g.RING-g.RW/2-10-p,y1:g.RB*g.BF+14+p}}const r=206+BEZ+30+8+p;return{x0:-r,x1:r,y0:-r,y1:r}}
+function hexMix(a,b,t){const p=h=>[1,3,5].map(i=>parseInt(h.slice(i,i+2),16));const A=p(a),B=p(b);return'#'+A.map((x,i)=>Math.round(x+(B[i]-x)*t).toString(16).padStart(2,'0')).join('')}
+function neck(){const g=G(),RB=g.RB,RL=g.RL,d=-g.LOOP_Y,Rf=RB*BODY.curva,A=RB+Rf,B=RL+Rf,a=(A*A-B*B+d*d)/(2*d),h=Math.sqrt(Math.max(0,A*A-a*a));
+ const C=[h,-a],t1=[C[0]*RB/A,C[1]*RB/A],t2=[C[0]*RL/B,-d+(C[1]+d)*RL/B];return{g,RB,RL,d,Rf,C,t1,t2}}
+function bodyPath(c){
+ const n=neck(),g=n.g,RB=n.RB,LY=g.LOOP_Y,ang=(p,o)=>Math.atan2(p[1]-o[1],p[0]-o[0]);
+ const short=(a1,a2)=>{let dl=a2-a1;while(dl>Math.PI)dl-=TAU;while(dl<=-Math.PI)dl+=TAU;return dl<0};
+ const T1r=n.t1,T1l=[-n.t1[0],n.t1[1]],T2r=n.t2,T2l=[-n.t2[0],n.t2[1]],Cr=n.C,Cl=[-n.C[0],n.C[1]];
+ const th1r=ang(T1r,[0,0]),th1l=ang(T1l,[0,0]);
+ c.beginPath();c.moveTo(T1r[0],T1r[1]);c.arc(0,0,RB,th1r,0);
+ for(let i=1;i<=60;i++){const th=i/60*Math.PI,co=Math.cos(th),si=Math.sin(th);c.lineTo(RB*Math.sign(co)*Math.abs(co)**(2/g.EXP),RB*g.BF*si**(2/g.EXP))}
+ c.arc(0,0,RB,Math.PI,th1l+TAU);
+ let p1=ang(T1l,Cl),p2=ang(T2l,Cl);c.arc(Cl[0],Cl[1],n.Rf,p1,p2,short(p1,p2));
+ let q1=ang(T2l,[0,LY]),q2=ang(T2r,[0,LY]);if(q2<q1)q2+=TAU;
+ const mid=(q1+q2)/2;if(Math.sin(mid)>0){c.arc(0,LY,n.RL,q1,q2,true)}else c.arc(0,LY,n.RL,q1,q2);
+ p1=ang(T2r,Cr);p2=ang(T1r,Cr);c.arc(Cr[0],Cr[1],n.Rf,p1,p2,short(p1,p2));
+ c.closePath();
+}
+function screenRingPath(c){c.beginPath();c.arc(0,0,206+BEZ+30,0,TAU)}
+function internals(c){const g=G();
+ c.fillStyle='#1f5c48';c.beginPath();c.roundRect(-170,-180,340,380,24);c.fill();
+ c.fillStyle='#c4c9d2';c.beginPath();c.roundRect(-120,-g.RB-10,240,130,18);c.fill();
+ c.fillStyle='#3a6fd8';c.fillRect(-120,-g.RB+40,240,22);
+ c.fillStyle='#14121c';for(const [x,y,w,h] of [[-140,150,60,30],[70,150,70,34],[-30,170,50,22]]){c.fillRect(x,y,w,h)}
+ c.fillStyle='#e8c35a';c.beginPath();c.arc(120,-150,10,0,TAU);c.fill();
+}
+function paintShape(c,pathFn,base,ph){
+ const m=BODY.material,clip=()=>{pathFn(c);c.clip()};
+ if(m==='translucido'||m==='fume'){c.save();clip();internals(c);c.restore();pathFn(c);c.globalAlpha=m==='fume'?.72:.5;c.fillStyle=m==='fume'?hexMix(base,'#000000',.55):base;c.fill();c.globalAlpha=1;return}
+ pathFn(c);c.fillStyle=base;c.fill();
+ c.save();clip();
+ if(m==='seda'){c.fillStyle=hexMix(base,'#ffffff',.4);c.beginPath();c.ellipse(-200,-140,70,520,-.5,0,TAU);c.fill();c.fillStyle=hexMix(base,'#000000',.12);c.beginPath();c.ellipse(330,200,120,600,-.5,0,TAU);c.fill()}
+ if(m==='glitter'){const r=mulberry(hash32(st.hex+'|glitter'));const cs=[hexMix(base,'#ffffff',.7),'#ffe9a8',hexMix(base,'#000000',.25),'#ffffff'];for(let i=0;i<420;i++){c.fillStyle=cs[Math.floor(r()*4)];const x=(r()-.5)*900,y=-900+r()*1400,sz=2+r()*6;c.beginPath();c.arc(x,y,sz,0,TAU);c.fill()}}
+ if(m==='marmore'){const r=mulberry(hash32(st.hex+'|marmore'));c.strokeStyle=hexMix(base,'#ffffff',.65);c.lineCap='round';for(let i=0;i<7;i++){c.lineWidth=14+r()*40;c.beginPath();let x=-500+r()*300,y=-900+r()*1400;c.moveTo(x,y);for(let k=0;k<4;k++){const nx=x+150+r()*200,ny=y+(r()-.5)*400;c.bezierCurveTo(x+80,y+(r()-.5)*300,nx-80,ny+(r()-.5)*300,nx,ny);x=nx;y=ny}c.stroke()}}
+ c.restore();
+}
+function caseCheeks(c,ph){
+ const g=G(),k=ph.caseCheek;
+ for(const sd of [-1,1]){c.fillStyle=sd<0?BODY.ccCor:BODY.ccCor2;c.beginPath();c.arc(sd*g.RB*BODY.ccX,g.RB*BODY.ccY*g.BF,g.RB*1.01*BODY.ccR,0,TAU);c.fill()}
+}
+function drawDevice(c,Wpx,v,ph,t,bm,bob){
+ const V=viewBox(),W=V.x1-V.x0,s=Wpx/W,caseCol=BODY.cor,g=G();
+ c.setTransform(1,0,0,1,0,0);c.clearRect(0,0,c.canvas.width,c.canvas.height);
+ c.setTransform(s,0,0,s,-V.x0*s,-V.y0*s);c.translate(DEV.x,DEV.y);c.rotate(DEV.r);
+ const pathFn=view==='chaveiro'?bodyPath:screenRingPath;
+ if(view==='chaveiro'){c.strokeStyle=BODY.arg;c.lineWidth=g.RW;c.beginPath();c.arc(0,g.RING_Y,g.RING,0,TAU);c.stroke()}
+ paintShape(c,pathFn,caseCol,ph);
+ if(CASE_CHEEKS&&view==='chaveiro'){c.save();pathFn(c);c.clip();caseCheeks(c,ph);c.restore()}
+ c.fillStyle='#000';c.beginPath();c.arc(0,0,206+BEZ,0,TAU);c.fill();
+ c.save();c.beginPath();c.arc(0,0,206,0,TAU);c.clip();c.translate(-206,-206);faceAt(c,v,ph,t,bm,bob,PHYS_ON?PH:NOPHYS,main.morph);c.restore();
+}
+/* física: corpos soltos (olhos, boca, pupilas, bochechas da tela) presos à borda da tela; voltam ao lugar quando soltos */
+const DEV={x:0,y:0,r:0,vx:0,vy:0,vr:0,tx:0,ty:0,tr:0,until:0,next:0,drag:false};
+let PHYS_ON=true,GRAV_ON=false,impacts=0,lastFree=-9;
+const GRAV=1800,BORDER=201;
+const PB={},PP={L:{x:0,y:0,vx:0,vy:0},R:{x:0,y:0,vx:0,vy:0}},PC={CL:{th:0,w:0,init:false},CR:{th:0,w:0,init:false}};
+const PH={L:{x:0,y:0,sq:0,na:0},R:{x:0,y:0,sq:0,na:0},M:{x:0,y:0,sq:0,na:0},CL:{x:0,y:0},CR:{x:0,y:0},pL:{x:0,y:0},pR:{x:0,y:0}};
+let physKey='';
+function shake(dur=1.6){DEV.until=time+dur;DEV.next=0}
+function stepPhysics(dt,v,ph){
+ if(time<DEV.until&&time>DEV.next){const f=Math.min(1,(DEV.until-time)/.5+.25);DEV.tx=(Math.random()-.5)*200*f;DEV.ty=(Math.random()-.5)*160*f;DEV.tr=(Math.random()-.5)*.6*f;DEV.next=time+.05+Math.random()*.07}
+ else if(time>=DEV.until&&!DEV.drag){DEV.tx=DEV.ty=DEV.tr=0}
+ const kd=700,cd=2*Math.sqrt(kd)*.45;
+ const ax=kd*(DEV.tx-DEV.x)-cd*DEV.vx,ay=kd*(DEV.ty-DEV.y)-cd*DEV.vy,ar=kd*(DEV.tr-DEV.r)-cd*DEV.vr;
+ DEV.vx+=ax*dt;DEV.vy+=ay*dt;DEV.vr+=ar*dt;DEV.x+=DEV.vx*dt;DEV.y+=DEV.vy*dt;DEV.r+=DEV.vr*dt;
+ if(!PHYS_ON){for(const k in PH)Object.assign(PH[k],{x:0,y:0,sq:0});physKey='';return}
+ const co=Math.cos(DEV.r),si=Math.sin(DEV.r),alx=ax*co+ay*si,aly=-ax*si+ay*co;
+ const G=GRAV_ON?GRAV:0,gx=G*si,gy=G*co;
+ const free=GRAV_ON||time<DEV.until+.4||DEV.drag;if(free)lastFree=time;
+ const ramp=clamp((time-lastFree)/.9,0,1),k=free?0:30+150*ramp,c=free?0:2*Math.sqrt(k)*.95,drag=free?.8:3;
+ const inert=free?1:.12,rest=.45+.35*ph.pers.mola;
+ /* corpos */
+ const R0=ph.rare.ciclope?[['L',0,v.eyeY+6,Math.max(v.eyeW,v.eyeH)*1.6*.9]]:[['L',-v.eyeGap/2,v.eyeY,Math.max(v.eyeW,v.eyeH)*.9],['R',v.eyeGap/2,v.eyeY,Math.max(v.eyeW,v.eyeH)*ph.eyeR.scale*.9]];
+ R0.push(['M',0,v.mouthY,Math.max(v.mouthW*1.3,12)]);
+ const key=R0.map(b=>b[0]).join('');if(key!==physKey){physKey=key;for(const [n,bx,by] of R0)PB[n]={x:bx,y:by,vx:0,vy:0,sq:0,na:0}}
+ const bodies=R0.map(([n,bx,by,r])=>({n,bx,by,r,b:PB[n]}));
+ for(const o of bodies){const b=o.b;
+  b.vx+=(k*(o.bx-b.x)-c*b.vx-drag*b.vx+gx-alx*inert)*dt;b.vy+=(k*(o.by-b.y)-c*b.vy-drag*b.vy+gy-aly*inert)*dt;b.x+=b.vx*dt;b.y+=b.vy*dt}
+ for(let i=0;i<bodies.length;i++)for(let j=i+1;j<bodies.length;j++){const A=bodies[i],B=bodies[j],dx=B.b.x-A.b.x,dy=B.b.y-A.b.y,d=Math.hypot(dx,dy)||.01,m=(A.r+B.r)*(free?1:.0)-d;
+  if(m>0){const nx=dx/d,ny=dy/d;A.b.x-=nx*m/2;A.b.y-=ny*m/2;B.b.x+=nx*m/2;B.b.y+=ny*m/2;const rv=(B.b.vx-A.b.vx)*nx+(B.b.vy-A.b.vy)*ny;if(rv<0){const jv=-(1+rest)*rv/2;A.b.vx-=jv*nx;A.b.vy-=jv*ny;B.b.vx+=jv*nx;B.b.vy+=jv*ny;const h=clamp(-rv/900,0,.6);if(h>A.b.sq){A.b.sq=h;A.b.na=Math.atan2(ny,nx)}if(h>B.b.sq){B.b.sq=h;B.b.na=Math.atan2(ny,nx)}}}}
+ for(const o of bodies){const b=o.b,d=Math.hypot(b.x,b.y),lim=Math.max(BORDER-o.r,Math.hypot(o.bx,o.by),4);
+  if(d>lim){const nx=b.x/d,ny=b.y/d;b.x=nx*lim;b.y=ny*lim;const vn=b.vx*nx+b.vy*ny;if(vn>0){b.vx-=(1+rest)*vn*nx;b.vy-=(1+rest)*vn*ny;const h=clamp(vn/800,0,.7);if(h>b.sq){b.sq=h;b.na=Math.atan2(ny,nx)}if(vn>400)impacts++}}
+  b.sq*=Math.exp(-dt*8);const out=PH[o.n];out.x=b.x-o.bx;out.y=b.y-o.by;out.sq=b.sq;out.na=b.na}
+ if(ph.rare.ciclope)Object.assign(PH.R,{x:0,y:0,sq:0});
+ /* pupilas: rolam dentro do olho */
+ for(const [n,sc] of [['L',ph.rare.ciclope?1.6:1],['R',ph.eyeR.scale]]){const p=PP[n],pr=clamp(v.pupil,.08,.95)*Math.min(v.eyeW,v.eyeH)*sc,lim=Math.max(0,Math.min(v.eyeW*sc,v.eyeH*sc*clamp(v.open,.2,1))-pr)*.95;
+  const kp=free?0:40+160*ramp,cp=free?0:2*Math.sqrt(kp)*.9;
+  p.vx+=(-kp*p.x-cp*p.vx-1.2*p.vx+gx-alx*(free?1:.25))*dt;p.vy+=(-kp*p.y-cp*p.vy-1.2*p.vy+gy-aly*(free?1:.25))*dt;p.x+=p.vx*dt;p.y+=p.vy*dt;
+  const d=Math.hypot(p.x,p.y);if(d>lim&&d>0){const nx=p.x/d,ny=p.y/d;p.x=nx*lim;p.y=ny*lim;const vn=p.vx*nx+p.vy*ny;if(vn>0){p.vx-=1.5*vn*nx;p.vy-=1.5*vn*ny}}
+  PH['p'+n].x=p.x;PH['p'+n].y=p.y}
+ /* bochechas da tela: deslizam pela borda */
+ const ck=ph.cheek,a0=ck.angle*Math.PI/180,dd=206+ck.out,rr=ck.size;
+ for(const [n,th0] of [['CL',Math.PI-a0],['CR',a0]]){const q=PC[n];if(!q.init){q.th=th0;q.w=0;q.init=true}
+  const tx=-Math.sin(q.th),ty=Math.cos(q.th),Ft=(gx-alx*inert)*tx+(gy-aly*inert)*ty;let dth=q.th-th0;while(dth>Math.PI)dth-=TAU;while(dth<-Math.PI)dth+=TAU;
+  const kc=free?0:(30+150*ramp)*.6;q.w+=(Ft/dd-kc*dth-(free?.6:2*Math.sqrt(kc+1)*.9)*q.w)*dt;q.th+=q.w*dt}
+ if(free){let d=PC.CR.th-PC.CL.th;while(d>Math.PI)d-=TAU;while(d<-Math.PI)d+=TAU;const minS=2*rr*.85/dd;if(Math.abs(d)<minS){const push=(minS-Math.abs(d))/2*Math.sign(d||1);PC.CR.th+=push;PC.CL.th-=push;const wv=(PC.CR.w-PC.CL.w);if(wv*Math.sign(d||1)<0){PC.CR.w-=wv*.8;PC.CL.w+=wv*.8}}}
+ for(const [n,th0] of [['CL',Math.PI-a0],['CR',a0]]){const q=PC[n];PH[n].x=dd*(Math.cos(q.th)-Math.cos(th0));PH[n].y=dd*(Math.sin(q.th)-Math.sin(th0))}
+}
+function setView(vw){view=vw;const V=viewBox(),W=V.x1-V.x0,H=V.y1-V.y0,d=$('#device');d.style.setProperty('--ar',W/H);d.style.setProperty('--realw',(W*37/412/10).toFixed(2)+'cm');d.style.setProperty('--dw',vw==='chaveiro'?(W/H>.75?'420px':'340px'):'412px');$$('.seg button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.v===vw))}
+
+/* ================= ANIMADOR ================= */
+class Face{
+ constructor(idle){this.S={};this.morph={olho:null,boca:null};this.pose='neutro';this.idle=idle;this.blink={start:-9,dur:.17,next:1+Math.random()*3,again:false};this.sacc={x:0,y:0,next:0};this.ph=[Math.random()*TAU,Math.random()*TAU,Math.random()*TAU]}
+ target(ph){return applyPose(ph.base,(SP.poses[this.pose]||SP.poses.neutro).d,ph.pers.exag)}
+ snap(ph){const T=this.target(ph);for(const k in T)this.S[k]={x:T[k],v:0};this.morph={olho:null,boca:null};morphStep(this,10,ph)}
+ step(dt,t,ph,gaze,idleOn){
+  morphStep(this,dt,ph);
+  const T=this.target(ph),P=ph.pers,r=idleOn&&this.idle?P.restless*(RM?.3:1):0;
+  if(r&&t>this.sacc.next){this.sacc.x=(Math.random()-.5)*1.5*r;this.sacc.y=(Math.random()-.5)*.9*r;this.sacc.next=t+(.5+Math.random()*2.6)/(.35+r)}
+  if(!r){this.sacc.x=this.sacc.y=0}
+  const wx=(Math.sin(t*.37+this.ph[0])*.6+Math.sin(t*1.13+this.ph[1])*.4)*r*.25,wy=Math.sin(t*.51+this.ph[2])*r*.15;
+  if(gaze){T.gazeX=gaze.x;T.gazeY=gaze.y}else{T.gazeX+=this.sacc.x+wx;T.gazeY+=this.sacc.y+wy}
+  const k0=170*P.tempo**2;
+  for(const k in T){const s=this.S[k]||(this.S[k]={x:T[k],v:0});const k1=(k==='gazeX'||k==='gazeY')?k0*2.6:k0,c=2*Math.sqrt(k1)*(1-.82*P.mola);s.v+=(k1*(T[k]-s.x)-c*s.v)*dt;s.x+=s.v*dt}
+  if(idleOn&&this.idle&&t>this.blink.next){const b=this.blink;b.start=t;b.dur=.17/Math.sqrt(P.tempo);const again=!b.again&&Math.random()<.12+.3*r;b.again=again;b.next=t+b.dur+(again?.12:-Math.log(1-Math.random())*(7-5.6*P.blink)*.7+.6)}
+ }
+ values(){const v={};for(const k in this.S)v[k]=this.S[k].x;return v}
+ bm(t){const p=(t-this.blink.start)/this.blink.dur;return p>=0&&p<=1?1-Math.sin(Math.PI*p)*.97:1}
+}
+
+/* ================= ESTADO ================= */
+const st={mode:'criar',hex:'3F9C21E7',from:'',arch:'equilibrado',ed:'petg',locks:{},lockVals:{},explore:null,ph:null,g:null,editPose:'feliz'};
+const main=new Face(true);
+let time=0,last=performance.now(),mouse={x:0,y:0,t:-9},editT=-9;
+const hist=[],fut=[];
+function snapshotSp(){hist.push(JSON.stringify(SP));if(hist.length>50)hist.shift();fut.length=0;updUndo()}
+function updUndo(){$('#undo').disabled=!hist.length;$('#redo').disabled=!fut.length}
+function undo(){if(!hist.length)return;fut.push(JSON.stringify(SP));SP=JSON.parse(hist.pop());afterSpChange(true);updUndo()}
+function redo(){if(!fut.length)return;hist.push(JSON.stringify(SP));SP=JSON.parse(fut.pop());afterSpChange(true);updUndo()}
+
+function currentGenome(){
+ const g=st.explore||genome(st.hex,SP);
+ for(const k in st.locks)if(st.locks[k]&&st.lockVals[k]!=null)g[k]=st.lockVals[k];
+ return g;
+}
+function rebuild(){
+ st.g=currentGenome();st.ph=phenotype(st.g,st.arch,st.ed,SP);
+ document.documentElement.style.setProperty('--case',SP.arquetipos[st.arch].cs);
+ const modified=st.explore||Object.values(st.locks).some(Boolean);
+ $('#stCode').textContent=st.explore?'explorando fora do DNA':fmtCode(st.hex)+(modified?' · modificado':'');
+ renderFicha();renderGenome();
+ if(st.mode==='especie')$('#spJson').value=JSON.stringify(SP,null,1);
+ if(st.mode==='sim')renderSim();
+}
+
+/* ================= UI: comum ================= */
+$('#arch').innerHTML=Object.entries(SP.arquetipos).map(([k,a])=>`<option value="${k}">${esc(a.nome)}</option>`).join('');
+function renderPoseBtns(){
+ $('#poses').innerHTML=Object.entries(SP.poses).map(([k,p],i)=>`<button class="pose${k===main.pose?' on':''}" data-p="${k}">${esc(p.nome)}${i<9?`<kbd>${i+1}</kbd>`:''}</button>`).join('');
+}
+let poseTimer=null,reactTimer=null;
+function setPose(k,now){
+ clearTimeout(poseTimer);
+ const go=()=>{main.pose=k;$('#poseName').textContent=SP.poses[k].nome;$$('.pose').forEach(b=>b.classList.toggle('on',b.dataset.p===k));if(st.mode==='poses'){st.editPose=k;renderPoseEditor()}};
+ now?go():poseTimer=setTimeout(go,st.ph.pers.delay);
+}
+$('#poses').addEventListener('click',e=>{const b=e.target.closest('.pose');if(!b)return;clearTimeout(reactTimer);setPose(b.dataset.p,st.mode==='poses')});
+const EDITING={criar:'Só leitura: a ficha deste DNA. Nada aqui altera a espécie.',especie:'Editando: <b>espécie</b>. Vale para todos os bichinhos desta edição.',poses:'Editando: <b>pose</b> (deltas sobre o rosto neutro de cada um).',sim:'Testando: <b>comportamento</b>. Nada é salvo.',galeria:'Conferindo: <b>a série</b>. Clique num rosto para abrir no Criar.',formas:'Editando: <b>formas</b> da espécie. A forma selecionada aparece no rosto enquanto você desenha.',corpo:'Editando: <b>corpo</b> (material, cor, formato e argola). Não muda o DNA.'};
+function setMode(m){
+ st.mode=m;$$('.tab').forEach(t=>t.setAttribute('aria-selected',t.dataset.m===m));
+ $$('[data-mode]').forEach(d=>d.hidden=d.dataset.mode!==m);
+ $('#editing').innerHTML=EDITING[m];
+ if(m==='poses'){if(st.editPose==='neutro')st.editPose='feliz';setPose(st.editPose,true);buildPreviews();renderPoseEditor()}
+ else if(m==='sim'){simReset()}
+ else{clearTimeout(reactTimer);if(main.pose!=='neutro')setPose('neutro',true)}
+ if(m==='especie')renderSpecies();
+ if(m==='corpo'){setView('chaveiro');renderBody()}
+ if(m==='formas')renderShapeList();else PREVIEW_SHAPE=null;
+ if(m==='galeria'){if(!gal.list.length)runGallery(48);arqRender()}
+}
+$$('.tab').forEach(t=>t.addEventListener('click',()=>setMode(t.dataset.m)));
+$('#real').addEventListener('click',e=>{const on=$('#device').classList.toggle('real');e.target.textContent=on?'Tamanho normal':'Tamanho real'});
+$$('.seg button').forEach(b=>b.addEventListener('click',()=>setView(b.dataset.v)));
+$('#undo').addEventListener('click',undo);$('#redo').addEventListener('click',redo);
+addEventListener('keydown',e=>{
+ if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='z'){e.preventDefault();e.shiftKey?redo():undo();return}
+ if(e.target.matches('input,select,textarea')||e.ctrlKey||e.metaKey)return;
+ if(st.mode==='formas'&&(e.key==='Delete'||e.key==='Backspace')&&fAnchor>=0){const f=SP.formas[fSel];if(f&&f.a.length>3){e.preventDefault();snapshotSp();f.a.splice(fAnchor,1);fAnchor=-1;rebuildShape(fSel);renderShapeList();saveSP()}return}
+ if(st.mode==='formas'&&e.key.startsWith('Arrow')){e.preventDefault();const d=e.shiftKey?.1:.02;nudge(e.key==='ArrowLeft'?-d:e.key==='ArrowRight'?d:0,e.key==='ArrowUp'?-d:e.key==='ArrowDown'?d:0);return}
+ const k=e.key.toLowerCase();
+ if(k==='g'){roll();return}if(k==='b'){if(st.mode!=='corpo')setMode('corpo');genBody();return}if(k==='r'){explore();return}
+ if(k==='f'){$('#follow').click();return}if(k===' '){e.preventDefault();if(st.mode!=='formas')$('#idle').click();return}
+ const ks=Object.keys(SP.poses),i=+e.key-1;if(i>=0&&i<Math.min(9,ks.length))setPose(ks[i],st.mode==='poses');
+});
+
+/* ================= CRIAR ================= */
+function applyInput(){
+ const r=parseInput($('#code').value,st.ed);
+ if(r.err){$('#codeErr').textContent=r.err;return}
+ $('#codeErr').textContent='';st.hex=r.hex;st.explore=null;st.locks={};st.lockVals={};$('#code').value=fmtCode(r.hex);rebuild();main.snap(st.ph);arqSave([{hex:st.hex,arch:st.arch,ed:st.ed,tier:st.ph.tier,L:LUCK}]);
+}
+function randomMac(){return Array.from({length:6},()=>Math.floor(Math.random()*256).toString(16).toUpperCase().padStart(2,'0')).join(':')}
+function roll(){
+ const locks=st.locks,vals=st.lockVals;
+ if(Object.values(locks).some(Boolean)){const g=currentGenome();for(const k in locks)if(locks[k])vals[k]=g[k]}
+ const mac=randomMac();st.hex=codeFromMac(mac,st.ed);st.explore=null;$('#code').value=fmtCode(st.hex);$('#codeErr').textContent='';
+ rebuild();arqSave([{hex:st.hex,arch:st.arch,ed:st.ed,tier:st.ph.tier,L:LUCK}]);
+}
+$('#apply').addEventListener('click',applyInput);
+$('#code').addEventListener('keydown',e=>{if(e.key==='Enter')applyInput()});
+$('#roll').addEventListener('click',roll);
+$('#arch').addEventListener('change',e=>{st.arch=e.target.value;rebuild();if(st.mode==='poses')buildPreviews()});
+$('#ed').addEventListener('change',e=>{st.ed=e.target.value;rebuild();if(st.mode==='poses')buildPreviews()});
+function bar(label,v,l,r){return`<div class="bar"><span>${label}</span><span class="tr"><i style="width:${Math.round(clamp(v,0,1)*100)}%"></i></span><span class="ends"><span>${l}</span><span>${r}</span></span></div>`}
+function renderFicha(){
+ const ph=st.ph,A=SP.arquetipos[st.arch];
+ $('#fCode').textContent=st.explore?'fora do DNA':fmtCode(st.hex);
+ const t=$('#fTier');t.textContent=TIER_NOME[ph.tier];t.className='tier '+ph.tier;
+ $('#fArch').textContent=A.nome+' · '+(st.ed==='petg'?'PETG':'Resina');
+ $('#fFav').innerHTML=`<span class="swatch" style="background:${ph.col.fav}"></span>Cor favorita ${ph.col.fav.toUpperCase()}`;
+ const chips=SP.raridades.filter(r=>ph.rare[r.id]).map(r=>`<span class="chip r">${esc(r.nome)}</span>`);
+ const c=ph.cat;for(const sl of SLOTS){const id=ph[SLOT_PH[sl]];if(id&&SP.formas[id])chips.unshift(`<span class="chip r">${SLOT_NOME[sl]} autoral: ${esc(SP.formas[id].nome)}</span>`)}chips.push(`<span class="chip">olho ${c.eyeShape}</span>`,`<span class="chip">pupila ${c.pupilShape}</span>`,`<span class="chip">contorno ${c.contour}</span>`,`<span class="chip">boca ${c.mouthShape}</span>`,`<span class="chip">bochecha da tela ${c.cheekShape}, ${c.cheekColor}</span>`,`<span class="chip">bochecha do case ${c.caseCheek}</span>`,`<span class="chip">rosto ${ph.col.claro?'claro':'escuro'}</span>`);
+ $('#fChips').innerHTML=chips.join('');
+ const pd=k=>SP.personalidade.find(x=>x.id===k),n=k=>(ph.pers[k]-pd(k).min)/(pd(k).max-pd(k).min);
+ $('#fBars').innerHTML=bar('Ritmo',(n('tempo')+n('restless'))/2,'calmo','elétrico')+bar('Apego',1-n('carencia'),'independente','grudento')+bar('Drama',(n('exag')+n('mola'))/2,'contido','dramático')+bar('Atenção',n('limiar'),'distraído','percebe de longe');
+ $('#lockNote').textContent=Object.values(st.locks).some(Boolean)?'Genes travados: este rosto não corresponde exatamente ao código.':'';
+}
+function geneLabel(k){const[t,id]=k.split('.');const L={f:'forma',p:'personalidade',c:'cor',r:'raridade'}[t];const d=(SP.forma.find(x=>x.id===id)||SP.personalidade.find(x=>x.id===id)||SP.raridades.find(x=>x.id===id));return[L,d?d.nome:id]}
+function renderGenome(){
+ const g=st.g;
+ $('#genome').innerHTML='<thead><tr><th>Trava</th><th>Grupo</th><th>Gene</th><th class="n">Byte</th></tr></thead><tbody>'+Object.keys(g).map(k=>{const[L,nm]=geneLabel(k);return`<tr><td><input type="checkbox" class="lock" data-k="${k}" ${st.locks[k]?'checked':''} aria-label="Travar ${esc(nm)}"></td><td>${L}</td><td>${esc(nm)}</td><td class="n">${g[k]}</td></tr>`}).join('')+'</tbody>';
+}
+$('#genome').addEventListener('change',e=>{const k=e.target.dataset.k;if(!k)return;st.locks[k]=e.target.checked;if(e.target.checked)st.lockVals[k]=st.g[k];renderFicha()});
+/* favoritos */
+let favs=[];try{favs=JSON.parse(localStorage.getItem('astralFavs')||'[]')}catch(_){}
+function saveFavs(){try{localStorage.setItem('astralFavs',JSON.stringify(favs))}catch(_){}}
+function thumb(cv,ph){const d=devicePixelRatio||1,s=cv.clientWidth||70;cv.width=cv.height=Math.round(s*d);drawFace(cv.getContext('2d'),cv.width,ph.base,ph,0,1,0,staticMorph(ph))}
+function renderFavs(){
+ $('#favEmpty').hidden=favs.length>0;
+ $('#favs').innerHTML=favs.map((f,i)=>`<button data-i="${i}" title="${esc(fmtCode(f.hex))}"><canvas></canvas>${esc(f.hex.slice(0,4))}</button>`).join('');
+ $$('#favs button').forEach((b,i)=>{const f=favs[i];thumb(b.querySelector('canvas'),phenotype(genome(f.hex,SP),f.arch,f.ed,SP))});
+}
+$('#fav').addEventListener('click',()=>{if(st.explore)return;if(!favs.some(f=>f.hex===st.hex&&f.arch===st.arch&&f.ed===st.ed))favs.unshift({hex:st.hex,arch:st.arch,ed:st.ed});favs=favs.slice(0,24);saveFavs();renderFavs()});
+$('#favs').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const f=favs[+b.dataset.i];openDna(f.hex,f.arch,f.ed)});
+function openDna(hex,arch,ed,keep){st.hex=hex;st.arch=arch;st.ed=ed;st.explore=null;st.locks={};$('#arch').value=arch;$('#ed').value=ed;$('#code').value=fmtCode(hex);rebuild();main.snap(st.ph)}
+async function copyText(btn,txt,label){try{await navigator.clipboard.writeText(txt);btn.textContent='Copiado'}catch(_){btn.textContent='Não deu para copiar'}setTimeout(()=>btn.textContent=label,1500)}
+$('#copyFicha').addEventListener('click',e=>{const ph=st.ph;copyText(e.target,JSON.stringify({codigo:fmtCode(st.hex),case:st.arch,edicao:st.ed,nivel:ph.tier,tracos:SP.raridades.filter(r=>ph.rare[r.id]).map(r=>r.nome),corFavorita:ph.col.fav,personalidade:ph.pers,versaoEspecie:SP.versaoEspecie,versaoGenoma:SP.versaoGenoma},null,1),'Copiar ficha')});
+
+/* ================= ESPÉCIE ================= */
+const num=(v,step,data)=>`<input type="number" step="${step}" value="${v}" ${data}>`;
+function renderSpecies(){
+ $('#spForma').innerHTML='<thead><tr><th>Gene</th><th>Tipo</th><th>Mín</th><th>Máx</th><th>Chances PETG</th><th>Chances Resina</th></tr></thead><tbody>'+SP.forma.map((f,i)=>f.dist==='sino'
+  ?`<tr><td>${esc(f.nome)}</td><td>sino</td><td>${num(f.min,'any',`data-f="${i}" data-k="min"`)}</td><td>${num(f.max,'any',`data-f="${i}" data-k="max"`)}</td><td></td><td></td></tr>`
+  :`<tr><td>${esc(f.nome)}<br><small style="color:var(--mute)">${f.opcoes.map((o,k)=>o+' ('+TIER_NOME[(f.niveis||[])[k]||'comum']+')').join(' / ')}</small></td><td>formas</td><td colspan="4" style="color:var(--mute)">raridade de cada opção na aba Formas</td></tr>`).join('')+'</tbody>';
+ $('#spPeso').innerHTML='<thead><tr><th>Raridade</th><th class="n">PETG</th><th class="n">Resina</th></tr></thead><tbody>'+SHAPE_TIERS.map(t=>`<tr><td><span class="tier ${t}">${TIER_NOME[t]}</span></td><td class="n">${num(SP.pesosNivel[t].petg,'any',`data-pw="${t}" data-k="petg"`)}</td><td class="n">${num(SP.pesosNivel[t].resina,'any',`data-pw="${t}" data-k="resina"`)}</td></tr>`).join('')+'</tbody>';
+ const pk=SP.personalidade;
+ $('#spArch').innerHTML='<thead><tr><th>Arquétipo</th>'+pk.map(p=>`<th class="n">${esc(p.nome)}</th>`).join('')+'</tr></thead><tbody>'+Object.entries(SP.arquetipos).map(([k,a])=>`<tr><td><span class="swatch" style="background:${a.cs}"></span>${esc(a.nome)}</td>`+pk.map(p=>`<td class="n">${num(a.p[p.id],'any',`data-a="${k}" data-k="${p.id}"`)}</td>`).join('')+'</tr>').join('')+'</tbody>';
+ $('#spRare').innerHTML='<thead><tr><th>Traço</th><th>Nível</th><th class="n">PETG %</th><th class="n">Resina %</th></tr></thead><tbody>'+SP.raridades.map((r,i)=>`<tr><td>${esc(r.nome)}</td><td>${TIER_NOME[r.nivel]}</td><td class="n">${num(r.petg,'any',`data-r="${i}" data-k="petg"`)}</td><td class="n">${num(r.resina,'any',`data-r="${i}" data-k="resina"`)}</td></tr>`).join('')+'</tbody>';
+ $('#spJson').value=JSON.stringify(SP,null,1);
+}
+function afterSpChange(rerender){rebuildAllShapes();if(st.mode==='formas')renderShapeList();rebuild();if(st.mode==='especie'&&rerender)renderSpecies();if(st.mode==='poses'){buildPreviews();renderPoseEditor()}renderPoseBtns();renderFavs()}
+$('[data-mode=especie]').addEventListener('change',e=>{
+ const t=e.target,d=t.dataset;if(!d.k)return;
+ snapshotSp();
+ if(d.f!=null){const f=SP.forma[+d.f];if(d.k==='petg'||d.k==='resina'){const arr=t.value.split(',').map(x=>+x.trim()).filter(x=>!isNaN(x));if(arr.length===f.opcoes.length)f[d.k]=arr;else t.value=f[d.k].join(', ')}else f[d.k]=+t.value}
+ if(d.a!=null)SP.arquetipos[d.a].p[d.k]=+t.value;
+ if(d.pw!=null)SP.pesosNivel[d.pw][d.k]=Math.max(0,+t.value||0);
+ if(d.r!=null)SP.raridades[+d.r][d.k]=+t.value;
+ afterSpChange(false);
+});
+function explore(){const g={};const r=Math.random;for(const k of Object.keys(genome(st.hex,SP)))g[k]=k.startsWith('r.')?255:Math.floor(r()*256);st.explore=g;rebuild()}
+$('#explore').addEventListener('click',explore);
+$('#backDna').addEventListener('click',()=>{st.explore=null;rebuild()});
+$('#copySp').addEventListener('click',e=>copyText(e.target,JSON.stringify(SP,null,1),'Copiar especie.json'));
+$('#importSp').addEventListener('click',()=>{const ta=$('#spJson');ta.readOnly=false;ta.focus();ta.select();$('#spErr').textContent='Cole o JSON aqui e clique de novo em Importar.';
+ $('#importSp').onclick=()=>{try{const o=JSON.parse(ta.value);if(!o.forma||!o.poses||!o.arquetipos)throw 0;snapshotSp();SP=o;ta.readOnly=true;$('#spErr').textContent='';$('#importSp').onclick=null;afterSpChange(true)}catch(_){$('#spErr').textContent='Esse texto não é um especie.json válido.'}}});
+$('#resetSp').addEventListener('click',()=>{snapshotSp();SP=JSON.parse(JSON.stringify(SPECIES0));afterSpChange(true)});
+
+/* ================= POSES ================= */
+const previews=[];
+function sampleCodes(){
+ const want={medio:null,pequeno:null,grande:null,raro:null};
+ for(let i=0;i<6000&&Object.values(want).some(v=>!v);i++){
+  const hex=hash32('PREVIA'+i).toString(16).toUpperCase().padStart(8,'0'),g=genome(hex,SP),b=g['f.eyeSize'],ph=phenotype(g,st.arch,'resina',SP);
+  if(!want.medio&&b>110&&b<146&&ph.tier==='comum')want.medio=hex;
+  else if(!want.pequeno&&b<70&&ph.tier==='comum')want.pequeno=hex;
+  else if(!want.grande&&b>190&&ph.tier==='comum')want.grande=hex;
+  else if(!want.raro&&(ph.tier==='epico'||ph.tier==='lendario'))want.raro=hex;
+ }
+ return want;
+}
+function buildPreviews(){
+ const w=sampleCodes(),L={medio:'Médio',pequeno:'Olho pequeno',grande:'Olho grande',raro:'Raro'};
+ previews.length=0;
+ $('#prev').innerHTML=Object.keys(w).map(k=>`<figure><canvas></canvas><figcaption>${L[k]}</figcaption></figure>`).join('');
+ const cvs=$$('#prev canvas');
+ Object.keys(w).forEach((k,i)=>{const hex=w[k]||st.hex;const f=new Face(false);f.pose=st.editPose;const ph=phenotype(genome(hex,SP),st.arch,'resina',SP);f.snap(ph);previews.push({f,ph,cv:cvs[i],hex})});
+}
+function renderPoseEditor(){
+ const p=SP.poses[st.editPose];if(!p)return;
+ $('#poseTitle').textContent='Pose: '+p.nome;
+ {const fo=p.formas||{},opt=(tipo,sel)=>'<option value="">Procedural (rig)</option>'+Object.entries(SP.formas||{}).filter(([,f])=>f.tipo===tipo).map(([id,f])=>`<option value="${esc(id)}"${id===sel?' selected':''}>${esc(f.nome)}</option>`).join('');$('#poseFormas').innerHTML=SLOTS.map(sl=>`<div><label class="sm" for="pf-${sl}">Forma da ${sl==='olho'?'olho':SLOT_NOME[sl]}</label><select id="pf-${sl}" data-slot="${sl}">${opt(sl,fo[sl])}</select></div>`).join('')}
+ $('#poseSliders').innerHTML=Object.entries(RIG).map(([k,R])=>{const v=p.d[k]||0,stp=Math.abs(R.r[1]-R.r[0])>10?1:.01;return`<label class="sl" for="pd-${k}"><span class="t">${esc(R.n)}<span><output id="po-${k}">${fmtD(v,R)}</output><button class="dot${v?' on':''}" data-z="${k}" aria-label="Zerar ${esc(R.n)}" type="button"></button></span></span><input type="range" id="pd-${k}" data-k="${k}" min="${R.r[0]}" max="${R.r[1]}" step="${stp}" value="${v}"></label>`}).join('');
+}
+const fmtD=(v,R)=>R.k==='mul'?(v>=0?'+':'')+Math.round(v*100)+'%':(v>0?'+':'')+(+v).toFixed(Math.abs(R.r[1])>10?0:2);
+let poseSnapDone=false;
+$('#poseSliders').addEventListener('pointerdown',()=>{poseSnapDone=false});
+$('#poseSliders').addEventListener('input',e=>{
+ const k=e.target.dataset.k;if(!k)return;
+ if(!poseSnapDone){snapshotSp();poseSnapDone=true}
+ const v=+e.target.value,p=SP.poses[st.editPose];
+ if(Math.abs(v)<1e-9)delete p.d[k];else p.d[k]=v;
+ $('#po-'+k).textContent=fmtD(v,RIG[k]);e.target.closest('.sl').querySelector('.dot').classList.toggle('on',!!v);
+ const T=main.target(st.ph);if(main.S[k]){main.S[k].x=T[k];main.S[k].v=0}
+ for(const pv of previews){const t2=pv.f.target(pv.ph);if(pv.f.S[k]){pv.f.S[k].x=t2[k];pv.f.S[k].v=0}}
+ if(k==='gazeX'||k==='gazeY')editT=time;
+});
+$('#poseSliders').addEventListener('change',()=>{poseSnapDone=false});
+$('#poseSliders').addEventListener('click',e=>{const z=e.target.dataset.z;if(!z)return;snapshotSp();delete SP.poses[st.editPose].d[z];renderPoseEditor()});
+$('#zeroPose').addEventListener('click',()=>{snapshotSp();SP.poses[st.editPose].d={};renderPoseEditor()});
+
+/* ================= SIMULADOR ================= */
+const sim={min:0,lastPet:0,dark:false,near:false,dist:20,log:[]};
+const hhmm=m=>`${String(Math.floor(m/60)%24).padStart(2,'0')}:${String(Math.floor(m%60)).padStart(2,'0')}`;
+function simLog(txt){sim.log.unshift({t:sim.min,txt});sim.log=sim.log.slice(0,60);$('#log').innerHTML=sim.log.map(l=>`<li><time>${hhmm(l.t)}</time><span>${esc(l.txt)}</span></li>`).join('')}
+function restPose(){const P=st.ph.pers;if(sim.dark)return'sono';if(sim.min-sim.lastPet>P.carencia)return sim.near?'curioso':'saudade';if(sim.near)return sim.min-sim.lastPet<P.carencia/2?'feliz':'curioso';return'neutro'}
+function react(pose,ms,then){clearTimeout(reactTimer);setPose(pose);reactTimer=setTimeout(()=>{if(then)then();else setPose(restPose())},ms+st.ph.pers.delay)}
+function renderSim(){const P=st.ph.pers;$('#oDist').textContent=sim.dist>=20?'longe':sim.dist+' cm';
+ $('#simState').innerHTML=`<span>Hora simulada <b>${hhmm(sim.min)}</b></span><span>Sem carinho há <b>${Math.round(sim.min-sim.lastPet)} min</b> (carência ${P.carencia})</span><span>Percebe a mão a <b>${P.limiar} cm</b></span><span>Atraso <b>${P.delay} ms</b></span><span>Luz <b>${sim.dark?'apagada':'acesa'}</b></span>`;
+ $('#sDark').textContent=sim.dark?'Acender a luz':'Apagar a luz'}
+function simReset(){Object.assign(sim,{min:9*60,lastPet:9*60,dark:false,near:false,dist:20});sim.log=[];$('#dist').value=20;simLog('Ligado. Humor neutro.');setPose('neutro',true);renderSim()}
+$('#dist').addEventListener('input',e=>{sim.dist=+e.target.value;const L=st.ph.pers.limiar;
+ if(!sim.near&&sim.dist<=L){sim.near=true;const p=restPose();simLog(`Mão a ${sim.dist} cm: percebeu → ${SP.poses[p].nome}`);setPose(p)}
+ else if(sim.near&&sim.dist>L+2){sim.near=false;simLog('Mão se afastou');setPose(restPose())}
+ renderSim()});
+$('#sTouch').addEventListener('click',()=>{if(sim.dark){sim.dark=false;simLog('Carinho acordou ele')}sim.lastPet=sim.min;simLog('Carinho → Ronronando');react('carinho',1700);renderSim()});
+$('#sShake').addEventListener('click',()=>{shake();const P=st.ph.pers,angry=P.exag>1.25||st.arch==='ranzinza';simLog('Chacoalhou → Assustado'+(angry?' → Bravo':''));react('assustado',1100,angry?()=>react('bravo',1000):null);renderSim()});
+$('#sDark').addEventListener('click',()=>{sim.dark=!sim.dark;simLog(sim.dark?'Luz apagada → Sono':'Luz acesa → acordou');clearTimeout(reactTimer);setPose(restPose());renderSim()});
+$('#sHour').addEventListener('click',()=>{sim.min+=60;const p=restPose();simLog(`+1 hora → ${SP.poses[p].nome}`);clearTimeout(reactTimer);setPose(p);renderSim()});
+
+/* ================= GALERIA ================= */
+const gal={list:[]};
+function expected(ed){const t={comum:0,incomum:0,raro:0,epico:0,lendario:0},n=20000;
+ for(let i=0;i<n;i++){const hex=(Math.random()*4294967296>>>0).toString(16).toUpperCase().padStart(8,'0');t[phenotype(genome(hex,SP),'equilibrado',ed,SP).tier]++}
+ for(const k in t)t[k]/=n;return t}
+/* ================= ARQUIVO: guarda só números, redesenha na hora ================= */
+const ARQ={db:null,mem:new Map(),memSp:new Map(),known:new Set(),list:[],view:[],page:0,cur:-1,shapeMaps:new Map(),clearArm:0};
+const PAGE=48;
+function arqOpen(){return new Promise(res=>{try{const r=indexedDB.open('nebulosa',1);r.onupgradeneeded=()=>{const d=r.result;if(!d.objectStoreNames.contains('dnas'))d.createObjectStore('dnas',{keyPath:'k'});if(!d.objectStoreNames.contains('especies'))d.createObjectStore('especies',{keyPath:'h'})};r.onsuccess=()=>res(r.result);r.onerror=()=>res(null)}catch(_){res(null)}})}
+const tx=(store,mode,fn)=>new Promise(res=>{if(!ARQ.db){res(fn(null));return}try{const t=ARQ.db.transaction(store,mode),s=t.objectStore(store);let out;const r=fn(s);if(r&&'onsuccess' in r)r.onsuccess=()=>{out=r.result};t.oncomplete=()=>res(out);t.onerror=()=>res(null)}catch(_){res(null)}});
+function spHash(sp=SP){return hash32(JSON.stringify(sp)).toString(16).padStart(8,'0')}
+async function arqSave(recs){if(!recs.length)return;const h=spHash();
+ if(!ARQ.known.has(h)){ARQ.known.add(h);const snap=JSON.parse(JSON.stringify(SP));ARQ.memSp.set(h,snap);await tx('especies','readwrite',s=>s?s.put({h,sp:snap,ts:Date.now()}):null)}
+ const now=Date.now(),rows=recs.map((r,i)=>({k:`${r.hex}|${r.arch}|${r.ed}|${h}|${r.L||1}`,hex:r.hex,arch:r.arch,ed:r.ed,tier:r.tier,sp:h,L:r.L||1,ts:now+i}));
+ if(ARQ.db)await tx('dnas','readwrite',s=>{for(const r of rows)s.put(r)});else for(const r of rows)ARQ.mem.set(r.k,r);
+ for(const r of rows){const j=ARQ.list.findIndex(x=>x.k===r.k);if(j>=0)ARQ.list.splice(j,1);ARQ.list.unshift(r)}
+ if(st.mode==='galeria')arqRender()}
+async function arqLoad(){ARQ.db=await arqOpen();if(ARQ.db){const all=await tx('dnas','readonly',s=>s.getAll())||[];ARQ.list=all.sort((a,b)=>b.ts-a.ts);const sps=await tx('especies','readonly',s=>s.getAllKeys())||[];for(const h of sps)ARQ.known.add(h)}}
+async function arqSp(h){if(ARQ.memSp.has(h))return ARQ.memSp.get(h);const r=await tx('especies','readonly',s=>s?s.get(h):null);if(r){ARQ.memSp.set(h,r.sp);return r.sp}return null}
+function shapesFor(sp,h){if(sp===SP)return SHAPES;let m=ARQ.shapeMaps.get(h);if(m)return m;m={};for(const id in (sp.formas||{})){const S=shapeFrom(sp.formas[id]);if(S)m[id]=S}if(ARQ.shapeMaps.size>20)ARQ.shapeMaps.clear();ARQ.shapeMaps.set(h,m);return m}
+function arqFilter(){const t=$('#arqTier').value,a=$('#arqArch').value,e=$('#arqEd').value;ARQ.view=ARQ.list.filter(r=>(!t||r.tier===t)&&(!a||r.arch===a)&&(!e||r.ed===e))}
+async function arqRender(){if(!$('#arqThumbs'))return;arqFilter();const V=ARQ.view,np=Math.max(1,Math.ceil(V.length/PAGE));ARQ.page=clamp(ARQ.page,0,np-1);
+ const vers=new Set(ARQ.list.map(r=>r.sp)).size,kb=Math.round(JSON.stringify(ARQ.list).length/1024);
+ $('#arqInfo').textContent=`${ARQ.list.length.toLocaleString('pt-BR')} DNAs guardados · ${vers} ${vers===1?'versão':'versões'} da espécie · cerca de ${kb} KB (só números)${ARQ.db?'':' · sem armazenamento permanente neste navegador'}`;
+ $('#arqPage').textContent=V.length?`Página ${ARQ.page+1} de ${np} · ${V.length.toLocaleString('pt-BR')} no filtro`:'Nada no filtro';
+ const slice=V.slice(ARQ.page*PAGE,(ARQ.page+1)*PAGE),epoca=$('#arqModo').value==='epoca';
+ $('#arqThumbs').innerHTML=slice.map((r,i)=>`<button data-i="${ARQ.page*PAGE+i}" aria-pressed="${ARQ.page*PAGE+i===ARQ.cur}" title="${esc(fmtCode(r.hex))}"><canvas></canvas><span class="lab">${TIER_NOME[r.tier]||''}</span></button>`).join('')||'<p class="h">Gere DNAs no Criar ou na Galeria e eles aparecem aqui.</p>';
+ const cvs=$$('#arqThumbs canvas');
+ for(let i=0;i<slice.length;i++){const r=slice[i];const sp=epoca?(await arqSp(r.sp))||SP:SP,ph=phenotype(genome(r.hex,sp),r.arch,r.ed,sp,r.L||1);const cv=cvs[i];if(!cv||!cv.isConnected)return;const d=devicePixelRatio||1,s=cv.clientWidth||76;cv.width=cv.height=Math.round(s*d);drawFace(cv.getContext('2d'),cv.width,ph.base,ph,0,1,0,staticMorph(ph,shapesFor(sp,epoca?r.sp:'atual')))}}
+function arqGo(i){const V=ARQ.view;if(!V.length)return;ARQ.cur=clamp(i,0,V.length-1);const r=V[ARQ.cur];const pg=Math.floor(ARQ.cur/PAGE);openDna(r.hex,r.arch,r.ed,true);$('#arqNow').textContent=`${fmtCode(r.hex)} · ${SP.arquetipos[r.arch]?SP.arquetipos[r.arch].nome:r.arch} · ${r.ed==='petg'?'PETG':'Resina'} · ${TIER_NOME[r.tier]||''} (${ARQ.cur+1} de ${V.length})`;if(pg!==ARQ.page){ARQ.page=pg;arqRender()}else $$('#arqThumbs button').forEach(b=>b.setAttribute('aria-pressed',+b.dataset.i===ARQ.cur))}
+function runGallery(n){
+ const keys=Object.keys(SP.arquetipos),all=$('#galAll').checked;
+ gal.list=Array.from({length:n},()=>{const hex=codeFromMac(randomMac(),st.ed),arch=all?keys[Math.floor(Math.random()*keys.length)]:st.arch;return{hex,arch,ph:phenotype(genome(hex,SP),arch,st.ed,SP)}});
+ const cnt={};TIERS.forEach(t=>cnt[t]=0);gal.list.forEach(x=>cnt[x.ph.tier]++);
+ const ex=expected(st.ed),mx=Math.max(...TIERS.map(t=>Math.max(cnt[t]/n,ex[t])));
+ $('#dist2').innerHTML='<div class="r" style="color:var(--mute)"><span>Nível</span><span></span><span style="text-align:right">Saiu</span><span style="text-align:right">Tabela</span></div>'+TIERS.map(t=>`<div class="r"><span class="tier ${t}" style="justify-self:start">${TIER_NOME[t]}</span><span class="tr"><i style="width:${cnt[t]/n/mx*100}%"></i><b style="left:${ex[t]/mx*100}%"></b></span><span style="text-align:right;font-variant-numeric:tabular-nums">${(cnt[t]/n*100).toFixed(1)}%</span><span style="text-align:right;color:var(--mute);font-variant-numeric:tabular-nums">${(ex[t]*100).toFixed(1)}%</span></div>`).join('');
+ arqSave(gal.list.map(x=>({hex:x.hex,arch:x.arch,ed:st.ed,tier:x.ph.tier,L:LUCK})));
+ const shown=gal.list.slice(0,60);
+ $('#galTitle').textContent=`Rostos (${shown.length} de ${n}, edição ${st.ed==='petg'?'PETG':'Resina'})`;
+ $('#thumbs').innerHTML=shown.map((x,i)=>`<button data-i="${i}" title="${esc(fmtCode(x.hex))}"><canvas></canvas><span class="lab">${TIER_NOME[x.ph.tier]}</span></button>`).join('');
+ requestAnimationFrame(()=>$$('#thumbs canvas').forEach((cv,i)=>thumb(cv,shown[i].ph)));
+}
+$$('[data-n]').forEach(b=>b.addEventListener('click',()=>runGallery(+b.dataset.n)));
+$('#thumbs').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const x=gal.list[+b.dataset.i];openDna(x.hex,x.arch,st.ed);setMode('criar')});
+
+/* ================= LOOP ================= */
+const cv=$('#cv'),ctx=cv.getContext('2d');
+const cvRO=new ResizeObserver(()=>{const d=devicePixelRatio||1;cv.width=Math.round(cv.clientWidth*d);cv.height=Math.round(cv.clientHeight*d)});cvRO.observe(cv);
+cv.addEventListener('pointermove',e=>{const r=cv.getBoundingClientRect(),V=viewBox(),px=V.x0+(e.clientX-r.left)/r.width*(V.x1-V.x0),py=V.y0+(e.clientY-r.top)/r.height*(V.y1-V.y0);mouse.x=clamp(px/172,-1,1);mouse.y=clamp(py/172,-1,1);mouse.t=time});
+cv.addEventListener('pointerleave',()=>{mouse.t=-9});
+cv.addEventListener('click',()=>{if(dragMoved){dragMoved=false;return}if(st.mode==='poses')return;if(st.mode==='sim'){$('#sTouch').click();return}const back=main.pose==='carinho'?'neutro':main.pose;setPose('carinho',true);clearTimeout(reactTimer);reactTimer=setTimeout(()=>setPose(back,true),1700)});
+function frame(now){
+ const dt=Math.min(.05,(now-last)/1000);last=now;time+=dt;
+ const idleOn=$('#idle').checked;
+ const gaze=time-editT<2.5?null:($('#follow').checked&&time-mouse.t<2?{x:mouse.x,y:mouse.y}:null);
+ if(st.ph){
+  main.step(dt,time,st.ph,gaze,idleOn);
+  {const n=3;for(let i=0;i<n;i++)stepPhysics(dt/n,main.values(),st.ph)}
+  if(cv.width)drawDevice(ctx,cv.width,main.values(),st.ph,time,main.bm(time),idleOn?Math.sin(time*TAU*.22*st.ph.pers.tempo)*2:0);
+  if(st.mode==='formas'&&SHAPES[fSel]&&SHAPES[fSel].fx.length)edDraw();
+  if(st.mode==='poses')for(const p of previews){p.f.pose=st.editPose;p.f.step(dt,time,p.ph,null,false);const d=devicePixelRatio||1,w=Math.round(p.cv.clientWidth*d);if(w&&p.cv.width!==w){p.cv.width=p.cv.height=w}if(p.cv.width)drawFace(p.cv.getContext('2d'),p.cv.width,p.f.values(),p.ph,time,1,0,p.f.morph)}
+ }
+ requestAnimationFrame(frame);
+}
+
+$('#cheekBtn').addEventListener('click',e=>{CHEEKS=!CHEEKS;e.target.setAttribute('aria-pressed',CHEEKS);e.target.textContent='Bochechas da tela: '+(CHEEKS?'ligadas':'desligadas');renderFavs();if(st.mode==='galeria')$$('#thumbs canvas').forEach((cv,i)=>thumb(cv,gal.list[i].ph))});
+$('#cheekSel').addEventListener('change',e=>{CHEEK_OVR=e.target.value;if(!CHEEKS)$('#cheekBtn').click();if(st.mode==='galeria')$$('#thumbs canvas').forEach((cv,i)=>thumb(cv,gal.list[i].ph))});
+$('#luck').addEventListener('input',e=>{LUCK=+e.target.value;$('#oLuck').textContent='×'+LUCK;rebuild();if(st.mode==='poses')buildPreviews()});
+$('#caseCheekBtn').addEventListener('click',e=>{CASE_CHEEKS=!CASE_CHEEKS;e.target.setAttribute('aria-pressed',CASE_CHEEKS);e.target.textContent='Bochechas do case: '+(CASE_CHEEKS?'ligadas':'desligadas')});
+const BSL={forma:[['margem','Tamanho do corpo',40,220,2],['pescoco','Comprimento do pescoço',100,340,2],['ponta','Raio da ponta',18,90,1],['curva','Curva do pescoço',.4,2.2,.02],['base','Base: redonda ↔ achatada',0,1,.01]],arg:[['argW','Espessura',16,90,1],['argR','Tamanho',110,280,2]],cc:[['ccR','Tamanho',.5,1.5,.01],['ccX','Distância do centro',1.05,1.8,.01],['ccY','Altura',.3,1.3,.01]]};
+function renderBody(){
+ $('#mats').innerHTML=MATERIAIS.map(m=>`<button class="mat" data-mat="${m.id}" aria-pressed="${BODY.material===m.id}">${m.n}<small>${m.ed}</small></button>`).join('');
+ const sl=([k,n,mn,mx,stp])=>`<label class="sl" for="b-${k}"><span class="t">${n}<output id="bo-${k}">${BODY[k]}</output></span><input type="range" id="b-${k}" data-b="${k}" min="${mn}" max="${mx}" step="${stp}" value="${BODY[k]}"></label>`;
+ $('#bForma').innerHTML=BSL.forma.map(sl).join('');$('#bCc').innerHTML=BSL.cc.map(sl).join('');$('#bCode').textContent=BODY.code||'Padrão';$('#bArg').innerHTML=BSL.arg.map(sl).join('');
+ syncBodyUI();
+}
+$('#mats').addEventListener('click',e=>{const b=e.target.closest('.mat');if(!b)return;BODY.material=b.dataset.mat;syncBodyUI()});
+$('[data-mode=corpo]').addEventListener('input',e=>{const k=e.target.dataset.b;if(!k)return;BODY[k]=+e.target.value;$('#bo-'+k).textContent=BODY[k];setView(view)});
+const FILAMENTOS=['#f4f1ea','#1f1d24','#c9c6d6','#ff4a3d','#8fc3ff','#7fe0a0','#ffa3c8','#ffd36e','#d9b8ff','#5b5566','#ff9e5e','#3fb6a8','#2f4fd8','#b8e04a'];
+function genBody(){
+ const h=()=>Math.floor(Math.random()*65536).toString(16).toUpperCase().padStart(4,'0'),code='CP-'+h()+'-'+h(),r=mulberry(hash32(code)),R=(a,b)=>a+r()*(b-a),pick=a=>a[Math.floor(r()*a.length)],w=(arr,ws)=>{let x=r()*ws.reduce((a,b)=>a+b),i=0;while((x-=ws[i])>0)i++;return arr[i]};
+ const cor=r()<.75?pick(FILAMENTOS):hsl2hex(r()*360,.4+r()*.5,.45+r()*.4);
+ const ch=()=>w([()=>hsl2hex(318+(r()-.5)*40,.75+r()*.2,.58+r()*.12),()=>hsl2hex(16+(r()-.5)*24,.8,.66),()=>hsl2hex(282+(r()-.5)*30,.6,.68),()=>hsl2hex(r()*360,.7,.6)],[50,15,15,20])();
+ const c1=ch(),c2=r()<.4?ch():c1;
+ BODY={...BODY,code,material:w(['fosco','seda','marmore','translucido','fume','glitter'],[35,20,10,15,10,10]),cor,arg:w(['#a3a0b0','#d4a73c','#26232e',hexMix(cor,'#000000',.25)],[45,25,15,15]),ccCor:c1,ccCor2:c2};
+ renderBody();syncBodyUI();setView(view);
+}
+$('#bGen').addEventListener('click',genBody);
+$('#bArgCor').addEventListener('change',e=>{const v=e.target.value;if(!v)return;BODY.arg=v==='corpo'?hexMix(BODY.cor,'#000000',.25):v;e.target.value='';syncBodyUI()});
+function syncBodyUI(){
+ $$('[data-bk]').forEach(el=>{const k=el.dataset.bk;if(document.activeElement!==el)el.value=BODY[k]});
+ $$('.mat').forEach(x=>x.setAttribute('aria-pressed',x.dataset.mat===BODY.material));
+ $('#qCode').textContent=BODY.code||'Padrão';const bc=$('#bCode');if(bc)bc.textContent=BODY.code||'Padrão';
+}
+$('#qMat').innerHTML=MATERIAIS.map(m=>`<option value="${m.id}">${esc(m.n)} (${m.ed})</option>`).join('');
+document.addEventListener('input',e=>{const k=e.target.dataset&&e.target.dataset.bk;if(!k)return;BODY[k]=e.target.value;syncBodyUI()});
+document.addEventListener('change',e=>{const k=e.target.dataset&&e.target.dataset.bk;if(!k)return;BODY[k]=e.target.value;syncBodyUI()});
+$('#qGen').addEventListener('click',()=>{genBody();syncBodyUI()});
+$('#qMore').addEventListener('click',()=>setMode('corpo'));
+syncBodyUI();
+$('#bReset').addEventListener('click',()=>{BODY={...BODY0};renderBody();setView(view)});
+setView('chaveiro');
+$('#phys').addEventListener('change',e=>{PHYS_ON=e.target.checked});
+$('#gravBtn').addEventListener('click',e=>{GRAV_ON=!GRAV_ON;e.target.setAttribute('aria-pressed',GRAV_ON);e.target.textContent='Gravidade: '+(GRAV_ON?'ligada':'desligada');e.target.classList.toggle('ghost',!GRAV_ON)});
+function shakeReact(){shake();if(st.mode==='sim'){$('#sShake').click();return}const P=st.ph.pers,angry=P.exag>1.25||st.arch==='ranzinza';clearTimeout(reactTimer);setPose('assustado',true);reactTimer=setTimeout(()=>{if(angry){setPose('bravo',true);reactTimer=setTimeout(()=>setPose('neutro',true),1000)}else setPose('neutro',true)},1700)}
+$('#shakeBtn').addEventListener('click',()=>{if(st.mode==='sim')$('#sShake').click();else shakeReact()});
+let dragStart=null,dragMoved=false;
+cv.addEventListener('pointerdown',e=>{dragStart={x:e.clientX,y:e.clientY};dragMoved=false;cv.setPointerCapture(e.pointerId)});
+cv.addEventListener('pointermove',e=>{if(!dragStart)return;const dx=e.clientX-dragStart.x,dy=e.clientY-dragStart.y;if(!DEV.drag&&Math.hypot(dx,dy)>8){DEV.drag=true;dragMoved=true}if(DEV.drag){const r=cv.getBoundingClientRect(),V=viewBox(),u=(V.x1-V.x0)/r.width;DEV.tx=clamp(dx*u,-160,160);DEV.ty=clamp(dy*u,-160,160);DEV.tr=clamp(dx*u*.0016,-.5,.5)}});
+cv.addEventListener('pointerup',()=>{dragStart=null;DEV.drag=false});
+cv.addEventListener('pointercancel',()=>{dragStart=null;DEV.drag=false});
+$('#arqTier').insertAdjacentHTML('beforeend',TIERS.map(t=>`<option value="${t}">${TIER_NOME[t]}</option>`).join(''));
+$('#arqArch').insertAdjacentHTML('beforeend',Object.entries(SP.arquetipos).map(([k,a])=>`<option value="${k}">${esc(a.nome)}</option>`).join(''));
+for(const id of ['#arqTier','#arqArch','#arqEd','#arqModo'])$(id).addEventListener('change',()=>{ARQ.page=0;ARQ.cur=-1;arqRender()});
+$('#arqThumbs').addEventListener('click',e=>{const b=e.target.closest('button');if(b)arqGo(+b.dataset.i)});
+$('#arqPrev').addEventListener('click',()=>{ARQ.page--;arqRender()});$('#arqNext').addEventListener('click',()=>{ARQ.page++;arqRender()});
+$('#arqPrevF').addEventListener('click',()=>arqGo(ARQ.cur<0?0:ARQ.cur-1));$('#arqNextF').addEventListener('click',()=>arqGo(ARQ.cur+1));
+$('#arqOpen').addEventListener('click',()=>{if(ARQ.cur>=0)setMode('criar')});
+addEventListener('keydown',e=>{if(st.mode!=='galeria'||e.target.matches('input,select,textarea'))return;if(e.key==='ArrowRight'){e.preventDefault();arqGo(ARQ.cur+1)}else if(e.key==='ArrowLeft'){e.preventDefault();arqGo(ARQ.cur<0?0:ARQ.cur-1)}});
+$('#arqCopy').addEventListener('click',async e=>{const sps={};for(const h of new Set(ARQ.list.map(r=>r.sp))){const s=await arqSp(h);if(s)sps[h]=s}copyText(e.target,JSON.stringify({versao:1,dnas:ARQ.list,especies:sps}),'Copiar arquivo (JSON)')});
+$('#arqImp').addEventListener('click',async()=>{const ta=$('#arqTa');if(ta.hidden){ta.hidden=false;ta.focus();$('#arqMsg').textContent='Cole o JSON do arquivo e clique de novo em Importar.';return}
+ try{const o=JSON.parse(ta.value);if(!Array.isArray(o.dnas))throw 0;for(const [h,sp] of Object.entries(o.especies||{})){ARQ.known.add(h);ARQ.memSp.set(h,sp);await tx('especies','readwrite',s=>s?s.put({h,sp,ts:Date.now()}):null)}
+  const rows=o.dnas.filter(r=>r&&r.k&&r.hex);if(ARQ.db)await tx('dnas','readwrite',s=>{for(const r of rows)s.put(r)});for(const r of rows)if(!ARQ.list.some(x=>x.k===r.k))ARQ.list.push(r);ARQ.list.sort((a,b)=>b.ts-a.ts);ta.hidden=true;ta.value='';$('#arqMsg').textContent=`${rows.length} DNAs importados.`;arqRender()}catch(_){$('#arqMsg').textContent='Esse texto não é um arquivo válido.'}});
+$('#arqClear').addEventListener('click',async e=>{if(Date.now()-ARQ.clearArm>4000){ARQ.clearArm=Date.now();e.target.textContent='Clique de novo para apagar tudo';setTimeout(()=>e.target.textContent='Apagar arquivo',4000);return}
+ ARQ.list=[];ARQ.cur=-1;ARQ.known.clear();ARQ.memSp.clear();await tx('dnas','readwrite',s=>s?s.clear():null);await tx('especies','readwrite',s=>s?s.clear():null);e.target.textContent='Apagar arquivo';$('#arqMsg').textContent='Arquivo apagado.';arqRender()});
+arqLoad().then(()=>{if(st.mode==='galeria')arqRender()});
+/* boot */
+$('#code').value=fmtCode(st.hex);
+/* formas do sistema: as variações que o DNA gera por fórmula, mostradas na biblioteca */
+function normFit(P){let m=0;for(let i=0;i<P.length;i++)m=Math.max(m,Math.abs(P[i]));return P.map(v=>v/(m||1))}
+function sysShapes(tipo){const F=id=>SP.forma.find(x=>x.id===id),ch=(f,i)=>`${f.petg[i]}% PETG · ${f.resina[i]}% Resina`,out=[];
+ if(tipo==='olho'){const f=F('eyeShape');f.opcoes.forEach((n,i)=>out.push({gene:'eyeShape',idx:i,nome:'Olho '+n,ch:ch(f,i),pts:normFit(eyePoints({eyeW:1,eyeH:1.2,amp:0,freq:8,spike:0,flow:0,phase:0,happy:0},1,1,f.valores[i],0))}));
+  const c=F('contour');c.opcoes.forEach((n,i)=>{const C=CT[i];out.push({gene:'contour',idx:i,nome:'Contorno '+n,ch:ch(c,i),pts:normFit(eyePoints({eyeW:1,eyeH:1.2,amp:(C.a[0]+C.a[1])/2,freq:Math.round((C.f[0]+C.f[1])/2),spike:C.s,flow:0,phase:C.drop?Math.PI:0,happy:0},1,1,2,0))})})}
+ if(tipo==='pupila'){const f=F('pupilShape');f.opcoes.forEach((n,i)=>{const P=[];for(let k=0;k<NPTS;k++){const th=-Math.PI/2+k/NPTS*TAU;P.push(Math.cos(th)*f.valores[i],Math.sin(th))}out.push({gene:'pupilShape',idx:i,nome:'Pupila '+n,ch:ch(f,i),pts:P})})}
+ if(tipo==='boca'){const f=F('mouthShape');f.opcoes.forEach((n,i)=>out.push({gene:'mouthShape',idx:i,nome:'Boca '+n,ch:ch(f,i),pts:normFit(mouthPoints({mouthW:1,mouthOpen:.8,mouthSmile:.05},f.valores[i]))}))}
+ if(tipo==='bochecha'){const f=F('cheekShape'),ax=[[1,1],[1.1,.92],[.92,1.08]];f.opcoes.forEach((n,i)=>{const P=[];for(let k=0;k<NPTS;k++){const th=-Math.PI/2+k/NPTS*TAU;P.push(Math.cos(th)*ax[i][0],Math.sin(th)*ax[i][1])}out.push({gene:'cheekShape',idx:i,nome:'Bochecha '+n,ch:ch(f,i),pts:normFit(P)})})}
+ return out}
+function anchorsFromPts(P,n=24){const N=P.length/2,step=N/n,A=[];for(let k=0;k<n;k++){const i=Math.round(k*step)%N;A.push([P[2*i],P[2*i+1]])}return A.map((p,k)=>{const pr=A[(k-1+n)%n],nx=A[(k+1)%n],dx=(nx[0]-pr[0])/6,dy=(nx[1]-pr[1])/6;return{x:+p[0].toFixed(3),y:+p[1].toFixed(3),i:[+(-dx).toFixed(3),+(-dy).toFixed(3)],o:[+dx.toFixed(3),+dy.toFixed(3)],c:0}})}
+function thumbPts(cv,P){const d=devicePixelRatio||1,W=cv.clientWidth||56;cv.width=cv.height=Math.round(W*d);const c=cv.getContext('2d');c.setTransform(d,0,0,d,0,0);const T=v=>(v/1.3*.5+.5)*W;c.beginPath();for(let i=0;i<P.length;i+=2)i?c.lineTo(T(P[i]),T(P[i+1])):c.moveTo(T(P[i]),T(P[i+1]));c.closePath();c.fillStyle='#a7a1c8';c.fill()}
+let fSel=null,fTipo='olho',fAnchor=-1,fDrag=null;const ER=1.45;
+$('#fPlace').innerHTML=PLACE.map(([k,n,mn,mx,d])=>`<label class="sl" for="fp-${k}"><span class="t">${n}<output id="fpo-${k}"></output></span><input type="range" id="fp-${k}" min="${mn}" max="${mx}" step=".01" value="${d}"></label>`).join('');
+const edCv=$('#fEd');
+$('#fTemplate').innerHTML=Object.keys(TEMPLATES).map(k=>`<option value="${esc(k)}">Começar de: ${esc(k)}</option>`).join('');
+function shapeIds(){return Object.keys(SP.formas||{}).filter(id=>SP.formas[id].tipo===fTipo)}
+function pathA(c,A,T,U=T){c.beginPath();c.moveTo(T(A[0].x),U(A[0].y));for(let s=0;s<A.length;s++){const a=A[s],b=A[(s+1)%A.length];c.bezierCurveTo(T(a.x+a.o[0]),U(a.y+a.o[1]),T(b.x+b.i[0]),U(b.y+b.i[1]),T(b.x),U(b.y))}c.closePath()}
+let edZoom=1,edPX=0,edPY=0;
+function edMap(W){const k=W/(2*ER)*edZoom;return{X:x=>W/2+(x-edPX)*k,Y:y=>W/2+(y-edPY)*k,k}}
+function thumbShape(cv,f){const d=devicePixelRatio||1,W=cv.clientWidth||60;cv.width=cv.height=Math.round(W*d);const c=cv.getContext('2d');c.setTransform(d,0,0,d,0,0);const T=x=>(x/1.3*.5+.5)*W;pathA(c,f.a,T);if(f.estilo==='stroke'){c.strokeStyle='#efeaff';c.lineWidth=Math.max(1.5,f.traco*W*.38);c.lineJoin='round';c.stroke()}else{c.fillStyle='#efeaff';c.fill()}}
+function renderShapeList(){const ids=shapeIds();if(!ids.includes(fSel)){fSel=ids[0]||null;fAnchor=-1}
+ $$('#fTipo button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.t===fTipo));
+ const sys=sysShapes(fTipo),card=(x,sel)=>`<div class="card${x.kind==='sys'?' sys':''}" draggable="true" data-kind="${x.kind}" data-ref="${esc(x.ref)}" aria-selected="${sel}"><button class="cm" data-act="sel" title="${x.kind==='sys'?'Criar cópia editável':'Editar (clique de novo renomeia)'}"><canvas></canvas><span>${esc(x.name)}</span><em class="kind">${x.kind==='sys'?'sistema':'desenhada'}</em></button><select class="nv tier ${x.nv}" data-act="nivel" aria-label="Raridade de ${esc(x.name)}">${SHAPE_TIERS.map(t=>`<option value="${t}"${t===x.nv?' selected':''}>${TIER_NOME[t]}</option>`).join('')}</select><small class="pct">${x.info}</small><label class="gen"><input type="checkbox" data-act="gen" ${x.on?'checked':''} aria-label="Gerar ${esc(x.name)}"> Gerar</label></div>`;
+ const pc={},info=(key,gene,on)=>{if(!on)return'fora da geração';const G=SP.forma.find(f=>f.id===gene);pc[gene]=pc[gene]||{petg:poolPct(G,'petg'),resina:poolPct(G,'resina')};return`${fmtPct(pc[gene].petg[key]||0)} PETG · ${fmtPct(pc[gene].resina[key]||0)} Resina`};
+ const items=[...sys.map((x,i)=>{const g=SP.forma.find(f=>f.id===x.gene),on=!(g.ativo&&g.ativo[x.idx]===false);return{kind:'sys',ref:String(i),name:x.nome,nv:(g.niveis||[])[x.idx]||'comum',info:info('s:'+x.idx,x.gene,on),on,pts:x.pts}}),...ids.map(id=>{const f=SP.formas[id];return{kind:'draw',ref:id,name:f.nome,nv:f.nivel||'incomum',info:info('d:'+id,SLOT_GENE[fTipo],!!f.geracao),on:!!f.geracao,f}})];
+ items.sort((a,b)=>TIER_I[a.nv]-TIER_I[b.nv]);
+ for(const [zid,on] of [['#zoneOn',true],['#zoneOff',false]]){const L=items.filter(x=>x.on===on);$(zid).innerHTML=L.map(x=>card(x,x.kind==='draw'&&x.ref===fSel)).join('')||`<p class="h" style="margin:6px">${on?'Nenhuma forma na geração.':'Arraste formas para cá para tirar da geração.'}</p>`;
+  $$(zid+' .card').forEach((el,k)=>{const x=L[k],cv=el.querySelector('canvas');x.kind==='sys'?thumbPts(cv,x.pts):thumbShape(cv,x.f)})}
+ $('#fPose').innerHTML=Object.entries(SP.poses).map(([k,p])=>`<option value="${k}"${k===st.editPose?' selected':''}>${esc(p.nome)}</option>`).join('');
+ renderShapeProps();edDraw();PREVIEW_SHAPE=st.mode==='formas'&&fSel?{slot:fTipo,id:fSel}:null}
+function renderShapeProps(){const f=SP.formas[fSel];const on=!!f;$$('[data-mode=formas] .grp:not(:first-child) input,[data-mode=formas] .grp:not(:first-child) select,[data-mode=formas] .grp:not(:first-child) button').forEach(el=>el.disabled=!on);if(!f){$('#fTitle').textContent='Editor';return}
+ $('#fTitle').textContent='Editor: '+f.nome;if(document.activeElement!==$('#fNome'))$('#fNome').value=f.nome;$('#fEstilo').value=f.estilo;$('#fTraco').value=f.traco;$('#oTraco').textContent=Math.round(f.traco*100)+'%';$('#fPupila').checked=!!f.pupila;$('#fMirror').checked=!!f.espelhar;$('#fGen').checked=!!f.geracao;$('#fNivel').value=f.nivel||'incomum';$('#fPeso').value=f.peso??1;
+ renderFx(f);
+ {const b=$('#fSym');b.hidden=f.tipo==='boca';b.setAttribute('aria-pressed',!!f.espelhar);b.textContent=(f.tipo==='bochecha'?'Bochechas':f.tipo==='pupila'?'Pupilas':'Olhos')+' espelhados: '+(f.espelhar?'sim':'não');b.classList.toggle('ghost',!f.espelhar)}
+ $('#fGapRow').hidden=f.tipo!=='olho';$('#fGap').value=f.gap??1;$('#oGap').textContent=Math.round((f.gap??1)*100)+'%';
+ for(const [k,,,,d] of PLACE){const val=f[k]??d;$('#fp-'+k).value=val;$('#fpo-'+k).textContent=(+val).toFixed(2)}
+ $('#fChance').textContent='Toda forma (do sistema ou desenhada) tem uma raridade, de Comum a Épico; Lendário fica reservado ao terceiro olho. A chance de sair vem do peso da raridade na edição, dividido entre as formas ativas do mesmo tipo. Os pesos ficam na aba Espécie.'}
+function edDraw(){const cv=edCv,f=SP.formas[fSel];const d=devicePixelRatio||1,W=cv.clientWidth;if(!W)return;if(cv.width!==Math.round(W*d)){cv.width=cv.height=Math.round(W*d)}const c=cv.getContext('2d');c.setTransform(d,0,0,d,0,0);c.clearRect(0,0,W,W);
+ const {X,Y,k}=edMap(W);
+ c.strokeStyle='#221d3a';c.lineWidth=1;const step=edZoom>2.5?.1:edZoom>1.2?.25:.5;for(let g=-3;g<=3.0001;g+=step){c.beginPath();c.moveTo(X(g),0);c.lineTo(X(g),W);c.stroke();c.beginPath();c.moveTo(0,Y(g));c.lineTo(W,Y(g));c.stroke()}
+ c.setLineDash([5,5]);c.strokeStyle='#4a4370';c.beginPath();c.ellipse(X(0),Y(0),k,k,0,0,TAU);c.stroke();c.setLineDash([]);
+ if(f&&f.sim){c.strokeStyle='#ff5fa2';c.setLineDash([8,6]);c.lineWidth=1.5;c.beginPath();c.moveTo(X(0),0);c.lineTo(X(0),W);c.stroke();c.setLineDash([]);c.lineWidth=1}
+ if(!f)return;const A=f.a;
+ pathA(c,A,X,Y);if(f.estilo==='stroke'){c.strokeStyle='#efeaff';c.lineWidth=Math.max(.5,f.traco*k);c.lineJoin='round';c.stroke()}else{c.fillStyle='#efeaff';c.fill()}
+ {const S=SHAPES[fSel];if(S&&S.fx&&S.fx.length){const Q=fxPts(S.raw,S.fx,time);c.setLineDash([6,4]);c.strokeStyle='#ffd36e';c.lineWidth=1.5;c.beginPath();for(let i=0;i<Q.length;i+=2)i?c.lineTo(X(Q[i]),Y(Q[i+1])):c.moveTo(X(Q[i]),Y(Q[i+1]));c.closePath();c.stroke();c.setLineDash([])}}
+ {const b=bboxA(A);c.setLineDash([3,4]);c.strokeStyle='#5b8cff';c.lineWidth=1;c.strokeRect(X(b.x0),Y(b.y0),X(b.x1)-X(b.x0),Y(b.y1)-Y(b.y0));c.setLineDash([]);c.fillStyle='#5b8cff';for(const [,hx,hy] of bboxHandles(b))c.fillRect(X(hx)-4,Y(hy)-4,8,8);const mx=X((b.x0+b.x1)/2),ty=Y(b.y0);c.strokeStyle='#5b8cff';c.beginPath();c.moveTo(mx,ty);c.lineTo(mx,ty-28);c.stroke();c.beginPath();c.arc(mx,ty-28,6,0,TAU);c.fillStyle='#0c0a17';c.fill();c.lineWidth=2;c.stroke();c.lineWidth=1}
+ A.forEach((a,i)=>{for(const h of [a.i,a.o]){if(Math.hypot(h[0],h[1])<1e-4)continue;c.strokeStyle=i===fAnchor?'#ffd36e':'#6d63a8';c.lineWidth=1.2;c.beginPath();c.moveTo(X(a.x),Y(a.y));c.lineTo(X(a.x+h[0]),Y(a.y+h[1]));c.stroke();c.fillStyle=c.strokeStyle;c.beginPath();c.arc(X(a.x+h[0]),Y(a.y+h[1]),4.5,0,TAU);c.fill()}});
+ A.forEach((a,i)=>{c.fillStyle=i===fAnchor?'#ffd36e':'#0c0a17';c.strokeStyle='#ffd36e';c.lineWidth=2;c.beginPath();if(a.c)c.rect(X(a.x)-5,Y(a.y)-5,10,10);else c.arc(X(a.x),Y(a.y),5.5,0,TAU);c.fill();c.stroke()});
+ c.fillStyle='#a7a1c8';c.font='12px Inter';c.fillText(Math.round(edZoom*100)+'%',10,W-10);
+}
+const edRO=new ResizeObserver(()=>edDraw());edRO.observe(edCv);
+function edPos(e){const r=edCv.getBoundingClientRect(),k=r.width/(2*ER)*edZoom;return[edPX+(e.clientX-r.left-r.width/2)/k,edPY+(e.clientY-r.top-r.height/2)/k,14/k]}
+function edZoomAt(f,cx,cy){const r=edCv.getBoundingClientRect(),k0=r.width/(2*ER)*edZoom,wx=edPX+(cx-r.left-r.width/2)/k0,wy=edPY+(cy-r.top-r.height/2)/k0;edZoom=clamp(edZoom*f,.4,8);const k1=r.width/(2*ER)*edZoom;edPX=wx-(cx-r.left-r.width/2)/k1;edPY=wy-(cy-r.top-r.height/2)/k1;edDraw()}
+edCv.addEventListener('wheel',e=>{e.preventDefault();edZoomAt(Math.pow(1.0015,-e.deltaY),e.clientX,e.clientY)},{passive:false});
+function bboxA(A){const F=flatten(A);let x0=9,y0=9,x1=-9,y1=-9;for(let i=0;i<F.length;i+=2){x0=Math.min(x0,F[i]);x1=Math.max(x1,F[i]);y0=Math.min(y0,F[i+1]);y1=Math.max(y1,F[i+1])}return{x0,y0,x1,y1}}
+function bboxHandles(b){const mx=(b.x0+b.x1)/2,my=(b.y0+b.y1)/2;return[['nw',b.x0,b.y0],['n',mx,b.y0],['ne',b.x1,b.y0],['e',b.x1,my],['se',b.x1,b.y1],['s',mx,b.y1],['sw',b.x0,b.y1],['w',b.x0,my]]}
+function nearestOnPath(A,x,y){let best={s:0,t:.5,d:1e9};for(let s=0;s<A.length;s++){const a=A[s],b=A[(s+1)%A.length];for(let k=1;k<48;k++){const t=k/48,u=1-t,px=u*u*u*a.x+3*u*u*t*(a.x+a.o[0])+3*u*t*t*(b.x+b.i[0])+t*t*t*b.x,py=u*u*u*a.y+3*u*u*t*(a.y+a.o[1])+3*u*t*t*(b.y+b.i[1])+t*t*t*b.y,dd=Math.hypot(px-x,py-y);if(dd<best.d)best={s,t,d:dd}}}return best}
+function splitSeg(A,s,t){const n=A.length,a=A[s],b=A[(s+1)%n],L=(p,q)=>[p[0]+(q[0]-p[0])*t,p[1]+(q[1]-p[1])*t],r3=v=>Math.round(v*1000)/1000;
+ const P0=[a.x,a.y],P1=[a.x+a.o[0],a.y+a.o[1]],P2=[b.x+b.i[0],b.y+b.i[1]],P3=[b.x,b.y],Q0=L(P0,P1),Q1=L(P1,P2),Q2=L(P2,P3),R0=L(Q0,Q1),R1=L(Q1,Q2),S=L(R0,R1);
+ a.o=[r3(Q0[0]-P0[0]),r3(Q0[1]-P0[1])];b.i=[r3(Q2[0]-P3[0]),r3(Q2[1]-P3[1])];A.splice(s+1,0,{x:r3(S[0]),y:r3(S[1]),i:[r3(R0[0]-S[0]),r3(R0[1]-S[1])],o:[r3(R1[0]-S[0]),r3(R1[1]-S[1])],c:0});return s+1}
+/* simetria: o lado esquerdo manda, o direito é o espelho */
+const cloneA=a=>({c:a.c,x:a.x,y:a.y,i:[...a.i],o:[...a.o]});
+function symBuild(top,L,bot){const M=a=>({c:a.c,x:+(-a.x).toFixed(3),y:a.y,i:[-a.o[0],a.o[1]],o:[-a.i[0],a.i[1]]}),out=[];if(top)out.push(top);out.push(...L);if(bot)out.push(bot);for(let k=L.length-1;k>=0;k--)out.push(M(L[k]));return out}
+function symmetrize(A0,tries=0){const eps=.05,A=A0.map(cloneA),n=A.length;let top=null,bot=null,dir=1,start;
+ const axes=A.map((a,i)=>({a,i})).filter(o=>Math.abs(o.a.x)<eps).sort((p,q)=>p.a.y-q.a.y);
+ if(axes.length){top=axes[0];bot=axes.length>1?axes[axes.length-1]:null;start=top.i;const nx=A[(start+1)%n],pv=A[(start-1+n)%n];dir=nx.x<pv.x?1:-1}
+ else{start=A.findIndex((a,i)=>a.x<-eps&&!(A[(i-1+n)%n].x<-eps));if(start<0)start=A.findIndex(a=>a.x<-eps);start=(start-1+n)%n}
+ const L=[];for(let k=1;k<n;k++){const i=((start+dir*k)%n+n)%n;if((top&&i===top.i)||(bot&&i===bot.i))break;const a=A[i];if(a.x<-eps)L.push(dir===1?cloneA(a):{c:a.c,x:a.x,y:a.y,i:[...a.o],o:[...a.i]});else if(L.length)break}
+ if(!L.length){if(tries)return{A:A0,info:null};return symmetrize(A0.map(a=>({c:a.c,x:-a.x,y:a.y,i:[-a.i[0],a.i[1]],o:[-a.o[0],a.o[1]]})),1)}
+ if(!top&&L[0].y>L[L.length-1].y)L.reverse().forEach(a=>{const t=a.i;a.i=a.o;a.o=t});
+ let t=null,b=null;
+ if(top){t=cloneA(top.a);const h=dir===1?t.o:t.i;t.x=0;t.o=[-Math.abs(h[0]),h[1]];t.i=[-t.o[0],t.o[1]]}
+ if(bot){b=cloneA(bot.a);const h=dir===1?b.i:b.o;b.x=0;b.i=[-Math.abs(h[0]),h[1]];b.o=[-b.i[0],b.i[1]]}
+ return{A:symBuild(t,L,b),info:{top:!!t,n:L.length,bot:!!b}}}
+function resym(f){const r=symmetrize(f.a);if(r.info){f.a=r.A;f.symInfo=r.info}}
+function symAfterDrag(f,idx,k){if(!f.symInfo)return;const I=f.symInfo,t0=I.top?1:0,rs=t0+I.n+(I.bot?1:0),A=f.a,a=A[idx];
+ if(idx>=rs){const L=A[t0+I.n-1-(idx-rs)];L.x=+(-a.x).toFixed(3);L.y=a.y;L.i=[-a.o[0],a.o[1]];L.o=[-a.i[0],a.i[1]];L.c=a.c}
+ else if((I.top&&idx===0)||(I.bot&&idx===t0+I.n)){a.x=0;if(k==='i')a.o=[-a.i[0],a.i[1]];else a.i=[-a.o[0],a.o[1]]}
+ f.a=symBuild(I.top?A[0]:null,A.slice(t0,t0+I.n),I.bot?A[t0+I.n]:null)}
+function addPointAt(x,y){const f=SP.formas[fSel];if(!f)return;if(f.sim&&x>0)x=-x;const nb=nearestOnPath(f.a,x,y);snapshotSp();fAnchor=splitSeg(f.a,nb.s,nb.t);if(f.sim){resym(f);fAnchor=-1}rebuildShape(fSel);renderShapeList();saveSP()}
+edCv.addEventListener('pointerdown',e=>{const f=SP.formas[fSel];if(!f)return;const [x,y,tol]=edPos(e);let hit=null;
+ if(fAnchor>=0&&f.a[fAnchor]){const a=f.a[fAnchor];for(const k of ['i','o']){const h=a[k];if(Math.hypot(h[0],h[1])>1e-4&&Math.hypot(a.x+h[0]-x,a.y+h[1]-y)<tol){hit={i:fAnchor,k};break}}}
+ if(!hit)f.a.forEach((a,i)=>{if(!hit&&Math.hypot(a.x-x,a.y-y)<tol)hit={i,k:'p'}});
+ if(!hit)f.a.forEach((a,i)=>{for(const k of ['i','o']){const h=a[k];if(!hit&&Math.hypot(h[0],h[1])>1e-4&&Math.hypot(a.x+h[0]-x,a.y+h[1]-y)<tol)hit={i,k}}});
+ if(!hit&&$('#fAddMode').checked){const nb=nearestOnPath(f.a,x,y);if(nb.d<tol*1.2){addPointAt(x,y);return}}
+ const b=bboxA(f.a);
+ {const r=edCv.getBoundingClientRect(),kk=r.width/(2*ER)*edZoom,rx=(b.x0+b.x1)/2,ry=b.y0-28/kk;if(!hit&&Math.hypot(rx-x,ry-y)<tol){const cx=(b.x0+b.x1)/2,cy=(b.y0+b.y1)/2;hit={k:'rot',cx,cy,a0:Math.atan2(y-cy,x-cx),orig:JSON.parse(JSON.stringify(f.a))}}}
+ if(!hit)for(const [k,hx,hy] of bboxHandles(b))if(!hit&&Math.abs(hx-x)<tol&&Math.abs(hy-y)<tol)hit={k:'box',h:k,b,orig:JSON.parse(JSON.stringify(f.a)),sx:x,sy:y};
+ if(!hit&&x>b.x0&&x<b.x1&&y>b.y0&&y<b.y1)hit={k:'move',orig:JSON.parse(JSON.stringify(f.a)),sx:x,sy:y};
+ if(e.button===1||e.button===2||spaceDown)hit=null;
+ if(hit){snapshotSp();if(hit.i!=null)fAnchor=hit.i;hit.px0=e.clientX;hit.py0=e.clientY;fDrag=hit;edCv.setPointerCapture(e.pointerId)}else{fAnchor=-1;fDrag={k:'pan',sx:e.clientX,sy:e.clientY,px:edPX,py:edPY};edCv.setPointerCapture(e.pointerId)}edDraw()});
+edCv.addEventListener('pointermove',e=>{if(!fDrag)return;if(fDrag.k==='pan'){const r=edCv.getBoundingClientRect(),k=r.width/(2*ER)*edZoom;edPX=fDrag.px-(e.clientX-fDrag.sx)/k;edPY=fDrag.py-(e.clientY-fDrag.sy)/k;edDraw();return}const f=SP.formas[fSel],[x,y]=edPos(e),r3=n=>Math.round(n*1000)/1000;
+ if(fDrag.k==='rot'){if(f.sim)return;let da=Math.atan2(y-fDrag.cy,x-fDrag.cx)-fDrag.a0;if(e.shiftKey)da=Math.round(da/(Math.PI/12))*(Math.PI/12);f.a=rotA(fDrag.orig,da,fDrag.cx,fDrag.cy)}
+ else if(fDrag.k==='move'){const dx=f.sim?0:x-fDrag.sx,dy=y-fDrag.sy;f.a=fDrag.orig.map(a=>({...a,x:r3(a.x+dx),y:r3(a.y+dy),i:[...a.i],o:[...a.o]}))}
+ else if(fDrag.k==='box'){const b=fDrag.b,h=fDrag.h,ox=f.sim?0:h.includes('w')?b.x1:h.includes('e')?b.x0:(b.x0+b.x1)/2,oy=h.includes('n')?b.y1:h.includes('s')?b.y0:(b.y0+b.y1)/2;
+  let sx=h.includes('w')||h.includes('e')?(x-ox)/((h.includes('w')?b.x0:b.x1)-ox):1,sy=h.includes('n')||h.includes('s')?(y-oy)/((h.includes('n')?b.y0:b.y1)-oy):1;
+  if(e.shiftKey&&h.length===2){const m=Math.max(Math.abs(sx),Math.abs(sy));sx=Math.sign(sx||1)*m;sy=Math.sign(sy||1)*m}
+  sx=Math.abs(sx)<.05?.05*Math.sign(sx||1):sx;sy=Math.abs(sy)<.05?.05*Math.sign(sy||1):sy;
+  f.a=fDrag.orig.map(a=>({c:a.c,x:r3(ox+(a.x-ox)*sx),y:r3(oy+(a.y-oy)*sy),i:[r3(a.i[0]*sx),r3(a.i[1]*sy)],o:[r3(a.o[0]*sx),r3(a.o[1]*sy)]}))}
+ else{const a=f.a[fDrag.i];if(fDrag.k==='p'){a.x=r3(clamp(x,-1.4,1.4));a.y=r3(clamp(y,-1.4,1.4))}
+  else{const hh=[r3(x-a.x),r3(y-a.y)];a[fDrag.k]=hh;if(e.ctrlKey||e.metaKey){const ok=fDrag.k==='i'?'o':'i';a[ok]=[r3(-hh[0]),r3(-hh[1])];a.c=0}else if(!a.c&&!e.altKey){const ok=fDrag.k==='i'?'o':'i',hl=Math.hypot(hh[0],hh[1])||1,L=Math.hypot(a[ok][0],a[ok][1])||hl;a[ok]=[r3(-hh[0]/hl*L),r3(-hh[1]/hl*L)]}}}
+ if(f.sim&&fDrag.i!=null)symAfterDrag(f,fDrag.i,fDrag.k);
+ rebuildShape(fSel);edDraw()});
+function toggleAnchor(idx){const f=SP.formas[fSel];if(!f)return;if(f.sim&&f.symInfo){const I=f.symInfo,t0=I.top?1:0,rs=t0+I.n+(I.bot?1:0);if(idx>=rs)idx=t0+I.n-1-(idx-rs)}const A=f.a,a=A[idx];if(!a)return;
+ if(!a.c){a.c=1;a.i=[0,0];a.o=[0,0]}else{const p=A[(idx-1+A.length)%A.length],n=A[(idx+1)%A.length],dx=(n.x-p.x)*.25,dy=(n.y-p.y)*.25;a.c=0;a.o=[+dx.toFixed(3),+dy.toFixed(3)];a.i=[+(-dx).toFixed(3),+(-dy).toFixed(3)]}
+ if(f.sim)resym(f);rebuildShape(fSel);edDraw()}
+const edUp=e=>{if(fDrag){const d=fDrag,wasPan=d.k==='pan';fDrag=null;if(d.k==='p'&&e&&Math.hypot(e.clientX-d.px0,e.clientY-d.py0)<4)toggleAnchor(d.i);if(!wasPan){renderShapeList();saveSP()}}};
+let spaceDown=false;addEventListener('keydown',e=>{if(e.code==='Space'&&st.mode==='formas')spaceDown=true});addEventListener('keyup',e=>{if(e.code==='Space')spaceDown=false});
+edCv.addEventListener('contextmenu',e=>e.preventDefault());
+$('#edIn').addEventListener('click',()=>{const r=edCv.getBoundingClientRect();edZoomAt(1.25,r.left+r.width/2,r.top+r.height/2)});$('#edOut').addEventListener('click',()=>{const r=edCv.getBoundingClientRect();edZoomAt(.8,r.left+r.width/2,r.top+r.height/2)});$('#edFit').addEventListener('click',()=>{edZoom=1;edPX=edPY=0;edDraw()});edCv.addEventListener('pointerup',edUp);edCv.addEventListener('pointercancel',edUp);
+edCv.addEventListener('dblclick',e=>{const [x,y]=edPos(e);addPointAt(x,y)});
+$('#fAdd').addEventListener('click',()=>{const f=SP.formas[fSel];if(!f)return;snapshotSp();const A=f.a;let s=fAnchor;if(s<0){let best=0,bl=0;for(let k=0;k<A.length;k++){const a=A[k],b=A[(k+1)%A.length],l=Math.hypot(b.x-a.x,b.y-a.y);if(l>bl){bl=l;best=k}}s=best}fAnchor=splitSeg(A,s,.5);rebuildShape(fSel);renderShapeList();saveSP()});
+const xformA=(fn)=>{const f=SP.formas[fSel];if(!f)return;snapshotSp();f.a=fn(f.a,bboxA(f.a));rebuildShape(fSel);renderShapeList();saveSP()};
+$('#fCenter').addEventListener('click',()=>xformA((A,b)=>{const dx=-(b.x0+b.x1)/2,dy=-(b.y0+b.y1)/2;return A.map(a=>({...a,x:+(a.x+dx).toFixed(3),y:+(a.y+dy).toFixed(3)}))}));
+$('#fFit').addEventListener('click',()=>xformA((A,b)=>{const cx=(b.x0+b.x1)/2,cy=(b.y0+b.y1)/2,s=2/Math.max(b.x1-b.x0,b.y1-b.y0,.01);return A.map(a=>({c:a.c,x:+((a.x-cx)*s).toFixed(3),y:+((a.y-cy)*s).toFixed(3),i:[a.i[0]*s,a.i[1]*s],o:[a.o[0]*s,a.o[1]*s]}))}));
+function dupSys(i){const x=sysShapes(fTipo)[+i];snapshotSp();const id='f'+Date.now().toString(36);SP.formas[id]={nome:x.nome+' (editável)',tipo:fTipo,estilo:'fill',traco:.25,pupila:fTipo==='olho',espelhar:true,geracao:false,nivel:'incomum',peso:1,a:anchorsFromPts(x.pts,fTipo==='olho'&&/Contorno/.test(x.nome)?48:24)};rebuildShape(id);fSel=id;fAnchor=-1;renderShapeList();saveSP()}
+function setGen(kind,ref,on){snapshotSp();if(kind==='sys'){const x=sysShapes(fTipo)[+ref],g=SP.forma.find(f=>f.id===x.gene);g.ativo=g.ativo||g.opcoes.map(()=>true);g.ativo[x.idx]=on}else if(SP.formas[ref])SP.formas[ref].geracao=on;renderShapeList();rebuild();saveSP()}
+const ZN=$('#zones');
+ZN.addEventListener('click',e=>{const b=e.target.closest('[data-act=sel]');if(!b)return;const c=b.closest('.card');if(c.dataset.kind==='sys')dupSys(c.dataset.ref);else if(fSel===c.dataset.ref){const n=$('#fNome');n.scrollIntoView({block:'center'});n.focus();n.select()}else{fSel=c.dataset.ref;fAnchor=-1;renderShapeList()}});
+ZN.addEventListener('dblclick',e=>{const c=e.target.closest('.card');if(!c||c.dataset.kind!=='draw')return;fSel=c.dataset.ref;renderShapeList();const n=$('#fNome');n.scrollIntoView({block:'center'});n.focus();n.select()});
+ZN.addEventListener('change',e=>{if(e.target.dataset.act==='nivel'){const c=e.target.closest('.card');snapshotSp();if(c.dataset.kind==='sys'){const x=sysShapes(fTipo)[+c.dataset.ref],g=SP.forma.find(f=>f.id===x.gene);g.niveis=g.niveis||g.opcoes.map(()=>'comum');g.niveis[x.idx]=e.target.value}else SP.formas[c.dataset.ref].nivel=e.target.value;renderShapeList();rebuild();saveSP();return}if(e.target.dataset.act!=='gen')return;const c=e.target.closest('.card');setGen(c.dataset.kind,c.dataset.ref,e.target.checked)});
+ZN.addEventListener('dragstart',e=>{const c=e.target.closest('.card');if(!c)return;e.dataTransfer.setData('text/plain',c.dataset.kind+'|'+c.dataset.ref);e.dataTransfer.effectAllowed='move';c.classList.add('drag')});
+ZN.addEventListener('dragend',e=>{$$('.card.drag').forEach(c=>c.classList.remove('drag'));$$('.zone.over').forEach(z=>z.classList.remove('over'))});
+for(const z of $$('#zones .zone')){z.addEventListener('dragover',e=>{e.preventDefault();z.classList.add('over')});z.addEventListener('dragleave',()=>z.classList.remove('over'));z.addEventListener('drop',e=>{e.preventDefault();z.classList.remove('over');const [kind,ref]=(e.dataTransfer.getData('text/plain')||'').split('|');if(!kind)return;setGen(kind,ref,z.dataset.zone==='on')})}
+$('#fTipo').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;fTipo=b.dataset.t;fSel=null;renderShapeList()});
+$('#fNew').addEventListener('click',()=>{snapshotSp();const tpl=$('#fTemplate').value,id='f'+Date.now().toString(36);SP.formas[id]={nome:'Nova '+tpl,tipo:fTipo,estilo:'fill',traco:.25,pupila:fTipo==='olho'&&tpl==='círculo',espelhar:true,geracao:false,nivel:'incomum',peso:1,a:TEMPLATES[tpl]()};rebuildShape(id);fSel=id;fAnchor=-1;renderShapeList();saveSP()});
+$('#fDup').addEventListener('click',()=>{const f=SP.formas[fSel];if(!f)return;snapshotSp();const id='f'+Date.now().toString(36);SP.formas[id]={...JSON.parse(JSON.stringify(f)),nome:f.nome+' (cópia)'};rebuildShape(id);fSel=id;renderShapeList();saveSP()});
+$('#fDel').addEventListener('click',()=>{if(!SP.formas[fSel])return;snapshotSp();for(const p of Object.values(SP.poses))if(p.formas)for(const s in p.formas)if(p.formas[s]===fSel)p.formas[s]=null;delete SP.formas[fSel];delete SHAPES[fSel];fSel=null;renderShapeList();rebuild();saveSP()});
+$('#fCorner').addEventListener('click',()=>{if(fAnchor<0||!SP.formas[fSel])return;snapshotSp();toggleAnchor(fAnchor);saveSP()});
+const flipA=(ax)=>{const f=SP.formas[fSel];if(!f)return;snapshotSp();f.a.forEach(a=>{if(ax==='x'){a.x=-a.x;a.i[0]=-a.i[0];a.o[0]=-a.o[0]}else{a.y=-a.y;a.i[1]=-a.i[1];a.o[1]=-a.o[1]}});rebuildShape(fSel);renderShapeList();saveSP()};
+$('#fFlipH').addEventListener('click',()=>flipA('x'));$('#fFlipV').addEventListener('click',()=>flipA('y'));
+const fProp=(id,key,fn,ev='change')=>$(id).addEventListener(ev,e=>{const f=SP.formas[fSel];if(!f)return;if(ev==='change')snapshotSp();f[key]=fn(e.target);rebuildShape(fSel);if(key==='traco')$('#oTraco').textContent=Math.round(f.traco*100)+'%';if(key==='gap')$('#oGap').textContent=Math.round(f.gap*100)+'%';if($('#fpo-'+key))$('#fpo-'+key).textContent=(+f[key]).toFixed(2);edDraw();if(ev==='change'){renderShapeList();rebuild()}saveSP()});
+fProp('#fNome','nome',t=>t.value||'Sem nome');fProp('#fGap','gap',t=>+t.value,'input');fProp('#fGap','gap',t=>+t.value);fProp('#fEstilo','estilo',t=>t.value);fProp('#fTraco','traco',t=>+t.value,'input');fProp('#fTraco','traco',t=>+t.value);
+fProp('#fPupila','pupila',t=>t.checked);
+for(const [k] of PLACE)fProp('#fp-'+k,k,t=>+t.value,'input'),fProp('#fp-'+k,k,t=>+t.value);
+$('#fpReset').addEventListener('click',()=>{const f=SP.formas[fSel];if(!f)return;snapshotSp();for(const [k,,,,d] of PLACE)f[k]=d;rebuildShape(fSel);renderShapeProps();saveSP()});fProp('#fMirror','espelhar',t=>t.checked);fProp('#fGen','geracao',t=>t.checked);fProp('#fNivel','nivel',t=>t.value);fProp('#fPeso','peso',t=>Math.max(0,+t.value||0));
+$('#fApply').addEventListener('click',()=>{if(!fSel)return;snapshotSp();const k=$('#fPose').value,p=SP.poses[k];p.formas=p.formas||{};p.formas[fTipo]=fSel;saveSP();$('#fMsg').textContent=`"${SP.formas[fSel].nome}" agora é a forma ${fTipo==='olho'?'do olho':'da boca'} na pose ${p.nome}.`;PREVIEW_SHAPE=null;setPose(k,true);setTimeout(()=>{if(st.mode==='formas')PREVIEW_SHAPE={slot:fTipo,id:fSel}},1600)});
+$('#poseFormas').addEventListener('change',e=>{const s=e.target.dataset.slot;if(!s)return;snapshotSp();const p=SP.poses[st.editPose];p.formas=p.formas||{};p.formas[s]=e.target.value||null;saveSP()});
+$('#fxAdd').innerHTML=Object.entries(FX_DEFS).map(([k,d])=>`<option value="${k}">${d.n}</option>`).join('');
+function renderFx(f){const L=f.fx||[];$('#fxList').innerHTML=L.length?L.map((e,i)=>{const D=FX_DEFS[e.tipo];return`<div class="fxItem"${e.on===false?' style="opacity:.5"':''}><header><label class="chk" style="min-height:32px;font-weight:600;color:var(--ink)"><input type="checkbox" data-fxon="${i}" ${e.on===false?'':'checked'}> ${D.n}</label><button class="fxDel" data-fxdel="${i}" type="button" aria-label="Apagar efeito ${D.n}">✕ Apagar</button></header><div class="cols">${[...D.p,['var','Variação pelo DNA (±)',0,1,.3]].map(([k,n,mn,mx])=>`<label class="sl" for="fx-${i}-${k}"><span class="t">${n}<output id="fxo-${i}-${k}">${k==='var'?Math.round((e[k]??.3)*100)+'%':(+e[k]).toFixed(2)}</output></span><input type="range" id="fx-${i}-${k}" data-fx="${i}" data-k="${k}" min="${mn}" max="${mx}" step="${(mx-mn)>4?1:.01}" value="${e[k]??.3}"></label>`).join('')}</div></div>`}).join(''):'<p class="h" style="margin:0">Nenhum efeito.</p>'}
+$('#fxClear').addEventListener('click',()=>{const f=SP.formas[fSel];if(!f||!f.fx||!f.fx.length)return;snapshotSp();f.fx=[];rebuildShape(fSel);renderFx(f);edDraw();saveSP()});
+$('#fxList').addEventListener('change',e=>{const i=e.target.dataset.fxon;if(i==null)return;const f=SP.formas[fSel];snapshotSp();f.fx[+i].on=e.target.checked;rebuildShape(fSel);renderFx(f);saveSP()});
+$('#fxAddBtn').addEventListener('click',()=>{const f=SP.formas[fSel];if(!f)return;snapshotSp();const k=$('#fxAdd').value,e={tipo:k};for(const [p,,,,d] of FX_DEFS[k].p)e[p]=d;(f.fx=f.fx||[]).push(e);rebuildShape(fSel);renderFx(f);saveSP()});
+$('#fxList').addEventListener('click',e=>{const i=e.target.dataset.fxdel;if(i==null)return;const f=SP.formas[fSel];snapshotSp();f.fx.splice(+i,1);rebuildShape(fSel);renderFx(f);edDraw();saveSP()});
+$('#fxList').addEventListener('pointerdown',e=>{if(e.target.dataset.fx!=null)snapshotSp()});
+$('#fxList').addEventListener('input',e=>{const d=e.target.dataset;if(d.fx==null)return;const f=SP.formas[fSel];f.fx[+d.fx][d.k]=+e.target.value;$(`#fxo-${d.fx}-${d.k}`).textContent=d.k==='var'?Math.round(e.target.value*100)+'%':(+e.target.value).toFixed(2);rebuildShape(fSel);saveSP()});
+function rotA(A,da,cx,cy){const c=Math.cos(da),s=Math.sin(da),R=(x,y)=>[x*c-y*s,x*s+y*c],r3=n=>Math.round(n*1000)/1000;return A.map(a=>{const p=R(a.x-cx,a.y-cy),i=R(a.i[0],a.i[1]),o=R(a.o[0],a.o[1]);return{c:a.c,x:r3(cx+p[0]),y:r3(cy+p[1]),i:[r3(i[0]),r3(i[1])],o:[r3(o[0]),r3(o[1])]}})}
+for(const [id,deg] of [['fRotL',-15],['fRotR',15],['fRot90',90]])$('#'+id).addEventListener('click',()=>xformA((A,b)=>rotA(A,deg*Math.PI/180,(b.x0+b.x1)/2,(b.y0+b.y1)/2)));
+$('#fSym').addEventListener('click',()=>{const f=SP.formas[fSel];if(!f)return;snapshotSp();f.espelhar=!f.espelhar;f.sim=false;rebuildShape(fSel);renderShapeList();saveSP()});
+function nudge(dx,dy){const f=SP.formas[fSel];if(!f)return;snapshotSp();if(fAnchor>=0&&f.a[fAnchor]){const a=f.a[fAnchor];a.x=+(a.x+dx).toFixed(3);a.y=+(a.y+dy).toFixed(3)}else f.a=f.a.map(a=>({...a,x:+(a.x+dx).toFixed(3),y:+(a.y+dy).toFixed(3)}));rebuildShape(fSel);edDraw();saveSP()}
+rebuildAllShapes();
+rebuild();renderPoseBtns();main.snap(st.ph);renderFavs();setMode('criar');
+requestAnimationFrame(frame);
+}
+</script>
+</body>
+</html>
