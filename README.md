@@ -1,4 +1,5 @@
 # Nebulosa — motor de rostos
+<img width="1143" height="986" alt="image" src="https://github.com/user-attachments/assets/83005ad4-8045-428c-9db8-58a200edc226" />
 
 Motor que gera e anima rostos únicos a partir de um DNA. Criado para o **Astral Boy**, um companheiro colecionável com ESP32-S3, mas pensado para qualquer artista criar a própria espécie de bichinho digital.
 
