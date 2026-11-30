@@ -2,7 +2,7 @@
 
 Arquivo de passagem de contexto. Leia antes de mexer no código, seja você, um colaborador ou um assistente de IA no VS Code. Atualize ao fim de cada sessão de trabalho.
 
-**Última atualização:** 30/11/2026, 04h · **Versão do editor:** 0.2.3 (igual à 0.2.0) · **Tarefa em andamento:** modernização da UI, ver `docs/TAREFA-UX-AGENTE.md`
+**Última atualização:** 30/11/2026, 04h · **Versão do editor:** 0.2.3 (igual à 0.2.0) · **Tarefa em andamento:** modernização da UI, modo supervisionado, ver `docs/TAREFA-UX-AGENTE.md` (tentativa anterior guardada na branch local `ux/tentativa-1`)
 
 ## Regra de ouro para IAs (desde 0.2.3)
 

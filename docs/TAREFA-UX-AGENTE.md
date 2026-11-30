@@ -17,7 +17,7 @@ Briefing completo para um agente de código. Leia tudo antes de tocar em qualque
 4. **Não mude `SPECIES0`** (a espécie do criador embutida) nem o formato do save (`localStorage` `nebulosaSP`, IndexedDB `nebulosa`). Saves antigos têm que abrir.
 5. **Estética do rosto não muda:** formas 2D flat, sem contorno, sem degradê.
 6. **Sem dependências novas por CDN** além das fontes já usadas. Nada de frameworks. Nenhum segredo, chave ou token no código.
-7. **Uma fase por vez** (seção 5). Cada fase termina com o editor funcionando, um commit e um relatório curto.
+7. **Uma fase por vez** (seção 5). Cada fase termina com o editor funcionando, um commit e um relatório curto. Pare nos pontos de checagem da seção 10.
 
 ## 2. Por que a tentativa anterior quebrou (não repita)
 
@@ -168,7 +168,34 @@ O que ficou de fora / dúvidas para o Raphael: ...
 
 Ao terminar tudo: liste os commits e diga ao Raphael o comando para ele revisar (`git log --oneline main..ux/modernizacao`) e para publicar quando aprovar.
 
-## 10. Modo autônomo (rodada noturna, ~10 horas)
+## 10. Modo de trabalho: supervisionado (padrão)
+
+O Raphael acompanha em tempo real. O agente tem **autonomia dentro de cada fase** (decide detalhes de layout, nomes de classes, ordem das tarefas) e **para em pontos de checagem** para ele aprovar.
+
+### Pontos de checagem (pare e espere "ok")
+
+| Depois de | Mostre | Por quê |
+|---|---|---|
+| **Fase 0** | Resultado do `verificar.mjs`, os 3 DNAs escolhidos e o que aproveitar das tentativas anteriores | Confirma que a rede de segurança funciona antes de mexer no editor |
+| **Fase 2** | Prints de todas as abas com o visual novo, lado a lado com os de antes | É a decisão estética principal; errar aqui contamina o resto |
+| **Fase 3** | Prints da aba Formas comparados ao wireframe "Espaço Formas" do PDF | Primeira mudança grande de layout |
+| **Fase 5** | Prints do layout novo comparados ao wireframe "Espaço Animação" | Mudança de arquitetura (de 7 abas para 4 espaços) |
+
+As fases 1, 4 e 6 seguem sem parar, mas mandam o relatório curto (seção 9) ao terminar.
+
+### Em cada checagem
+- Mostre os prints (`tests/prints/<versao>/`) e diga em 3 a 5 linhas o que mudou e as decisões que tomou.
+- Faça perguntas fechadas ("A ou B?"), nunca abertas.
+- Se o Raphael pedir ajuste, faça na mesma fase (versão PATCH, ex.: `0.4.1`), rode o teste e mostre de novo.
+
+### Pare na hora, mesmo fora de checagem, se
+- algo exigir mudar o motor, `SPECIES0` ou o formato do save;
+- o `verificar.mjs` falhar 3 vezes seguidas na mesma coisa;
+- você estiver em dúvida entre seguir o PDF e algo que parece melhor.
+
+As seções 1 a 9 continuam valendo inteiras (regras, testes, versionamento, sem push).
+
+## 11. Modo autônomo (opcional, só se o Raphael pedir rodada sem supervisão)
 
 O Raphael vai estar dormindo. **Ninguém vai responder perguntas.** Objetivo: amanhã de manhã ter uma versão **apresentável** do editor, testada, na branch `ux/modernizacao`, sem nada publicado.
 
