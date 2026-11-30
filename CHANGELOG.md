@@ -2,6 +2,26 @@
 
 Formato: [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/). Versões do motor em semver.
 
+## [0.3.0] — 2026-11-30
+
+### Alterado
+- Modernização do espaço "Formas": novo layout em duas colunas (biblioteca à esquerda, editor à direita).
+- Adicionada busca na biblioteca de formas.
+- Otimização do espaço do editor para reduzir rolagem.
+
+## [0.2.2] — 2026-11-30
+
+### Alterado
+- Aplicação do sistema visual moderno (tokens de cor, tipografia e refinamento de componentes).
+- Ajuste de contraste e alinhamento do design conforme regras de "Sistema Visual".
+
+## [0.2.1] — 2026-11-30
+
+### Adicionado
+- Barra de estado superior com indicador de "salvo há X min".
+- Aviso de `beforeunload` para evitar perda de trabalho.
+- Limpeza automática de nomes de cópias de formas.
+
 ## [0.2.0] — 2026-11-30
 
 ### Adicionado
