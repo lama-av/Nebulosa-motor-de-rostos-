@@ -2,7 +2,14 @@
 
 Arquivo de passagem de contexto. Leia antes de mexer no código, seja você, um colaborador ou um assistente de IA no VS Code. Atualize ao fim de cada sessão de trabalho.
 
-**Última atualização:** 30/11/2026
+**Última atualização:** 30/11/2026, 04h · **Versão do editor:** 0.2.3 (igual à 0.2.0) · **Tarefa em andamento:** modernização da UI, ver `docs/TAREFA-UX-AGENTE.md`
+
+## Regra de ouro para IAs (desde 0.2.3)
+
+- **Nunca dar push direto na `main` sem o Raphael aprovar.** Trabalhe numa branch (ex.: `ux/modernizacao`), só local; o Raphael revisa e publica.
+- Antes de mudar o editor, leia `docs/TAREFA-UX-AGENTE.md` (briefing passo a passo) e o plano em `docs/UX-EDITOR.pdf`, uma fase por vez.
+- Cada versão aprovada vira um Release no GitHub (`v0.2.0`, `v0.3.0`...). Para voltar o editor: `git checkout 8452816 -- editor/index.html` (0.2.0) ou pelo nome do release, quando existir.
+- Em 30/11 uma IA publicou 0.2.1 a 0.3.0 sem aprovação; foi revertido na 0.2.3. O código dela está no commit `aeeef95`.
 
 ## O projeto em 30 segundos
 
@@ -20,6 +27,7 @@ Arquivo de passagem de contexto. Leia antes de mexer no código, seja você, um 
 | Web App: UX, fluxo e wireframes | https://claude.ai/artifact/UXkQ82UqmCDAuh1nbuHCyR |
 | UX do toy | https://claude.ai/artifact/ASBAKG9FcDbnTfzJdiJyPV |
 | Precificação e marketing | https://claude.ai/artifact/1puoNR3BtfuBNqTWEmjt9W |
+| UX do editor (fonte do `docs/UX-EDITOR.pdf`) | https://claude.ai/artifact/EoNqvDFfxbnak5XznTNrDJ |
 
 Repo do firmware do toy (v1): https://github.com/lama-av/astral-boy
 
@@ -63,7 +71,8 @@ Abas do editor: Criar, Espécie, Poses, Formas, Simulador, Galeria, Corpo.
 
 ## Próximos passos
 
-Veja `docs/ROADMAP.md`. O próximo é congelar o sorteio `G1` com decisões só em inteiros e criar o teste dourado.
+1. **Agora:** modernizar a UI do editor em 6 fases (`docs/TAREFA-UX-AGENTE.md`), sem mexer no motor.
+2. Depois (`docs/ROADMAP.md`): congelar o sorteio `G1` com decisões só em inteiros e criar o teste dourado.
 
 ## Como trabalhar neste repo
 
@@ -71,10 +80,3 @@ Veja `docs/ROADMAP.md`. O próximo é congelar o sorteio `G1` com decisões só 
 - Testar: abrir `editor/index.html` no navegador (ou Live Server).
 - Commits pequenos, em português, dizendo o que mudou ("Corrige pupila cortada no olho estrela").
 - Ao terminar uma sessão: atualizar a seção "Última atualização", as limitações e o `CHANGELOG.md`.
-
-## Regra de ouro para IAs (desde 0.2.3)
-
-- **Nunca dar push direto na `main` sem o Raphael aprovar.** Trabalhe numa branch (`ux/fase-1`, etc.) e abra um Pull Request.
-- Antes de mudar o editor, leia `docs/TAREFA-UX-AGENTE.md` (briefing passo a passo) e o plano em `docs/UX-EDITOR.pdf`, uma fase por vez.
-- Cada versão aprovada ganha uma tag (`v0.2.0`, `v0.3.0`...). Para voltar: `git checkout v0.2.0 -- editor/index.html`.
-- Em 30/11 uma IA publicou 0.2.1 a 0.3.0 sem aprovação; foi revertido na 0.2.3. O código dela está no commit `aeeef95`.
