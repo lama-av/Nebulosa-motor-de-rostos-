@@ -75,6 +75,6 @@ Veja `docs/ROADMAP.md`. O próximo é congelar o sorteio `G1` com decisões só 
 ## Regra de ouro para IAs (desde 0.2.3)
 
 - **Nunca dar push direto na `main` sem o Raphael aprovar.** Trabalhe numa branch (`ux/fase-1`, etc.) e abra um Pull Request.
-- Antes de mudar o editor, siga o plano em `docs/UX-EDITOR.pdf`, uma fase por vez.
+- Antes de mudar o editor, leia `docs/TAREFA-UX-AGENTE.md` (briefing passo a passo) e o plano em `docs/UX-EDITOR.pdf`, uma fase por vez.
 - Cada versão aprovada ganha uma tag (`v0.2.0`, `v0.3.0`...). Para voltar: `git checkout v0.2.0 -- editor/index.html`.
 - Em 30/11 uma IA publicou 0.2.1 a 0.3.0 sem aprovação; foi revertido na 0.2.3. O código dela está no commit `aeeef95`.

@@ -1,0 +1,167 @@
+# Tarefa: modernizar a UI/UX do editor Nebulosa
+
+Briefing completo para um agente de código. Leia tudo antes de tocar em qualquer arquivo.
+
+- **Dono:** Raphael (LAMA). Fala português, pouco código: explique em linguagem simples.
+- **Arquivo alvo:** `editor/index.html` (um arquivo só, HTML + CSS + JS, ~1.400 linhas, sem build).
+- **Fonte da verdade do design:** `docs/UX-EDITOR.pdf` (plano de UX com 4 wireframes). Leia o PDF inteiro, inclusive as imagens.
+- **Versão de partida:** `v0.2.0` (commit `8452816`). A tentativa anterior (`aeeef95`) foi revertida. Veja o porquê na seção 2.
+
+---
+
+## 1. Regras inegociáveis
+
+1. **Não faça push.** Nunca. Nem `git push`, nem tag remota, nem PR. Trabalhe só local. O Raphael aprova e publica.
+2. **Trabalhe numa branch:** `git switch -c ux/modernizacao` a partir da `main` atual. Nada de commit na `main`.
+3. **Não mude o motor.** É proibido alterar a lógica de: `genome()`, `genePool()`, `phenotype()`, `faceAt()`, `eye()`, `mouth()`, `cheeks()`, `shapeFrom()`, `stepPhysics()`, `fxPts()`, hashes e sorteio. O mesmo DNA tem que gerar exatamente o mesmo rosto antes e depois. Só HTML, CSS e o JS de interface (abas, botões, listas, painéis).
+4. **Não mude `SPECIES0`** (a espécie do criador embutida) nem o formato do save (`localStorage` `nebulosaSP`, IndexedDB `nebulosa`). Saves antigos têm que abrir.
+5. **Estética do rosto não muda:** formas 2D flat, sem contorno, sem degradê.
+6. **Sem dependências novas por CDN** além das fontes já usadas. Nada de frameworks. Nenhum segredo, chave ou token no código.
+7. **Uma fase por vez** (seção 5). Cada fase termina com o editor funcionando, um commit e um relatório curto.
+
+## 2. Por que a tentativa anterior quebrou (não repita)
+
+| Erro | Efeito | Regra para evitar |
+|---|---|---|
+| Trocou os nomes das variáveis no `:root` (`--line`→`--border`, `--mute`→`--text-muted`, `--acc`/`--acc2`→`--accent`) mas deixou dezenas de regras usando os nomes antigos | Variáveis indefinidas: bordas, textos e botões sem cor, contraste quebrado | Mantenha os nomes antigos como **apelidos** (`--line: var(--border)`) ou troque **todas** as ocorrências. Depois rode `grep -o 'var(--[a-z0-9-]*' editor/index.html \| sort -u` e confira que cada uma está definida |
+| Bloco `.save-bar` duplicado | CSS confuso e conflitos | Procure duplicatas antes de commitar |
+| Base de fonte de 16 px para 13 px no `body` inteiro | Tudo encolheu, alvos de clique pequenos demais | Corpo de interface 13–14 px só nos painéis de ferramenta; botões com no mínimo 28 px de altura (32 px em chips) |
+| Removeu a fonte Fredoka dos títulos e botões | Perdeu a identidade da marca | Fredoka continua nos títulos, abas e chips de pose; Inter no resto; mono para DNA e números |
+| Fez 3 "fases" num commit só e publicou sem testar | Impossível achar o que quebrou | Um commit por fase, testado no navegador antes |
+| Pulou a fase 1 (salvar) e foi direto para o visual | Risco de perder trabalho continuou | Siga a ordem da seção 5 |
+
+**Primeiro passo obrigatório:** rode `git show aeeef95 -- editor/index.html`, leia o que ela fez e liste no relatório o que dá para aproveitar (ex.: a busca de formas) e o que estava errado.
+
+## 3. Arquitetura do editor (para se orientar)
+
+```
+editor/index.html
+├── <style>            tokens no :root, layout (.top, .app, .stage), componentes
+├── <header .top>      título + abas (Criar, Espécie, Poses, Formas, Simulador, Galeria, Corpo)
+├── <main .app>        grade: coluna do rosto (.stage, sticky) + painel da aba ativa
+└── <script>
+    ├── SPECIES0           espécie do criador (NÃO MEXER)
+    ├── motor              genome, phenotype, faceAt, eye, mouth... (NÃO MEXER)
+    ├── desenho/animação   drawDevice, morphStep, física (NÃO MEXER)
+    ├── editor de formas   edDraw, edPos, toggleAnchor, splitSeg (pode mudar a UI ao redor)
+    ├── persistência       localStorage nebulosaSP, IndexedDB nebulosa (não mudar formato)
+    └── UI                 abas, listas, sliders, botões (AQUI é o trabalho)
+```
+
+Mapa detalhado de funções: `HANDOFF.md`, seção "Mapa do código". Camadas do motor: `docs/ARQUITETURA.md`.
+
+**Arquitetura de interface que queremos chegar (PDF, seção "Princípios e nova arquitetura"):**
+
+| Hoje (7 abas) | Depois (4 espaços + 1 gaveta) |
+|---|---|
+| Criar + Corpo | **Personagem** |
+| Espécie | **Espécie** (raridade só aqui) |
+| Formas | **Formas** (lista com busca + editor ao lado) |
+| Poses | **Animação** (sliders em grupos) |
+| Simulador + Galeria + botões da coluna | **Gaveta Teste** embaixo, abre em qualquer espaço (tecla T) |
+
+Layout: barra do topo (logo, espaços, "Salvo há X min", Abrir, Salvar) · esquerda 240 px (lista do espaço) · centro (rosto, fundo escuro) · direita 320 px (inspetor) · gaveta de Teste embaixo. Abaixo de 1100 px: lista vira menu, inspetor vira gaveta.
+
+## 4. Sistema visual (tokens)
+
+Copie estes valores. Defina no `:root` e **mantenha apelidos para os nomes antigos**:
+
+```css
+:root{
+  color-scheme:dark;
+  --bg:#0E0E12; --surface:#17171D; --surface-2:#20202A; --border:#2C2C38;
+  --text:#ECECF1; --text-muted:#8A8A99;
+  --accent:#8B7CFF; --danger:#FF5C6C; --success:#4ADE80; --warn:#FFD36E;
+  --r-comum:#9CA3AF; --r-incomum:#4ADE80; --r-raro:#60A5FA; --r-epico:#C084FC; --r-lendario:#FBBF24;
+  --radius-field:6px; --radius-panel:10px; --space:4px;
+  --dur-fast:120ms; --dur-panel:200ms; --ease:cubic-bezier(.2,.8,.2,1);
+  /* apelidos para o código existente */
+  --panel:var(--surface); --line:var(--border); --ink:var(--text); --mute:var(--text-muted);
+  --acc:var(--warn); --acc2:var(--accent); --bad:var(--danger);
+}
+```
+
+- **Regra 60-30-10:** 60% fundo, 30% superfícies, 10% acento. O rosto é a coisa mais colorida da tela.
+- **Botões:** primário cheio em `--accent` (no máximo um por área); secundário só com borda; ícone com `title` + atalho; perigo em texto `--danger`, longe dos outros, e com "Desfazer" em vez de "tem certeza?".
+- **Estados:** todo controle tem hover (`--surface-2`), foco visível (anel 2 px `--accent`), ativo, desabilitado (40%) e "alterado" (ponto `--accent`).
+- **Movimento:** 120 ms em hover, 200 ms em painel, nada anima no rosto além do motor. Respeite `@media (prefers-reduced-motion: reduce)`.
+- **Tendências a seguir:** ferramenta criativa escura e calma (estilo Figma, Linear, Rive), bordas no lugar de sombras, sem glassmorphism, sem degradê na interface, sem emoji nos botões.
+
+## 5. Fases (faça nesta ordem)
+
+Cada fase: implementar → testar (seção 6) → `git commit` → atualizar `CHANGELOG.md` → relatório curto. **Pare e espere aprovação** se algo exigir mudar o motor ou o formato do save.
+
+### Fase 0: preparar (versão 0.2.3 → sem mudança visual)
+- Criar a branch, ler PDF, `HANDOFF.md`, `docs/ARQUITETURA.md` e o diff de `aeeef95`.
+- Salvar um "antes": abrir o editor, anotar 3 DNAs de teste e tirar print do rosto de cada um. Esses mesmos DNAs têm que dar o mesmo rosto no fim.
+
+### Fase 1: não perder nada → `0.3.0`
+- Barra fina no topo com "● Salvo há X min", **Abrir save** e **Salvar save** sempre visíveis (reaproveitar `#saveFile` e `#openFile` que já existem na aba Espécie).
+- `Ctrl+S` salva, `Ctrl+O` abre.
+- Aviso `beforeunload` só se houver mudança não exportada.
+- Nome de cópia limpo: "Arqueado 2" em vez de "(cópia) (cópia)".
+- **Aceite:** salvar → recarregar → abrir o arquivo restaura tudo.
+
+### Fase 2: tokens e componentes → `0.4.0`
+- Aplicar a seção 4 sem mudar a estrutura das abas.
+- Sem nenhuma variável indefinida (rodar o `grep` da seção 2).
+- **Aceite:** todas as 7 abas legíveis, contraste de texto ≥ 4.5:1, foco visível com Tab.
+
+### Fase 3: Formas → `0.5.0`
+- Lista compacta (linhas de 36 px: miniatura, nome, nível em chip colorido com texto, chave "na geração") no lugar da grade de cartões.
+- Busca (tecla `/`) e filtros: tipo (olho, boca...), "na geração".
+- Clicar numa forma abre o editor bézier **ao lado**, sem rolar a página.
+- Inspetor: nome, nível, peso no sorteio, entra na geração, Duplicar, Apagar (perigo + desfazer).
+- **Aceite:** a aba Formas cabe em uma tela de 1440×900 sem rolagem da página.
+
+### Fase 4: Poses → `0.6.0`
+- Sliders em grupos recolhíveis: Olhos, Pupilas, Boca, Contorno, Bochechas, Terceiro olho. Só um aberto por padrão; lembrar qual estava aberto.
+- Número editável em cada slider; duplo clique volta ao padrão.
+- Segurar `\` mostra antes/depois.
+- Manter a prévia de 4 rostos.
+
+### Fase 5: layout novo → `0.7.0`
+- 4 espaços + gaveta de Teste (seção 3). Juntar Criar+Corpo e Simulador+Galeria.
+- Galeria só gera lote quando clicar em "Gerar 48" (hoje gera ao abrir).
+- Rosto no centro com barrinha: pose, vista, tamanho real 1:1, antes/depois.
+- **Aceite:** nada duplicado (raridade, chacoalhar, gravidade aparecem em um só lugar).
+
+### Fase 6: extras → `0.8.0` (só se as anteriores estiverem aprovadas)
+- Painel de atalhos (`?`), paleta de comandos (`Ctrl+K`), modo foco (`Tab` esconde tudo), módulos recolhíveis em pílula, Galeria Céu (raridade = distância do centro). Detalhes no PDF, seção "Direção minimalista e modular".
+
+## 6. Teste de cada fase (checklist)
+
+- [ ] Abre sem erro no console (F12).
+- [ ] Os 3 DNAs da fase 0 geram o mesmo rosto (comparar prints).
+- [ ] Salvar → recarregar → Abrir restaura a espécie.
+- [ ] Todas as abas/espaços abrem e os controles mexem no rosto.
+- [ ] `grep` de variáveis: nenhuma indefinida. Nenhuma regra CSS duplicada.
+- [ ] Navegação só por teclado funciona; foco visível.
+- [ ] Testado em 1440 px e 1024 px de largura.
+
+## 7. Versionamento e commits
+
+- **Semver do editor:** cada fase sobe o MINOR (`0.3.0`, `0.4.0`...). Correção dentro de uma fase sobe o PATCH (`0.3.1`).
+- **Commits em português, um por fase**, no imperativo: `Fase 1: barra de salvar sempre visível e Ctrl+S`. Corpo do commit diz o que mudou e como foi testado.
+- **CHANGELOG.md:** uma entrada por versão no formato Keep a Changelog (Adicionado / Alterado / Corrigido).
+- **Tags só locais:** `git tag -a v0.3.0 -m "..."`. Não envie.
+- **HANDOFF.md:** atualize "Mapa do código", "Limitações conhecidas" e "Última atualização" no fim.
+- `G1` e `Ed1` (sorteio e espécie) **não mudam** nesta tarefa.
+
+## 8. Segurança e boas práticas
+
+- Ao abrir um save `.json`: `JSON.parse` dentro de `try/catch`, validar que tem `formas` e `poses` antes de aplicar, e mostrar erro amigável se não for um save do Nebulosa.
+- Nunca usar `innerHTML` com texto vindo do save (nomes de formas): use `textContent`.
+- `localStorage` e IndexedDB sempre dentro de `try/catch`.
+- Sem `eval`, sem `new Function`, sem scripts externos novos.
+
+## 9. Relatório ao fim de cada fase (modelo)
+
+```
+Fase X concluída (versão 0.X.0, commit abc1234, sem push)
+O que mudou: ...
+Como testei: ...
+O que ficou de fora / dúvidas para o Raphael: ...
+```
+
+Ao terminar tudo: liste os commits e diga ao Raphael o comando para ele revisar (`git log --oneline main..ux/modernizacao`) e para publicar quando aprovar.
