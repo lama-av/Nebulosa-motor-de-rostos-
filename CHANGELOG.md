@@ -2,6 +2,13 @@
 
 Formato: [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/). Versões do motor em semver.
 
+## [Não lançado]
+
+### Adicionado
+- `tools/verificar.mjs`: rede de segurança da modernização da interface (fase 0). Abre o editor num Chromium sem janela em 1440×900 e 1024×768 e confere os rostos de referência, as variáveis CSS, regras CSS duplicadas, salvar → recarregar → abrir, todas as abas e erros no console. Tira um print de cada aba em `tests/prints/<versão>/`.
+- Rostos de referência de 3 DNAs em `tests/golden/rostos-v0.2.0.json`, com os PNGs ao lado, gravados com o editor ainda igual à v0.2.0.
+- `package.json` só para as ferramentas de teste (Playwright 1.65.1). O editor continua sem dependências.
+
 ## [0.2.3] — 2026-11-30
 
 ### Revertido

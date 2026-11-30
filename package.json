@@ -1,0 +1,11 @@
+{
+  "name": "nebulosa-ferramentas",
+  "private": true,
+  "description": "Ferramentas de teste do editor Nebulosa. O editor em si não depende de nada disto.",
+  "scripts": {
+    "verificar": "node tools/verificar.mjs"
+  },
+  "devDependencies": {
+    "playwright": "1.65.1"
+  }
+}

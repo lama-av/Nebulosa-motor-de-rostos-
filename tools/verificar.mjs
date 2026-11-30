@@ -1,0 +1,390 @@
+// tools/verificar.mjs — rede de segurança do editor Nebulosa.
+// Rode antes de cada commit:   node tools/verificar.mjs
+//
+// Opções:
+//   --gravar-rostos   grava os rostos de referência em tests/golden/rostos-v0.2.0.json.
+//                     Só na fase 0, com o editor ainda igual à v0.2.0. Não sobrescreve sem --sobrescrever.
+//   --versao X.Y.Z    pasta dos prints (padrão: a primeira versão listada no CHANGELOG.md)
+//   --sem-prints      não tira prints (mais rápido)
+//   --editor ARQUIVO  testa outro arquivo no lugar de editor/index.html (serve para testar o próprio teste)
+//
+// Termina com "RESULTADO: PASSOU" (código 0) ou "RESULTADO: FALHOU" (código 1).
+
+import http from 'node:http';
+import fs from 'node:fs';
+import fsp from 'node:fs/promises';
+import path from 'node:path';
+import os from 'node:os';
+import crypto from 'node:crypto';
+import { fileURLToPath } from 'node:url';
+
+const RAIZ = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
+const GOLDEN = path.join(RAIZ, 'tests', 'golden', 'rostos-v0.2.0.json');
+
+// Os 3 DNAs de teste (escolhidos na fase 0 para cobrir partes diferentes do motor).
+// O mesmo DNA + arquétipo + edição tem que dar o mesmo rosto em todas as versões do editor.
+const DNAS = [
+  { codigo: 'AB-3F9C-21E7-P', arquetipo: 'equilibrado', edicao: 'petg', cobre: 'rosto que abre o editor; fundo escuro; pupila desenhada com efeito' },
+  { codigo: 'AB-86B0-7A17-K', arquetipo: 'ranzinza', edicao: 'resina', cobre: 'ciclope; fundo claro; efeito no olho e na boca' },
+  { codigo: 'AB-B072-B51C-4', arquetipo: 'curioso', edicao: 'resina', cobre: 'terceiro olho (lendário); efeito na boca e na bochecha' },
+];
+const TAMANHOS = [{ w: 1440, h: 900 }, { w: 1024, h: 768 }];
+
+const args = process.argv.slice(2);
+const valorArg = nome => { const i = args.indexOf(nome); return i >= 0 ? args[i + 1] : null; };
+const GRAVAR = args.includes('--gravar-rostos');
+const SEM_PRINTS = args.includes('--sem-prints');
+const EDITOR = path.resolve(valorArg('--editor') || path.join(RAIZ, 'editor', 'index.html'));
+const VERSAO = valorArg('--versao') || versaoDoChangelog();
+const PASTA_PRINTS = path.join(RAIZ, 'tests', 'prints', VERSAO);
+
+let chromium;
+try { ({ chromium } = await import('playwright')); } catch {
+  console.error('O Playwright não está instalado. Na pasta do projeto, rode:\n  npm install\n  npx playwright install chromium');
+  process.exit(1);
+}
+
+/* ---------- registro dos resultados ---------- */
+const resultados = [];
+const errosPagina = []; // erros de console e de script, de todas as páginas abertas
+function registrar(nome, ok, detalhes = []) {
+  resultados.push({ nome, ok, detalhes });
+  console.log(`${ok ? 'OK    ' : 'FALHOU'}  ${nome}`);
+  for (const d of detalhes) console.log(`          ${d}`);
+}
+async function etapa(nome, fn) {
+  try { await fn(); } catch (e) { registrar(nome, false, [`erro inesperado: ${e && e.stack ? e.stack.split('\n').slice(0, 3).join(' | ') : e}`]); }
+}
+
+/* ---------- utilidades ---------- */
+function versaoDoChangelog() {
+  try {
+    const m = fs.readFileSync(path.join(RAIZ, 'CHANGELOG.md'), 'utf8').match(/^## \[(\d+\.\d+\.\d+)\]/m);
+    return m ? m[1] : 'sem-versao';
+  } catch { return 'sem-versao'; }
+}
+const sha256 = txt => crypto.createHash('sha256').update(txt).digest('hex');
+const canonico = v => Array.isArray(v) ? `[${v.map(canonico).join(',')}]`
+  : v && typeof v === 'object' ? `{${Object.keys(v).sort().map(k => `${JSON.stringify(k)}:${canonico(v[k])}`).join(',')}}`
+  : JSON.stringify(v);
+const semAcento = s => s.normalize('NFD').replace(/[̀-ͯ]/g, '');
+const slug = s => semAcento(s).toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'aba';
+
+// Math.random com semente fixa em todas as páginas de teste: a Galeria e o piscar saem iguais a cada rodada.
+// Não afeta o sorteio do DNA (o motor não usa Math.random).
+function sementeFixa() {
+  let s = 20261130;
+  Math.random = function () {
+    s = (s + 0x6D2B79F5) | 0;
+    let t = Math.imul(s ^ (s >>> 15), 1 | s);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+
+/* ---------- servidor local (o editor abre por http, como no Live Server e no GitHub Pages) ---------- */
+const TIPOS = {
+  '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.mjs': 'text/javascript; charset=utf-8',
+  '.css': 'text/css; charset=utf-8', '.json': 'application/json; charset=utf-8', '.png': 'image/png',
+  '.svg': 'image/svg+xml', '.pdf': 'application/pdf', '.woff2': 'font/woff2',
+};
+function abrirServidor() {
+  return new Promise(pronto => {
+    const srv = http.createServer(async (req, resp) => {
+      try {
+        const url = new URL(req.url, 'http://local');
+        if (url.pathname === '/favicon.ico') { resp.writeHead(204).end(); return; }
+        let arq = url.pathname === '/editor/index.html' ? EDITOR : path.normalize(path.join(RAIZ, decodeURIComponent(url.pathname)));
+        if (arq !== EDITOR && !arq.startsWith(RAIZ)) { resp.writeHead(403).end(); return; }
+        const info = await fsp.stat(arq).catch(() => null);
+        if (info && info.isDirectory()) arq = path.join(arq, 'index.html');
+        const dados = await fsp.readFile(arq);
+        resp.writeHead(200, { 'Content-Type': TIPOS[path.extname(arq).toLowerCase()] || 'application/octet-stream', 'Cache-Control': 'no-store' });
+        resp.end(dados);
+      } catch { resp.writeHead(404).end(); }
+    });
+    srv.listen(0, '127.0.0.1', () => pronto(srv));
+  });
+}
+
+/* ---------- abrir o editor numa aba limpa (sem localStorage nem IndexedDB) ---------- */
+function vigiar(page, rotulo) {
+  page.on('console', m => { if (m.type() === 'error') errosPagina.push(`[${rotulo}] console: ${m.text()}`); });
+  page.on('pageerror', e => errosPagina.push(`[${rotulo}] erro de script: ${e.message}`));
+  page.on('requestfailed', r => {
+    const u = r.url();
+    if (u.startsWith('blob:') || u.startsWith('data:')) return; // download do save usa blob:
+    errosPagina.push(`[${rotulo}] recurso não carregou: ${u} (${r.failure() ? r.failure().errorText : '?'})${/fonts\.(googleapis|gstatic)/.test(u) ? ' — sem internet? as fontes vêm do Google Fonts' : ''}`);
+  });
+  page.on('dialog', d => (d.type() === 'beforeunload' ? d.accept() : d.dismiss()).catch(() => {}));
+}
+async function abrirEditor(browser, base, tam, rotulo) {
+  const ctx = await browser.newContext({ viewport: { width: tam.w, height: tam.h }, deviceScaleFactor: 1, acceptDownloads: true });
+  await ctx.addInitScript(sementeFixa);
+  const page = await ctx.newPage();
+  vigiar(page, rotulo);
+  await page.goto(`${base}/editor/index.html`, { waitUntil: 'load' });
+  await page.waitForFunction(() => typeof drawFace === 'function' && typeof saveSP === 'function', null, { timeout: 15000 });
+  await page.evaluate(() => document.fonts.ready);
+  await page.waitForTimeout(400);
+  return { ctx, page };
+}
+
+/* =====================================================================
+   1. Variáveis CSS: todo var(--x) usado tem que estar definido
+   ===================================================================== */
+function checarVariaveisCss(html) {
+  // tira comentários só de dentro dos <style> (no JavaScript poderia cortar código)
+  const limpo = html.replace(/<style[^>]*>([\s\S]*?)<\/style>/gi, (b, css) => b.replace(css, () => css.replace(/\/\*[\s\S]*?\*\//g, '')));
+  const usados = new Map();
+  for (const m of limpo.matchAll(/var\(\s*--([\w-]+)\s*([,)])/g)) {
+    const u = usados.get(m[1]) || { sem: 0, com: 0 };
+    if (m[2] === ',') u.com++; else u.sem++;
+    usados.set(m[1], u);
+  }
+  const definidos = new Set();
+  for (const m of limpo.matchAll(/(?:^|[;{\s"'`])--([\w-]+)\s*:/g)) definidos.add(m[1]);
+  for (const m of limpo.matchAll(/setProperty\(\s*['"`]--([\w-]+)/g)) definidos.add(m[1]);
+  const indefinidos = [...usados].filter(([n, u]) => u.sem > 0 && !definidos.has(n)).map(([n]) => `--${n}`);
+  const soComReserva = [...usados].filter(([n, u]) => u.sem === 0 && !definidos.has(n)).map(([n]) => `--${n}`);
+  const det = [`${usados.size} variáveis usadas, ${definidos.size} definidas`];
+  if (soComReserva.length) det.push(`sem definição mas com valor reserva (ok): ${soComReserva.join(', ')}`);
+  if (indefinidos.length) det.push(`USADAS SEM DEFINIÇÃO: ${indefinidos.join(', ')}`);
+  registrar('Variáveis CSS definidas', indefinidos.length === 0, det);
+}
+
+/* =====================================================================
+   2. Regras CSS duplicadas (mesmo seletor duas vezes no mesmo nível)
+   ===================================================================== */
+function regrasCss(css) {
+  const regras = [];
+  const varrer = (ini, fim, contexto) => {
+    let i = ini;
+    while (i < fim) {
+      const abre = css.indexOf('{', i);
+      if (abre < 0 || abre >= fim) break;
+      let prof = 1, j = abre + 1;
+      while (j < fim && prof) { if (css[j] === '{') prof++; else if (css[j] === '}') prof--; j++; }
+      const cab = css.slice(i, abre).trim().replace(/\s+/g, ' ');
+      if (/^@(media|supports|layer|container)/.test(cab)) varrer(abre + 1, j - 1, `${contexto}${cab} `);
+      else if (!cab.startsWith('@')) regras.push({ contexto: contexto.trim() || '(topo)', seletor: cab });
+      i = j;
+    }
+  };
+  varrer(0, css.length, '');
+  return regras;
+}
+function checarCssDuplicado(html) {
+  const css = [...html.matchAll(/<style[^>]*>([\s\S]*?)<\/style>/gi)].map(m => m[1]).join('\n').replace(/\/\*[\s\S]*?\*\//g, '');
+  const regras = regrasCss(css), vistos = new Map();
+  for (const r of regras) { const k = `${r.contexto} ⟶ ${r.seletor}`; vistos.set(k, (vistos.get(k) || 0) + 1); }
+  const dup = [...vistos].filter(([, n]) => n > 1).map(([k, n]) => `${k} (${n}×)`);
+  registrar('Regras CSS sem duplicata', dup.length === 0, [`${regras.length} regras`, ...dup.map(d => `DUPLICADA: ${d}`)]);
+}
+
+/* =====================================================================
+   3. Rostos de referência (determinismo)
+   O rosto neutro de cada DNA é desenhado pelo próprio motor (drawFace, o mesmo caminho da Galeria
+   e dos Favoritos) numa tela fixa de 412×412 px, o tamanho do display do toy. Assim o teste não
+   depende do layout, que vai mudar nas fases 3 e 5. Para congelar a animação: tempo t = 0, sem piscar,
+   sem balanço, sem física, e performance.now() parado em 0 durante o desenho (os efeitos das formas
+   desenhadas de boca e bochecha usam esse relógio). A espécie é a que a página carrega numa aba
+   limpa (SPECIES0 + migrações), lida pelo saveSP().
+   ===================================================================== */
+async function desenharRostos(page) {
+  return page.evaluate(dnas => {
+    saveSP();
+    const SP = JSON.parse(localStorage.getItem('nebulosaSP'));
+    performance.now = () => 0;
+    try {
+      if (performance.now() !== 0) throw new Error('não deu para congelar performance.now()');
+      return dnas.map(d => {
+        const hex = d.codigo.replace(/^AB-/, '').slice(0, 9).replace('-', '');
+        if (fmtCode(hex) !== d.codigo) throw new Error(`código inválido: ${d.codigo}`);
+        const ph = phenotype(genome(hex, SP), d.arquetipo, d.edicao, SP, 1);
+        const cv = document.createElement('canvas');
+        cv.width = cv.height = 412;
+        drawFace(cv.getContext('2d'), 412, ph.base, ph, 0, 1, 0, staticMorph(ph));
+        return { hex, nivel: ph.tier, fenotipo: JSON.stringify(ph), png: cv.toDataURL('image/png') };
+      });
+    } finally { delete performance.now; }
+  }, DNAS);
+}
+async function pixelsDiferentes(page, a, b) {
+  return page.evaluate(async ([a, b]) => {
+    const carregar = src => new Promise((ok, erro) => { const im = new Image(); im.onload = () => ok(im); im.onerror = erro; im.src = src; });
+    const [A, B] = await Promise.all([carregar(a), carregar(b)]);
+    const w = Math.max(A.width, B.width), h = Math.max(A.height, B.height);
+    const px = im => { const c = document.createElement('canvas'); c.width = w; c.height = h; const x = c.getContext('2d'); x.drawImage(im, 0, 0); return x.getImageData(0, 0, w, h).data; };
+    const da = px(A), db = px(B);
+    let n = 0;
+    for (let i = 0; i < da.length; i += 4) if (da[i] !== db[i] || da[i + 1] !== db[i + 1] || da[i + 2] !== db[i + 2] || da[i + 3] !== db[i + 3]) n++;
+    return { n, total: w * h };
+  }, [a, b]);
+}
+async function checarRostos(browser, base) {
+  const nome = GRAVAR ? 'Rostos de referência gravados' : 'Mesmo DNA, mesmo rosto (3 DNAs)';
+  const { ctx, page } = await abrirEditor(browser, base, TAMANHOS[0], 'rostos');
+  try {
+    const rostos = await desenharRostos(page);
+    if (GRAVAR) {
+      if (fs.existsSync(GOLDEN) && !args.includes('--sobrescrever')) {
+        registrar(nome, false, ['tests/golden/rostos-v0.2.0.json já existe. Os rostos de referência são gravados uma vez só (fase 0).', 'Para regravar de propósito, use também --sobrescrever.']);
+        return;
+      }
+      const pwVersao = JSON.parse(fs.readFileSync(path.join(RAIZ, 'node_modules', 'playwright', 'package.json'), 'utf8')).version;
+      const dados = {
+        descricao: 'Rostos de referência do motor Nebulosa (editor 0.2.3, motor igual ao da v0.2.0, commit 8452816). Gravados uma vez na fase 0 da modernização da interface; toda versão nova do editor tem que desenhar exatamente estes rostos.',
+        metodo: 'drawFace(ctx, 412, ph.base, ph, t=0, piscar=1, balanço=0, staticMorph(ph)) numa tela de 412×412 px; sem física; performance.now() congelado em 0 durante o desenho; espécie = a que a página carrega numa aba limpa (SPECIES0 + migrações); sorte = 1.',
+        gravadoEm: new Date().toISOString().slice(0, 10),
+        navegador: `Chromium ${browser.version()} (Playwright ${pwVersao})`,
+        rostos: DNAS.map((d, i) => ({
+          codigo: d.codigo, hex: rostos[i].hex, arquetipo: d.arquetipo, edicao: d.edicao, nivel: rostos[i].nivel, cobre: d.cobre,
+          fenotipoSha256: sha256(rostos[i].fenotipo), pngSha256: sha256(rostos[i].png), png: rostos[i].png,
+        })),
+      };
+      await fsp.mkdir(path.dirname(GOLDEN), { recursive: true });
+      await fsp.writeFile(GOLDEN, JSON.stringify(dados, null, 1) + '\n');
+      for (const [i, d] of DNAS.entries()) {
+        await fsp.writeFile(path.join(path.dirname(GOLDEN), `rosto-${i + 1}-${d.codigo}.png`), Buffer.from(rostos[i].png.split(',')[1], 'base64'));
+      }
+      registrar(nome, true, DNAS.map((d, i) => `${d.codigo} · ${d.arquetipo} · ${d.edicao} · ${rostos[i].nivel}: gravado`));
+      return;
+    }
+    if (!fs.existsSync(GOLDEN)) { registrar(nome, false, ['Falta tests/golden/rostos-v0.2.0.json. Grave na fase 0 com --gravar-rostos.']); return; }
+    const ref = JSON.parse(await fsp.readFile(GOLDEN, 'utf8'));
+    const det = []; let ok = true;
+    for (const [i, d] of DNAS.entries()) {
+      const r = ref.rostos.find(x => x.codigo === d.codigo && x.arquetipo === d.arquetipo && x.edicao === d.edicao);
+      if (!r) { ok = false; det.push(`${d.codigo}: não está no arquivo de referência`); continue; }
+      const fenOk = r.fenotipoSha256 === sha256(rostos[i].fenotipo), pngOk = r.png === rostos[i].png;
+      if (fenOk && pngOk) { det.push(`${d.codigo} · ${d.arquetipo} · ${d.edicao}: igual`); continue; }
+      ok = false;
+      const dif = pngOk ? { n: 0, total: 0 } : await pixelsDiferentes(page, r.png, rostos[i].png);
+      await fsp.mkdir(PASTA_PRINTS, { recursive: true });
+      const arq = path.join(PASTA_PRINTS, `rosto-${i + 1}-MUDOU-${d.codigo}.png`);
+      await fsp.writeFile(arq, Buffer.from(rostos[i].png.split(',')[1], 'base64'));
+      det.push(`${d.codigo}: MUDOU — fenótipo ${fenOk ? 'igual' : 'DIFERENTE'}, ${dif.n} de ${dif.total} pixels diferentes. Compare tests/golden/rosto-${i + 1}-${d.codigo}.png com ${path.relative(RAIZ, arq)}`);
+      if (fenOk) det.push('   (fenótipo igual e só pixels diferentes: pode ser troca da versão do navegador do Playwright)');
+    }
+    registrar(nome, ok, det);
+  } finally { await ctx.close(); }
+}
+
+/* =====================================================================
+   4. Salvar → recarregar → abrir: formas e poses voltam iguais
+   ===================================================================== */
+async function checarSave(browser, base) {
+  const nome = 'Salvar, recarregar e abrir o save';
+  const tmp = await fsp.mkdtemp(path.join(os.tmpdir(), 'nebulosa-verificar-'));
+  const espécieDaPagina = page => page.evaluate(() => { saveSP(); return JSON.parse(localStorage.getItem('nebulosaSP')); });
+  const MARCA = 'Teste do save (verificar.mjs)';
+  try {
+    // a) aba 1: abre um save com uma marca (forma renomeada e pose alterada), como trabalho do dia
+    const a = await abrirEditor(browser, base, TAMANHOS[0], 'save-1');
+    const sp = await espécieDaPagina(a.page);
+    const idForma = Object.keys(sp.formas)[0];
+    const pose = Object.keys(sp.poses).find(k => k !== 'neutro');
+    sp.formas[idForma].nome = MARCA;
+    sp.poses[pose].d = { ...(sp.poses[pose].d || {}), eyeW: 0.123 };
+    const arqMarcado = path.join(tmp, 'save-com-marca.json');
+    await fsp.writeFile(arqMarcado, JSON.stringify(sp));
+    await a.page.setInputFiles('#openFileIn', arqMarcado);
+    await a.page.waitForFunction(([id, m]) => { saveSP(); const s = JSON.parse(localStorage.getItem('nebulosaSP')); return s.formas[id] && s.formas[id].nome === m; }, [idForma, MARCA], { timeout: 5000 });
+    // b) salvar: baixa o arquivo pelo botão de salvar save
+    const [download] = await Promise.all([
+      a.page.waitForEvent('download', { timeout: 5000 }),
+      a.page.evaluate(() => document.querySelector('#saveFile').click()),
+    ]);
+    const arqSalvo = path.join(tmp, download.suggestedFilename() || 'save.json');
+    await download.saveAs(arqSalvo);
+    await a.ctx.close();
+    const salvo = JSON.parse(await fsp.readFile(arqSalvo, 'utf8'));
+    const det = [`arquivo baixado: ${download.suggestedFilename()}`];
+    let ok = salvo.formas && salvo.formas[idForma] && salvo.formas[idForma].nome === MARCA && salvo.poses[pose].d.eyeW === 0.123;
+    if (!ok) det.push('o arquivo baixado não tem as mudanças feitas antes de salvar');
+    // c) recarregar num navegador limpo (sem localStorage): volta a espécie padrão, sem a marca
+    const b = await abrirEditor(browser, base, TAMANHOS[0], 'save-2');
+    const padrao = await espécieDaPagina(b.page);
+    if (padrao.formas[idForma] && padrao.formas[idForma].nome === MARCA) { ok = false; det.push('a aba limpa já começou com a marca (o teste não provaria nada)'); }
+    // d) abrir o save baixado: formas e poses têm que voltar iguais
+    await b.page.setInputFiles('#openFileIn', arqSalvo);
+    await b.page.waitForFunction(([id, m]) => { saveSP(); const s = JSON.parse(localStorage.getItem('nebulosaSP')); return s.formas[id] && s.formas[id].nome === m; }, [idForma, MARCA], { timeout: 5000 }).catch(() => {});
+    const aberto = await espécieDaPagina(b.page);
+    await b.ctx.close();
+    const formasOk = canonico(aberto.formas) === canonico(salvo.formas), posesOk = canonico(aberto.poses) === canonico(salvo.poses);
+    det.push(`formas: ${formasOk ? `iguais (${Object.keys(salvo.formas).length})` : 'DIFERENTES'} · poses: ${posesOk ? `iguais (${Object.keys(salvo.poses).length})` : 'DIFERENTES'}`);
+    registrar(nome, ok && formasOk && posesOk, det);
+  } finally { await fsp.rm(tmp, { recursive: true, force: true }); }
+}
+
+/* =====================================================================
+   5. Abas / espaços: cada um abre, sem erro e sem id repetido; prints nos dois tamanhos
+   ===================================================================== */
+async function checarAbas(browser, base, tam) {
+  const nome = `Abas abrem em ${tam.w}×${tam.h}`;
+  const { ctx, page } = await abrirEditor(browser, base, tam, `abas-${tam.w}`);
+  try {
+    const abas = await page.$$eval('[role="tab"]', els => els.map((e, i) => ({ i, nome: (e.textContent || '').trim(), m: e.dataset.m || null, controla: e.getAttribute('aria-controls') })));
+    if (!abas.length) { registrar(nome, false, ['nenhum elemento com role="tab" encontrado']); return; }
+    if (!SEM_PRINTS) await fsp.mkdir(PASTA_PRINTS, { recursive: true });
+    const det = []; let ok = true;
+    for (const [n, aba] of abas.entries()) {
+      const errosAntes = errosPagina.length;
+      await page.locator('[role="tab"]').nth(aba.i).click();
+      await page.waitForTimeout(600);
+      const e = await page.evaluate(({ i, m, controla }) => {
+        const tab = document.querySelectorAll('[role="tab"]')[i];
+        const painel = controla ? document.getElementById(controla) : (m ? document.querySelector(`[data-mode="${m}"]`) : null);
+        const visivel = el => !!el && !el.closest('[hidden]') && el.getClientRects().length > 0 && getComputedStyle(el).visibility !== 'hidden';
+        const ids = {};
+        for (const el of document.querySelectorAll('[id]')) ids[el.id] = (ids[el.id] || 0) + 1;
+        return {
+          selecionada: tab.getAttribute('aria-selected') === 'true', temPainel: !!painel, painelVisivel: visivel(painel),
+          idsRepetidos: Object.keys(ids).filter(k => ids[k] > 1), altura: document.documentElement.scrollHeight,
+          rolaDeLado: document.documentElement.scrollWidth > innerWidth,
+        };
+      }, aba);
+      const problemas = [];
+      if (!e.selecionada) problemas.push('não ficou selecionada');
+      if (!e.temPainel) problemas.push('painel não encontrado');
+      else if (!e.painelVisivel) problemas.push('painel não ficou visível');
+      if (e.idsRepetidos.length) problemas.push(`ids repetidos: ${e.idsRepetidos.join(', ')}`);
+      if (errosPagina.length > errosAntes) problemas.push(`${errosPagina.length - errosAntes} erro(s) no console`);
+      if (e.rolaDeLado) problemas.push('a página rola de lado');
+      if (problemas.length) ok = false;
+      det.push(`${aba.nome}: ${problemas.length ? problemas.join('; ') : 'ok'} · altura da página ${e.altura} px`);
+      if (!SEM_PRINTS) await page.screenshot({ path: path.join(PASTA_PRINTS, `${String(n + 1).padStart(2, '0')}-${slug(aba.nome)}-${tam.w}x${tam.h}.png`), animations: 'disabled', caret: 'hide' });
+    }
+    registrar(nome, ok, det);
+  } finally { await ctx.close(); }
+}
+
+/* =====================================================================
+   execução
+   ===================================================================== */
+const inicio = Date.now();
+console.log(`Verificando ${path.relative(RAIZ, EDITOR) || EDITOR} · versão ${VERSAO}${GRAVAR ? ' · GRAVANDO rostos de referência' : ''}\n`);
+const html = await fsp.readFile(EDITOR, 'utf8');
+checarVariaveisCss(html);
+checarCssDuplicado(html);
+
+const servidor = await abrirServidor();
+const base = `http://127.0.0.1:${servidor.address().port}`;
+const browser = await chromium.launch();
+try {
+  await etapa('Mesmo DNA, mesmo rosto (3 DNAs)', () => checarRostos(browser, base));
+  await etapa('Salvar, recarregar e abrir o save', () => checarSave(browser, base));
+  for (const tam of TAMANHOS) await etapa(`Abas abrem em ${tam.w}×${tam.h}`, () => checarAbas(browser, base, tam));
+  registrar('Console sem erros', errosPagina.length === 0, errosPagina.length ? errosPagina.slice(0, 12) : ['nenhum erro em nenhuma página aberta']);
+} finally {
+  await browser.close();
+  servidor.close();
+}
+
+const falhas = resultados.filter(r => !r.ok);
+console.log(`\n================ RESUMO · versão ${VERSAO} · ${((Date.now() - inicio) / 1000).toFixed(1)} s ================`);
+for (const r of resultados) console.log(`${r.ok ? 'OK    ' : 'FALHOU'}  ${r.nome}`);
+if (!SEM_PRINTS) console.log(`\nPrints: ${path.relative(RAIZ, PASTA_PRINTS)}`);
+console.log(falhas.length ? `\nRESULTADO: FALHOU (${falhas.map(f => f.nome).join('; ')})` : '\nRESULTADO: PASSOU');
+process.exit(falhas.length ? 1 : 0);
