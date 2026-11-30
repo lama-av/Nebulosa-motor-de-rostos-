@@ -47,6 +47,13 @@ Repo do firmware do toy (v1): https://github.com/lama-av/astral-boy
 
 Abas do editor: Criar, Espécie, Poses, Formas, Simulador, Galeria, Corpo.
 
+## Onde fica o trabalho salvo
+
+- **Padrão do código:** a espécie (formas, raridades, poses/emoções, efeitos, arquétipos) está embutida em `SPECIES0` no `editor/index.html`. Abre igual em qualquer navegador.
+- **Cópia de segurança:** `saves/especie-padrao-2026-11-30.json`.
+- **Edições do dia a dia** ficam na memória do navegador (`localStorage`), que é diferente em cada navegador e app. Para não perder: aba Espécie → **Baixar save** (ou Copiar especie.json) ao fim de cada sessão, e guardar em `saves/`.
+- **Não entram no save:** cores do corpo, favoritos e o arquivo de rostos da Galeria (este tem seu próprio Copiar/Importar).
+
 ## Limitações conhecidas
 
 - Formas desenhadas à mão não respondem ao rig da pose (sorriso e abertura).

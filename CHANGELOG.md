@@ -2,6 +2,16 @@
 
 Formato: [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/). Versões do motor em semver.
 
+## [0.2.0] — 2026-11-30
+
+### Adicionado
+- Espécie do criador (formas customizadas, raridades, poses e efeitos) como padrão do editor.
+- Botões Baixar save e Abrir save na aba Espécie.
+- Cópia de segurança em `saves/`.
+
+### Corrigido
+- As formas padrão do sistema e as formas das poses não sobrescrevem mais uma espécie salva no código.
+
 ## [0.1.0] — 2026-11-30
 
 ### Adicionado
