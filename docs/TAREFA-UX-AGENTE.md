@@ -30,6 +30,8 @@ Briefing completo para um agente de código. Leia tudo antes de tocar em qualque
 | Fez 3 "fases" num commit só e publicou sem testar | Impossível achar o que quebrou | Um commit por fase, testado no navegador antes |
 | Pulou a fase 1 (salvar) e foi direto para o visual | Risco de perder trabalho continuou | Siga a ordem da seção 5 |
 
+**Rodada noturna de 30/11 (também descartada):** fez as fases 1 a 4 e parte da 5 na branch, guardada como `ux/tentativa-1`. O Raphael achou o resultado ruim. Problemas já vistos: versões puladas no CHANGELOG (0.3.0 → 0.7.0 → 0.8.0), trabalho fora de commit no fim, arquivos de ferramenta espalhados (`tests/verificar.mjs` e `tools/verificar.mjs` duplicados, `tools/patch-formas.js`, `tools/commit-msg.txt`). Não repita: versões em sequência, uma por fase; um único `tools/verificar.mjs`; nada de scripts que editam o `index.html` por substituição de texto; nada fora de commit.
+
 **Primeiro passo obrigatório:** rode `git show aeeef95 -- editor/index.html`, leia o que ela fez e liste no relatório o que dá para aproveitar (ex.: a busca de formas) e o que estava errado.
 
 ## 3. Arquitetura do editor (para se orientar)
