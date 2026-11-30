@@ -14,7 +14,7 @@ Briefing completo para um agente de código. Leia tudo antes de tocar em qualque
 1. **Não faça push.** Nunca. Nem `git push`, nem tag remota, nem PR. Trabalhe só local. O Raphael aprova e publica.
 2. **Trabalhe numa branch:** `git switch -c ux/modernizacao` a partir da `main` atual. Nada de commit na `main`.
 3. **Não mude o motor.** É proibido alterar a lógica de: `genome()`, `genePool()`, `phenotype()`, `faceAt()`, `eye()`, `mouth()`, `cheeks()`, `shapeFrom()`, `stepPhysics()`, `fxPts()`, hashes e sorteio. O mesmo DNA tem que gerar exatamente o mesmo rosto antes e depois. Só HTML, CSS e o JS de interface (abas, botões, listas, painéis).
-4. **Não mude `SPECIES0`** (a espécie do criador embutida) nem o formato do save (`localStorage` `nebulosaSP`, IndexedDB `nebulosa`). Saves antigos têm que abrir.
+4. **Não mude `SPECIES0`** (a espécie do criador embutida). O formato do save (`localStorage` `nebulosaSP`, IndexedDB `nebulosa`) só muda na **fase 6**, para a versão 2, com migração automática e testada; saves antigos têm que continuar abrindo.
 5. **Estética do rosto não muda:** formas 2D flat, sem contorno, sem degradê.
 6. **Sem dependências novas por CDN** além das fontes já usadas. Nada de frameworks. Nenhum segredo, chave ou token no código.
 7. **Uma fase por vez** (seção 5). Cada fase termina com o editor funcionando, um commit e um relatório curto. Pare nos pontos de checagem da seção 10.
@@ -62,7 +62,7 @@ Mapa detalhado de funções: `HANDOFF.md`, seção "Mapa do código". Camadas do
 | Poses | **Animação** (sliders em grupos) |
 | Simulador + Galeria + botões da coluna | **Gaveta Teste** embaixo, abre em qualquer espaço (tecla T) |
 
-Layout: barra do topo (logo, espaços, "Salvo há X min", Abrir, Salvar) · esquerda 240 px (lista do espaço) · centro (rosto, fundo escuro) · direita 320 px (inspetor) · gaveta de Teste embaixo. Abaixo de 1100 px: lista vira menu, inspetor vira gaveta.
+**Layout: modo Foco (minimalista e modular), único modo. Não existe modo Bancada.** Trilho de ícones de 48 px à esquerda (espaços) · rosto no centro, nunca coberto · faixa reservada de 300 px à direita para os módulos (aberto, pílula ou escondido) · doca flutuante embaixo (sortear, pose, antes/depois, Teste) · status de salvo e Salvar/Abrir no canto de cima. Abaixo de 1100 px: trilho vira barra no topo e módulos abrem como gaveta de baixo. Regras completas: PDF, seção "Regras de qualidade do modo Foco".
 
 ## 4. Sistema visual (tokens)
 
@@ -109,27 +109,30 @@ Cada fase: implementar → testar (seção 6) → `git commit` → atualizar `CH
 - Sem nenhuma variável indefinida (rodar o `grep` da seção 2).
 - **Aceite:** todas as 7 abas legíveis, contraste de texto ≥ 4.5:1, foco visível com Tab.
 
-### Fase 3: Formas → `0.5.0`
-- Lista compacta (linhas de 36 px: miniatura, nome, nível em chip colorido com texto, chave "na geração") no lugar da grade de cartões.
-- Busca (tecla `/`) e filtros: tipo (olho, boca...), "na geração".
-- Clicar numa forma abre o editor bézier **ao lado**, sem rolar a página.
-- Inspetor: nome, nível, peso no sorteio, entra na geração, Duplicar, Apagar (perigo + desfazer).
-- **Aceite:** a aba Formas cabe em uma tela de 1440×900 sem rolagem da página.
+### Fase 3: Formas (editor com barra de ferramentas) → `0.5.0`
+- Siga o wireframe "Formas" do PDF: biblioteca à esquerda, tela de desenho no centro com **barra de ferramentas vertical** (Selecionar V, Caneta P, Adicionar ponto +, Remover ponto −, Converter C, Simetria S, Girar/escalar R, Espaço para mover a tela) e barra de contexto no topo (simetria, grade 4/8/16, encaixe, nº de pontos).
+- **Biblioteca otimizada:** categorias (Olhos, Pupilas, Bocas, Bochechas, Contornos, Terceiro olho, Efeitos); busca por nome e tag; favoritas/recentes/minhas/na geração; miniaturas desenhadas uma vez e guardadas em cache; lista que só desenha o que aparece; formas com desenho idêntico agrupadas como versões (sem apagar nenhuma do save).
+- **Janela de efeitos** (módulo à direita): efeitos em camadas, reordenáveis, liga/desliga, 3 controles visíveis + "avançado", "aplicar em" forma/elemento/rosto, presets e prévia ao vivo. Use o `FX_DEFS` existente; efeitos novos do catálogo só se couberem sem mudar o save (senão, anote para a fase 6).
+- **Aceite:** abrir Formas é instantâneo; todas as ferramentas funcionam com atalho; nenhuma forma do save sumiu.
 
-### Fase 4: Poses → `0.6.0`
-- Sliders em grupos recolhíveis: Olhos, Pupilas, Boca, Contorno, Bochechas, Terceiro olho. Só um aberto por padrão; lembrar qual estava aberto.
-- Número editável em cada slider; duplo clique volta ao padrão.
-- Segurar `\` mostra antes/depois.
-- Manter a prévia de 4 rostos.
+### Fase 4: Poses em grupos → `0.6.0`
+- Sliders em grupos recolhíveis (Olhos, Pupilas, Boca, Contorno, Bochechas, Terceiro olho), número editável, duplo clique volta ao padrão, segurar `\` mostra antes/depois. Manter a prévia de 4 rostos.
 
-### Fase 5: layout novo → `0.7.0`
-- 4 espaços + gaveta de Teste (seção 3). Juntar Criar+Corpo e Simulador+Galeria.
-- Galeria só gera lote quando clicar em "Gerar 48" (hoje gera ao abrir).
-- Rosto no centro com barrinha: pose, vista, tamanho real 1:1, antes/depois.
-- **Aceite:** nada duplicado (raridade, chacoalhar, gravidade aparecem em um só lugar).
+### Fase 5: modo Foco → `0.7.0`
+- Trocar as 7 abas por 4 espaços no trilho (Personagem, Espécie, Formas, Animação) + gaveta Teste (Simulador + Galeria). Controles viram módulos recolhíveis em pílula; doca embaixo.
+- Galeria só gera lote ao clicar em "Gerar 48". Tecla F esconde tudo (Tab continua navegando).
+- **Aceite:** o rosto nunca fica coberto; nada duplicado; comparar com o wireframe minimalista do PDF.
 
-### Fase 6: extras → `0.8.0` (só se as anteriores estiverem aprovadas)
-- Painel de atalhos (`?`), paleta de comandos (`Ctrl+K`), modo foco (`Tab` esconde tudo), módulos recolhíveis em pílula, Galeria Céu (raridade = distância do centro). Detalhes no PDF, seção "Direção minimalista e modular".
+### Fase 6: emoções e animação → `0.8.0` (ponto de checagem antes de começar)
+- **Antes de codar, mostre ao Raphael o plano do formato novo do save (v2) e espere "ok".**
+- Emoção vira **clipe** com linha do tempo (wireframe "Emoções" do PDF): faixas por elemento (olhos, pupilas, boca, bochechas, contorno, rosto, efeitos); quadros-chave de forma (morph entre formas da biblioteca), posição, escala, giro, **cor** e parâmetros de efeito; curvas linear/suave/elástica/degrau; espera e loop; personalidade modula por cima.
+- **Cor sempre chapada:** a cor muda no tempo, a forma nunca ganha degradê.
+- **Máquina de emoções:** estímulos (carinho, chacoalhar, queda, tempo parado, noite) disparam transições com duração própria; a gaveta Teste dispara os estímulos.
+- **Animação de repouso dos assets:** cada forma e efeito pode ter um ciclo próprio (respirar, piscar, zZz); miniatura anima no hover; contador de faixas/efeitos ativos fica amarelo acima do orçamento de 30 quadros por segundo.
+- **Save v2:** campos `emocoes` e efeitos por forma; migração automática em que cada pose antiga vira um clipe de 1 quadro; teste no `verificar.mjs` abrindo o save antigo (`saves/especie-padrao-2026-11-30.json`) e conferindo que tudo aparece. Tempos em ms inteiros, cores em hex. **DNA e sorteio `G1` não mudam.**
+
+### Fase 7: extras → `0.9.0` (só se as anteriores estiverem aprovadas)
+- Galeria Céu, paleta de comandos (`Ctrl+K`), painel de atalhos (`?`), histórico de desfazer, travar genes. Detalhes no PDF.
 
 ## 6. Teste de cada fase (checklist)
 
@@ -179,9 +182,11 @@ O Raphael acompanha em tempo real. O agente tem **autonomia dentro de cada fase*
 | **Fase 0** | Resultado do `verificar.mjs`, os 3 DNAs escolhidos e o que aproveitar das tentativas anteriores | Confirma que a rede de segurança funciona antes de mexer no editor |
 | **Fase 2** | Prints de todas as abas com o visual novo, lado a lado com os de antes | É a decisão estética principal; errar aqui contamina o resto |
 | **Fase 3** | Prints da aba Formas comparados ao wireframe "Espaço Formas" do PDF | Primeira mudança grande de layout |
-| **Fase 5** | Prints do layout novo comparados ao wireframe "Espaço Animação" | Mudança de arquitetura (de 7 abas para 4 espaços) |
+| **Fase 5** | Prints do modo Foco comparados ao wireframe minimalista | Mudança de arquitetura (de 7 abas para 4 espaços) |
+| **Antes da fase 6** | Plano do save v2 e da migração | Muda o formato dos dados |
+| **Fase 6** | Vídeo curto ou sequência de prints de 2 clipes de emoção tocando | O coração expressivo do bicho |
 
-As fases 1, 4 e 6 seguem sem parar, mas mandam o relatório curto (seção 9) ao terminar.
+As fases 1, 4 e 7 seguem sem parar, mas mandam o relatório curto (seção 9) ao terminar.
 
 ### Em cada checagem
 - Mostre os prints (`tests/prints/<versao>/`) e diga em 3 a 5 linhas o que mudou e as decisões que tomou.
@@ -189,7 +194,7 @@ As fases 1, 4 e 6 seguem sem parar, mas mandam o relatório curto (seção 9) ao
 - Se o Raphael pedir ajuste, faça na mesma fase (versão PATCH, ex.: `0.4.1`), rode o teste e mostre de novo.
 
 ### Pare na hora, mesmo fora de checagem, se
-- algo exigir mudar o motor, `SPECIES0` ou o formato do save;
+- algo exigir mudar o motor ou `SPECIES0`, ou mudar o formato do save fora da fase 6;
 - o `verificar.mjs` falhar 3 vezes seguidas na mesma coisa;
 - você estiver em dúvida entre seguir o PDF e algo que parece melhor.
 

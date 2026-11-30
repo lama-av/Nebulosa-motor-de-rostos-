@@ -37,7 +37,7 @@ Estes arquivos são fonte da verdade. **Nunca apague, renomeie ou mova** sem o R
 
 | Arquivo | O que é |
 |---|---|
-| `docs/UX-EDITOR.pdf` | Plano de UX do editor **com os 4 wireframes** (layout, Formas, minimalista, Galeria Céu). Referência visual obrigatória para qualquer mudança de interface |
+| `docs/UX-EDITOR.pdf` | Plano de UX do editor **com os wireframes** (modo Foco minimalista, Galeria Céu, Formas com barra de ferramentas, Emoções com linha do tempo, máquina de emoções). Referência visual obrigatória para qualquer mudança de interface |
 | `docs/TAREFA-UX-AGENTE.md` | Roteiro passo a passo da modernização da UI (fases, tokens, testes) |
 | `docs/ARQUITETURA.md` | Camadas do motor, versões (`G1`, `Ed1`, semver) e determinismo |
 | `docs/PROCESSO.md` | Como o trabalho é feito e revisado |
