@@ -291,18 +291,46 @@ async function checarSave(browser, base) {
     await fsp.writeFile(arqMarcado, JSON.stringify(sp));
     await a.page.setInputFiles('#openFileIn', arqMarcado);
     await a.page.waitForFunction(([id, m]) => { saveSP(); const s = JSON.parse(localStorage.getItem('nebulosaSP')); return s.formas[id] && s.formas[id].nome === m; }, [idForma, MARCA], { timeout: 5000 });
-    // b) salvar: baixa o arquivo pelo botão de salvar save
+    // indicador de salvo (fase 1): abrir → "Salvo"; desfazer → "Mudanças não salvas" e aviso ao fechar; refazer → "Salvo"
+    const det = [];
+    let ok = true;
+    const estado = async () => {
+      await a.page.waitForTimeout(700);
+      return a.page.evaluate(() => {
+        const ev = new Event('beforeunload', { cancelable: true });
+        dispatchEvent(ev);
+        return { txt: document.querySelector('#salvoTxt').textContent, avisa: ev.defaultPrevented };
+      });
+    };
+    const e1 = await estado();
+    await a.page.evaluate(() => document.querySelector('#undo').click());
+    const e2 = await estado();
+    await a.page.evaluate(() => document.querySelector('#redo').click());
+    const e3 = await estado();
+    const indicadorOk = /^Salvo/.test(e1.txt) && !e1.avisa && /não salvas/.test(e2.txt) && e2.avisa && /^Salvo/.test(e3.txt) && !e3.avisa;
+    if (!indicadorOk) ok = false;
+    det.push(`indicador: abrir "${e1.txt}"${e1.avisa ? ' (avisa ao fechar!)' : ''} → desfazer "${e2.txt}"${e2.avisa ? ' + aviso ao fechar' : ' (SEM aviso ao fechar)'} → refazer "${e3.txt}"${indicadorOk ? '' : ' — ERRADO'}`);
+    // nome de cópia limpo
+    const nomes = await a.page.evaluate(() => [nomeLivre('arqueado (cópia) (cópia)', 'olho'), nomeLivre('Olho arredondado (editável) (cópia)', 'olho'), nomeLivre('Circulo (cópia) 3', 'olho')]);
+    const nomesOk = nomes.every(n => !/[()]/.test(n) && n.trim() === n && n.length > 0);
+    if (!nomesOk) ok = false;
+    det.push(`nomes de cópia: ${nomes.map(n => `"${n}"`).join(', ')}${nomesOk ? '' : ' — AINDA SUJOS'}`);
+    // b) salvar com Ctrl+S: baixa o arquivo
+    await a.page.locator('body').click({ position: { x: 5, y: 5 } }).catch(() => {});
     const [download] = await Promise.all([
       a.page.waitForEvent('download', { timeout: 5000 }),
-      a.page.evaluate(() => document.querySelector('#saveFile').click()),
+      a.page.keyboard.press('Control+s'),
     ]);
     const arqSalvo = path.join(tmp, download.suggestedFilename() || 'save.json');
     await download.saveAs(arqSalvo);
+    const e4 = await estado();
+    if (!/^Salvo/.test(e4.txt)) { ok = false; det.push(`depois do Ctrl+S o indicador diz "${e4.txt}"`); }
     await a.ctx.close();
     const salvo = JSON.parse(await fsp.readFile(arqSalvo, 'utf8'));
-    const det = [`arquivo baixado: ${download.suggestedFilename()}`];
-    let ok = salvo.formas && salvo.formas[idForma] && salvo.formas[idForma].nome === MARCA && salvo.poses[pose].d.eyeW === 0.123;
-    if (!ok) det.push('o arquivo baixado não tem as mudanças feitas antes de salvar');
+    det.unshift(`Ctrl+S baixou: ${download.suggestedFilename()}`);
+    if (!(salvo.formas && salvo.formas[idForma] && salvo.formas[idForma].nome === MARCA && salvo.poses[pose].d.eyeW === 0.123)) {
+      ok = false; det.push('o arquivo baixado não tem as mudanças feitas antes de salvar');
+    }
     // c) recarregar num navegador limpo (sem localStorage): volta a espécie padrão, sem a marca
     const b = await abrirEditor(browser, base, TAMANHOS[0], 'save-2');
     const padrao = await espécieDaPagina(b.page);
@@ -356,7 +384,18 @@ async function checarAbas(browser, base, tam) {
       det.push(`${aba.nome}: ${problemas.length ? problemas.join('; ') : 'ok'} · altura da página ${e.altura} px`);
       if (!SEM_PRINTS) await page.screenshot({ path: path.join(PASTA_PRINTS, `${String(n + 1).padStart(2, '0')}-${slug(aba.nome)}-${tam.w}x${tam.h}.png`), animations: 'disabled', caret: 'hide' });
     }
+    // só olhar as abas não pode mudar a espécie (senão o indicador acusaria "não salvo" à toa)
+    const fim = await page.evaluate(() => { saveSP(); const el = document.querySelector('#salvoTxt'); return el ? el.textContent : null; });
+    if (fim === null) { ok = false; det.push('indicador de salvo (#salvoTxt) não encontrado'); }
+    else if (/não salvas/.test(fim)) { ok = false; det.push(`depois de só olhar as abas, o indicador diz "${fim}": alguma aba está mudando a espécie`); }
+    else det.push(`indicador depois de passar por todas as abas: "${fim}"`);
     registrar(nome, ok, det);
+    // versão na tela = versão do CHANGELOG
+    if (tam === TAMANHOS[0]) {
+      const naTela = await page.evaluate(() => { const el = document.querySelector('#versao'); return el ? el.textContent.trim() : null; });
+      const doLog = versaoDoChangelog();
+      registrar('Versão na tela igual ao CHANGELOG', naTela === `v${doLog}`, [`na tela: ${naTela === null ? '(não encontrada)' : naTela} · CHANGELOG: ${doLog}`]);
+    }
   } finally { await ctx.close(); }
 }
 

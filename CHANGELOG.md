@@ -2,12 +2,25 @@
 
 Formato: [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/). Versões do motor em semver.
 
-## [Não lançado]
+## [0.3.0] — 2026-11-30
+
+Fase 1 da modernização da interface: não perder nada. (Não confundir com a 0.3.0 descartada mais abaixo.)
 
 ### Adicionado
+- Barra fina fixa no topo com o estado de salvo ("Sem mudanças", "Salvo há X min" ou "Mudanças não salvas") e os botões **Abrir save** e **Salvar save**, sempre visíveis. Os botões saíram da aba Espécie (mesmos ids, sem duplicar).
+- `Ctrl+S` salva o save, `Ctrl+O` abre um save, inclusive com o cursor dentro de um campo.
+- Aviso ao fechar a página só quando a espécie difere do último save baixado ou aberto (desfazer até voltar ao igual também conta como salvo).
+- Versão do editor ao lado do nome Nebulosa.
 - `tools/verificar.mjs`: rede de segurança da modernização da interface (fase 0). Abre o editor num Chromium sem janela em 1440×900 e 1024×768 e confere os rostos de referência, as variáveis CSS, regras CSS duplicadas, salvar → recarregar → abrir, todas as abas e erros no console. Tira um print de cada aba em `tests/prints/<versão>/`.
 - Rostos de referência de 3 DNAs em `tests/golden/rostos-v0.2.0.json`, com os PNGs ao lado, gravados com o editor ainda igual à v0.2.0.
 - `package.json` só para as ferramentas de teste (Playwright 1.65.1). O editor continua sem dependências.
+
+### Alterado
+- Cópia de forma ganha nome limpo: "Arqueado 2" em vez de "Arqueado (cópia) (cópia)", e cópia de forma do sistema sem "(editável)". Formas já salvas não são renomeadas.
+- Erro ao abrir um arquivo que não é save agora aparece na barra do topo, em qualquer aba.
+
+### Corrigido
+- O exemplo de código na mensagem de erro do campo DNA era inválido (`AB-3F9C-21E7-K`); agora é `AB-3F9C-21E7-P`.
 
 ## [0.2.3] — 2026-11-30
 
@@ -18,20 +31,20 @@ Formato: [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/). Versões d
 - PDF do plano de UX do editor em `docs/UX-EDITOR.pdf`.
 - Tags de versão no git (`v0.1.0`, `v0.2.0`) para voltar a qualquer versão.
 
-## [0.3.0] — 2026-11-30
+## [0.3.0 · descartada] — 2026-11-30
 
 ### Alterado
 - Modernização do espaço "Formas": novo layout em duas colunas (biblioteca à esquerda, editor à direita).
 - Adicionada busca na biblioteca de formas.
 - Otimização do espaço do editor para reduzir rolagem.
 
-## [0.2.2] — 2026-11-30
+## [0.2.2 · descartada] — 2026-11-30
 
 ### Alterado
 - Aplicação do sistema visual moderno (tokens de cor, tipografia e refinamento de componentes).
 - Ajuste de contraste e alinhamento do design conforme regras de "Sistema Visual".
 
-## [0.2.1] — 2026-11-30
+## [0.2.1 · descartada] — 2026-11-30
 
 ### Adicionado
 - Barra de estado superior com indicador de "salvo há X min".
