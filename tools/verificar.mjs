@@ -346,6 +346,50 @@ async function checarSave(browser, base) {
   } finally { await fsp.rm(tmp, { recursive: true, force: true }); }
 }
 
+/* contraste (WCAG): texto comum ≥ 4,5:1, texto grande ≥ 3:1; controles desabilitados ficam de fora */
+function auditarContraste() {
+  const cor = c => { const m = String(c).match(/rgba?\(([^)]+)\)/); if (!m) return null; const p = m[1].split(/[\s,/]+/).filter(Boolean).map(Number); return { r: p[0], g: p[1], b: p[2], a: p.length > 3 ? p[3] : 1 }; };
+  const sobre = (cima, baixo) => ({ r: cima.r * cima.a + baixo.r * (1 - cima.a), g: cima.g * cima.a + baixo.g * (1 - cima.a), b: cima.b * cima.a + baixo.b * (1 - cima.a), a: 1 });
+  const lum = ({ r, g, b }) => { const f = v => { v /= 255; return v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; }; return 0.2126 * f(r) + 0.7152 * f(g) + 0.0722 * f(b); };
+  const fundo = el => { const pilha = []; for (let e = el; e; e = e.parentElement) pilha.unshift(e); let c = { r: 255, g: 255, b: 255, a: 1 }; for (const e of pilha) { const b = cor(getComputedStyle(e).backgroundColor); if (b && b.a > 0) c = sobre(b, c); } return c; };
+  const ruins = [], vistos = new Set();
+  for (const e of document.querySelectorAll('body *')) {
+    if (e.closest('[hidden],[aria-hidden="true"],canvas,svg,script,style,option') || e.matches(':disabled')) continue;
+    const temTexto = [...e.childNodes].some(n => n.nodeType === 3 && n.textContent.trim()) || e.matches('input[type=text],input[type=number],input[type=search],select,textarea');
+    if (!temTexto || !e.getClientRects().length) continue;
+    const st = getComputedStyle(e);
+    if (st.visibility === 'hidden') continue;
+    let alfa = 1; for (let x = e; x; x = x.parentElement) alfa *= +getComputedStyle(x).opacity;
+    const t = cor(st.color); if (!t) continue; t.a *= alfa;
+    const bg = fundo(e), fg = sobre(t, bg);
+    const L1 = lum(fg), L2 = lum(bg), razao = (Math.max(L1, L2) + 0.05) / (Math.min(L1, L2) + 0.05);
+    const px = parseFloat(st.fontSize), peso = +st.fontWeight || 400, minimo = px >= 24 || (px >= 18.66 && peso >= 700) ? 3 : 4.5;
+    if (razao < minimo) {
+      const txt = (e.value || e.textContent || '').trim().replace(/\s+/g, ' ').slice(0, 40), k = `${e.tagName}|${e.className}|${txt}`;
+      if (!vistos.has(k)) { vistos.add(k); ruins.push(`"${txt || e.tagName}" ${razao.toFixed(2)}:1 (mínimo ${minimo})`); }
+    }
+  }
+  return ruins;
+}
+
+/* foco visível: navegando só com Tab, todo elemento focado mostra um anel */
+async function checarFoco(page) {
+  await page.locator('body').click({ position: { x: 2, y: 300 } }).catch(() => {});
+  const semAnel = [], vistos = new Set();
+  for (let i = 0; i < 30; i++) {
+    await page.keyboard.press('Tab');
+    const f = await page.evaluate(() => {
+      const el = document.activeElement;
+      if (!el || el === document.body) return null;
+      const s = getComputedStyle(el);
+      const anel = (s.outlineStyle !== 'none' && parseFloat(s.outlineWidth) >= 2) || (s.boxShadow && s.boxShadow !== 'none');
+      return { anel, nome: `${el.tagName.toLowerCase()}${el.id ? '#' + el.id : ''} "${(el.textContent || el.getAttribute('aria-label') || '').trim().slice(0, 24)}"` };
+    });
+    if (f && !f.anel && !vistos.has(f.nome)) { vistos.add(f.nome); semAnel.push(f.nome); }
+  }
+  registrar('Foco visível com Tab', semAnel.length === 0, semAnel.length ? semAnel.map(s => `sem anel de foco: ${s}`) : ['30 passos de Tab, todos com anel de foco']);
+}
+
 /* =====================================================================
    5. Abas / espaços: cada um abre, sem erro e sem id repetido; prints nos dois tamanhos
    ===================================================================== */
@@ -357,6 +401,8 @@ async function checarAbas(browser, base, tam) {
     if (!abas.length) { registrar(nome, false, ['nenhum elemento com role="tab" encontrado']); return; }
     if (!SEM_PRINTS) await fsp.mkdir(PASTA_PRINTS, { recursive: true });
     const det = []; let ok = true;
+    const medirContraste = tam === TAMANHOS[0], contraste = [];
+    if (medirContraste) await checarFoco(page);
     for (const [n, aba] of abas.entries()) {
       const errosAntes = errosPagina.length;
       await page.locator('[role="tab"]').nth(aba.i).click();
@@ -382,6 +428,7 @@ async function checarAbas(browser, base, tam) {
       if (e.rolaDeLado) problemas.push('a página rola de lado');
       if (problemas.length) ok = false;
       det.push(`${aba.nome}: ${problemas.length ? problemas.join('; ') : 'ok'} · altura da página ${e.altura} px`);
+      if (medirContraste) for (const r of await page.evaluate(auditarContraste)) contraste.push(`${aba.nome}: ${r}`);
       if (!SEM_PRINTS) await page.screenshot({ path: path.join(PASTA_PRINTS, `${String(n + 1).padStart(2, '0')}-${slug(aba.nome)}-${tam.w}x${tam.h}.png`), animations: 'disabled', caret: 'hide' });
     }
     // só olhar as abas não pode mudar a espécie (senão o indicador acusaria "não salvo" à toa)
@@ -390,6 +437,7 @@ async function checarAbas(browser, base, tam) {
     else if (/não salvas/.test(fim)) { ok = false; det.push(`depois de só olhar as abas, o indicador diz "${fim}": alguma aba está mudando a espécie`); }
     else det.push(`indicador depois de passar por todas as abas: "${fim}"`);
     registrar(nome, ok, det);
+    if (medirContraste) registrar('Contraste do texto (4,5:1; grande 3:1)', contraste.length === 0, contraste.length ? contraste.slice(0, 25).concat(contraste.length > 25 ? [`... e mais ${contraste.length - 25}`] : []) : ['todo texto visível de todas as abas passa']);
     // versão na tela = versão do CHANGELOG
     if (tam === TAMANHOS[0]) {
       const naTela = await page.evaluate(() => { const el = document.querySelector('#versao'); return el ? el.textContent.trim() : null; });

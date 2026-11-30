@@ -2,6 +2,20 @@
 
 Formato: [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/). Versões do motor em semver.
 
+## [0.4.0] — 2026-11-30
+
+Fase 2 da modernização da interface: cores, tipografia e botões novos, sem mudar a estrutura das abas.
+
+### Alterado
+- Cores da seção 4 do briefing (fundo #0E0E12, superfícies, acento roxo #8B7CFF só em ação principal, seleção e foco). Os nomes antigos das variáveis continuam como apelidos.
+- Botões: primário cheio no máximo um por área; secundário só com borda; botões liga/desliga com estado próprio; apagar e restaurar em vermelho, afastados à direita. Ações de teste (Chacoalhar, estímulos do Simulador) viraram secundárias.
+- Estados em todo controle: hover, foco com anel roxo de 2 px (também no teclado), desabilitado a 40%. Transições curtas (120 ms), desligadas quando o sistema pede menos movimento.
+- Tipografia: Fredoka nos títulos, abas e chips; Inter na interface (corpo de 14 px); fonte mono no código do DNA e nos números dos sliders. Nenhum botão abaixo de 28 px de altura.
+- Raridade em chips com cor e nome (Comum, Incomum, Raro, Épico, Lendário).
+
+### Adicionado
+- `verificar.mjs` mede o contraste de todo texto visível em todas as abas e confere o anel de foco navegando com Tab.
+
 ## [0.3.0] — 2026-11-30
 
 Fase 1 da modernização da interface: não perder nada. (Não confundir com a 0.3.0 descartada mais abaixo.)
