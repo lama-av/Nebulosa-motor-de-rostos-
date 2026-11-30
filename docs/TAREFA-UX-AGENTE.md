@@ -165,3 +165,47 @@ O que ficou de fora / dúvidas para o Raphael: ...
 ```
 
 Ao terminar tudo: liste os commits e diga ao Raphael o comando para ele revisar (`git log --oneline main..ux/modernizacao`) e para publicar quando aprovar.
+
+## 10. Modo autônomo (rodada noturna, ~10 horas)
+
+O Raphael vai estar dormindo. **Ninguém vai responder perguntas.** Objetivo: amanhã de manhã ter uma versão **apresentável** do editor, testada, na branch `ux/modernizacao`, sem nada publicado.
+
+### O que muda em relação às regras acima
+- **Pode fazer as fases 1 a 6 sem esperar aprovação.** A fase 6 só se as fases 1 a 5 passarem nos testes automáticos.
+- **Não pare para perguntar.** Diante de uma dúvida de design, escolha a opção mais simples que siga o PDF, anote a decisão no relatório e continue.
+- **Continuam proibidos:** push, mudar o motor, mudar `SPECIES0` ou o formato do save, apagar arquivos de `docs/`. Se uma melhoria exigir isso, **pule a melhoria**, anote e siga.
+
+### Montar os testes automáticos primeiro (fase 0)
+Crie `tools/verificar.mjs` usando Playwright (`npm i -D playwright` e `npx playwright install chromium`; o `package.json` e o `node_modules/` ficam só para ferramentas, e `node_modules/` vai no `.gitignore`). O script deve:
+
+1. Abrir `editor/index.html` num Chromium sem janela (headless), em 1440×900 e 1024×768.
+2. **Falhar se houver qualquer erro no console** da página.
+3. **Teste de determinismo:** para 3 DNAs fixos (anote quais na fase 0), gerar o rosto e salvar o `toDataURL()` do canvas do rosto em `tests/golden/rostos-v0.2.0.json` **antes de mudar qualquer coisa**. Nas rodadas seguintes, comparar: se algum rosto mudou, o teste falha. Se o canvas tiver animação (piscar, física), congele antes de capturar (pause o loop ou espere um estado fixo) e documente como fez.
+4. **Variáveis CSS:** listar todo `var(--x)` usado e falhar se algum não estiver definido no `:root`.
+5. **Save:** salvar a espécie, recarregar a página, abrir o save e conferir que `formas` e `poses` voltaram iguais.
+6. Clicar em cada aba/espaço e falhar se algum não abrir ou der erro.
+7. Tirar print de cada aba/espaço nos dois tamanhos e salvar em `tests/prints/<versao>/` (pasta no `.gitignore`, exceto a versão final).
+8. Terminar com um resumo: PASSOU / FALHOU, com o motivo.
+
+Rode `node tools/verificar.mjs` **antes de cada commit**. Commit só com PASSOU.
+
+### Verificação visual
+Depois de cada fase, **abra os prints e olhe** (se você consegue ler imagens). Compare com os wireframes do PDF. Procure: texto cortado ou sobreposto, botão sem cor, contraste baixo, coisas desalinhadas, rolagem desnecessária. Corrija antes do commit.
+
+### Se der errado
+- Se uma fase não passar nos testes depois de **3 tentativas de correção**, faça `git checkout -- .` para voltar ao último commit bom, anote o problema e pule para a próxima fase que não dependa dela.
+- Nunca deixe a branch num estado quebrado: o último commit sempre tem que passar no `verificar.mjs`.
+- Se o tempo estiver acabando, pare numa fase completa. É melhor entregar 4 fases boas do que 6 pela metade.
+
+### Entrega da manhã
+Ao terminar (ou ao chegar perto do limite de tempo), crie `docs/RELATORIO-RODADA.md` com:
+
+- **Resumo de 5 linhas** para o Raphael: o que está pronto, versão final, se está apresentável.
+- Tabela das fases: feita / parcial / pulada, commit, resultado do teste.
+- **Decisões de design que você tomou sozinho**, uma por linha, para ele aprovar ou desfazer.
+- O que ficou de fora e por quê.
+- Prints finais (links para `tests/prints/<versao-final>/`).
+- Como testar: `git switch ux/modernizacao` e abrir `editor/index.html`; como voltar: `git switch main`.
+- Como publicar quando aprovar (sem executar): `git switch main && git merge ux/modernizacao && git push`.
+
+Atualize também o `HANDOFF.md` e o `CHANGELOG.md`. Faça commit de tudo na branch. **Não faça push.**
