@@ -1,0 +1,66 @@
+# HANDOFF — Nebulosa
+
+Arquivo de passagem de contexto. Leia antes de mexer no código, seja você, um colaborador ou um assistente de IA no VS Code. Atualize ao fim de cada sessão de trabalho.
+
+**Última atualização:** 30/11/2026
+
+## O projeto em 30 segundos
+
+- **O que é:** motor que gera e anima rostos únicos a partir de um DNA, para o Astral Boy (toy colecionável com ESP32-S3, tela redonda 412×412).
+- **Estado:** protótipo funcional no navegador (`editor/index.html`, um arquivo só, JavaScript puro, sem dependências).
+- **Dono:** Raphael Magalhães (LAMA). Artista 2D/3D, pouca experiência com código: explicar em português, simples e passo a passo.
+
+## Documentos de referência (fora do repo)
+
+| Doc | Link |
+|---|---|
+| Bíblia do Produto | https://claude.ai/artifact/5tTppkA7oX84gx5czZ8Cjq |
+| Arquitetura e DNA (ADR-001 e ADR-002) | https://claude.ai/artifact/M76XWwdjbPJG9VSeup7UG2 |
+| Web App: arquitetura e sistema | https://claude.ai/artifact/JuoXzWhZCPr11mx47wFi7C |
+| Web App: UX, fluxo e wireframes | https://claude.ai/artifact/UXkQ82UqmCDAuh1nbuHCyR |
+| UX do toy | https://claude.ai/artifact/ASBAKG9FcDbnTfzJdiJyPV |
+| Precificação e marketing | https://claude.ai/artifact/1puoNR3BtfuBNqTWEmjt9W |
+
+Repo do firmware do toy (v1): https://github.com/lama-av/astral-boy
+
+## Regras que não podem ser quebradas
+
+1. **O rosto de um bichinho nunca muda depois que nasce.** Mesmo DNA + mesma edição = mesmo rosto, no navegador, no ESP32 e em qualquer versão futura.
+2. **Decisões do sorteio só com números inteiros** (forma, cor, raridade). Decimais só para valores contínuos (tamanho, posição).
+3. **Sorteio (`G1`) e pacote da espécie (`Ed1`) congelam no lançamento.** Mudança vira `G2` / `Ed2`, nunca edição da antiga.
+4. **Nenhuma chave secreta no repo.** A chave do código de dono vive no eFuse do chip e nos Segredos da Cloudflare.
+5. **Estética:** só formas 2D flat, sem contorno, sem degradê. Sem nariz. Raridade das formas vai de Comum a Épico; Lendário é só o terceiro olho.
+
+## Mapa do código (`editor/index.html`)
+
+| Parte | Funções principais |
+|---|---|
+| DNA e genes | `genome()`, `genePool()`, `TIER_I`, `GENE_SLOT` |
+| Fenótipo | `phenotype(g, archKey, ed, sp, luck)` |
+| Desenho | `faceAt()`, `eye()` (modos `eye` e `pupil`), `mouth()`, `cheeks()`, `drawDevice()`, `bodyPath()` |
+| Formas | `shapeFrom()`, cache `SHAPES`, 96 pontos por forma, morph em `morphStep` |
+| Efeitos | `FX_DEFS`, `fxPts()`, `fxVarFor()` |
+| Física | `stepPhysics()`, gravidade `GRAV_ON` |
+| Editor de formas | `edDraw`, `edPos`, `toggleAnchor`, `splitSeg`, `rotA` |
+| Arquivo de rostos | IndexedDB `nebulosa` (`dnas`, `especies`): `arqSave`, `arqLoad`, `arqRender` |
+| Persistência | `localStorage` chave `nebulosaSP` (espécie) |
+
+Abas do editor: Criar, Espécie, Poses, Formas, Simulador, Galeria, Corpo.
+
+## Limitações conhecidas
+
+- Formas desenhadas à mão não respondem ao rig da pose (sorriso e abertura).
+- Colisões da física usam a distância original entre os olhos.
+- Abrir a Galeria gera um lote de 48 rostos e salva no arquivo.
+- O gerador ainda usa só parte da semente; precisa tirar todos os genes do código AB + edição (ver `docs/ROADMAP.md`).
+
+## Próximos passos
+
+Veja `docs/ROADMAP.md`. O próximo é congelar o sorteio `G1` com decisões só em inteiros e criar o teste dourado.
+
+## Como trabalhar neste repo
+
+- Abrir a pasta no VS Code; instalar as extensões recomendadas quando ele perguntar.
+- Testar: abrir `editor/index.html` no navegador (ou Live Server).
+- Commits pequenos, em português, dizendo o que mudou ("Corrige pupila cortada no olho estrela").
+- Ao terminar uma sessão: atualizar a seção "Última atualização", as limitações e o `CHANGELOG.md`.
