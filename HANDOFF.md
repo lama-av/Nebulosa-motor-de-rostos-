@@ -2,7 +2,7 @@
 
 Arquivo de passagem de contexto. Leia antes de mexer no código, seja você, um colaborador ou um assistente de IA no VS Code. Atualize ao fim de cada sessão de trabalho.
 
-**Última atualização:** 01/12/2026 · **Versão do editor:** 0.8.0 (branch local `ux/modernizacao`, tags locais v0.3.0 a v0.8.0, sem push) · **Tarefa em andamento:** modernização da UI, ver `docs/TAREFA-UX-AGENTE.md`. Fases 0 a 5b feitas; **Fase 6 parada esperando o ok do Raphael no plano do save v2.** (Tentativa anterior guardada na branch local `ux/tentativa-1`.)
+**Última atualização:** 01/12/2026 · **Versão do editor:** 0.9.0 (branch local `ux/modernizacao`, tags locais v0.3.0 a v0.9.0, sem push) · **Tarefa em andamento:** modernização da UI, ver `docs/TAREFA-UX-AGENTE.md`. Fases 0 a 6 feitas; **save v2** (`formatoSave: 2`, `emocoes`; `poses` continua espelhando o primeiro quadro). Parado no ponto de checagem depois da Fase 6. (Tentativa anterior guardada na branch local `ux/tentativa-1`.)
 
 ## Regra de ouro para IAs (desde 0.2.3)
 
@@ -70,6 +70,7 @@ PDFs, wireframes e imagens de referência novos entram em `docs/` (imagens em `d
 | Navegação (0.7.0) | `setMode(m)` troca o módulo; `irParte(p)`, `setEspaco('editar'|'ceu')`, `voltarRosto()`; palco clicável: `partesNoPalco()` (só lê posições do rosto), `parteEm(e)`, `drawAlvo()` (contornos em SVG `#alvo`) |
 | Módulo da parte | `renderParte()`, `formasDaParte(slot)`, `formaDoBicho(slot)`, `abrirFormas(este, foco)` |
 | Poses (0.6.0) | `POSE_GRUPOS`, `setPoseVal(k, v)`, segurar `\` = antes/depois (`poseAntes`) |
+| Emoções (0.9.0) | `SP.emocoes` (clipes); `migrarEmocoes(sp)`, `espelharPose(id)`, `avaliarClipe(id, ms)`, `phComCor(ph, cor)`, `gravarQuadro(id, k, v)`, `renderTL()`, estado `TL`; ganchos só de leitura em `Face.target` (`clipD`) e `morphTarget` (`clipFormas`) |
 | Toque (0.8.0) | ouvintes de captura em `#fEd`: caneta edita, dois dedos zoom/pan, toque com dois dedos desfaz; `pressaoCaneta` |
 | Testes | `node tools/verificar.mjs` (rostos de referência, save, Formas, Poses, navegação, 8 tamanhos com toque); `tools/medir-tela.html` para o tablet |
 

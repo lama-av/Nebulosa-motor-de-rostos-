@@ -2,6 +2,31 @@
 
 Formato: [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/). Versões do motor em semver.
 
+## [0.9.0] — 2026-12-01
+
+Fase 6: emoções viram clipes com linha do tempo. **Save v2.**
+
+### Adicionado
+- Save v2: campos `formatoSave: 2` e `emocoes` (um clipe por emoção: duração, espera e repetir, em ms inteiros, e faixas Olhos, Pupilas, Boca, Contorno, Bochechas e Rosto). Cada quadro-chave guarda o tempo, os ajustes do rig (os mesmos números das poses), a curva até o próximo (linear, suave, elástica ou degrau), a cor (hex) e a forma.
+- Migração automática: um save sem `emocoes` ganha um clipe de 1 quadro por pose, com os mesmos números. Nada some. O campo `poses` continua no save, sempre igual ao primeiro quadro de cada clipe, e editores antigos continuam abrindo o save novo.
+- Linha do tempo em "Ajustar emoção": Tocar e Parar, duração, espera, repetir, barra de tempo e uma pista por faixa com os quadros-chave. Mexer num controle grava o quadro no tempo marcado (a gaveta mostra "Gravando em Bravo").
+- Quadro escolhido: tempo, curva, cor chapada (a cor muda no tempo, nunca vira degradê) e forma da biblioteca (o rosto faz o morph entre as formas). Apagar quadro.
+- A emoção toca no palco e na prévia de 4 rostos; a personalidade continua modulando por cima (exagero, mola e ritmo de cada bicho).
+- Máquina de emoções: os estímulos de Testar (carinho, chacoalhar, mão perto, luz, tempo parado) disparam o clipe da emoção, e a reação dura o tempo do clipe.
+- Contador de faixas animadas, efeitos ativos e quadros por segundo; fica amarelo abaixo de 30 quadros por segundo.
+- `verificar.mjs` abre o save antigo `saves/especie-padrao-2026-11-30.json` e confere que as 9 emoções viram clipe igual, que as formas não mudam e que um clipe de 1000 ms passa pela metade no meio.
+
+### Alterado
+- O título do editor de emoção mudou de "Pose:" para "Emoção:".
+- "Zerar pose" zera os quadros do tempo marcado.
+- Sair de Case e cor devolve o palco à vista de antes (antes ficava preso no chaveiro).
+
+### Não muda
+- DNA, sorteio `G1`, `versaoEspecie` (3) e `SPECIES0`. Os 3 rostos de referência continuam idênticos.
+
+### Pendente
+- Animação de repouso de cada forma e efeito (respirar, piscar, zZz), miniatura animada no hover, faixa de parâmetros de efeito e posição, escala e giro do rosto inteiro.
+
 ## [0.8.0] — 2026-12-01
 
 Fase 5b: tablet e celular. Aparelho alvo: XPPen Magic Drawing Pad no Chrome.

@@ -151,6 +151,20 @@ dl.tem dd{margin:0;display:flex;gap:8px;align-items:center;flex-wrap:wrap}
 .parteEsp .pct{color:var(--text-muted);text-align:right;font-variant-numeric:tabular-nums}
 .parteEsp .nm{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 h3.modT{font:600 14px Fredoka,sans-serif;margin:12px 0 8px}
+.tlBar{display:flex;flex-wrap:wrap;align-items:center;gap:8px 14px;margin-bottom:8px}
+.tlBar input[type=number]{width:6em;margin:0 4px}
+.tl{display:grid;gap:4px;margin:8px 0}
+.tlRow{display:grid;grid-template-columns:6.5em minmax(0,1fr);gap:10px;align-items:center}
+.tlNome{font-size:13px;color:var(--text-muted)}
+.tlPista{position:relative;height:28px;margin:0 10px;border-radius:6px;background:var(--surface-2);cursor:pointer}
+.tlKfB{position:absolute;top:50%;width:24px;height:24px;transform:translate(-50%,-50%);border:0;background:transparent;padding:0;cursor:pointer}
+.tlKfB::before{content:'';position:absolute;inset:6px;transform:rotate(45deg);border-radius:2px;background:var(--text-muted)}
+.tlKfB[aria-pressed=true]::before{background:var(--accent)}
+.tlCab{position:absolute;top:-3px;bottom:-3px;width:2px;margin-left:-1px;background:var(--text);pointer-events:none}
+.tlCusto{margin:4px 0 0;font-size:var(--fs-meta);color:var(--text-muted)}
+.tlCusto.alto{color:var(--accent)}
+.tlKfGrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(10em,1fr));gap:8px 12px;margin-bottom:10px}
+.kfCorRow{display:flex;align-items:center;gap:8px}
 .salvo{display:flex;align-items:center;gap:7px;font-size:13px;color:var(--text-muted);margin-right:4px}
 .salvo i{width:8px;height:8px;border-radius:50%;background:var(--success);flex:none}
 .salvo.sujo{color:var(--text)}.salvo.sujo i{background:var(--warn)}
@@ -332,6 +346,7 @@ input.sw:checked::before{transform:translateX(14px);background:var(--accent)}
  .btn,.parte,.pose,.chipBtn,.tool,.icoBtn,.fFav,.fVers,.seg button,.mat,select,summary,.fRow,.chk,.mini label,label.ctxItem,input[type=text],input[type=number],input[type=search],input[type=color]{min-height:44px}
  .btn,.parte,.pose,.chipBtn,.tool,.icoBtn,.fFav,.fVers,input[type=color]{min-width:44px}
  input[type=range]{height:44px}
+ .tlPista{height:44px}.tlKfB{width:44px;height:44px}.tlKfB::before{inset:15px}
  input[type=range]::-webkit-slider-thumb{width:18px;height:18px}
  .sl .dot{width:44px;height:44px;padding:13px;background-clip:content-box}
  :root{--fs-meta:12px}
@@ -358,7 +373,7 @@ input.sw:checked::before{transform:translateX(14px);background:var(--accent)}
   <input type="file" id="openFileIn" accept=".json,application/json" hidden>
 </div></div>
 <header class="top">
-  <h1>Nebulosa <span class="versao" id="versao" title="Versão do editor">v0.8.0</span> <span class="tagline">motor de rostos do Astral Boy</span></h1>
+  <h1>Nebulosa <span class="versao" id="versao" title="Versão do editor">v0.9.0</span> <span class="tagline">motor de rostos do Astral Boy</span></h1>
   <div class="seg espaco" id="espaco" role="group" aria-label="Espaço (G)"><button data-e="editar" aria-pressed="true">Editar</button><button data-e="ceu" aria-pressed="false" data-nav="11" data-m="galeria">Céu</button></div>
 </header>
 <div class="app">
@@ -514,6 +529,21 @@ input.sw:checked::before{transform:translateX(14px);background:var(--accent)}
         <h2>Prévia em 4 rostos</h2>
         <p class="h">A pose é um delta sobre o rosto neutro. Ela precisa funcionar em todos.</p>
         <div class="prev" id="prev"></div>
+      </div>
+      <div class="grp" id="tlGrp">
+        <h2 id="tlT">Linha do tempo</h2>
+        <p class="h">Cada emoção é um clipe. Mexer num controle grava um quadro-chave no tempo marcado. Com duração 0 a emoção fica parada, como uma pose.</p>
+        <div class="tlBar">
+          <button class="btn ghost sm" id="tlPlay" type="button">Tocar</button>
+          <label class="ctxItem" for="tlDur">Duração <input type="number" id="tlDur" min="0" max="20000" step="50"> ms</label>
+          <label class="ctxItem" for="tlEsp">Espera <input type="number" id="tlEsp" min="0" max="20000" step="50"> ms</label>
+          <label class="ctxItem"><input type="checkbox" id="tlLoop"> Repetir</label>
+          <span class="ctxInfo" id="tlAgora">0 ms</span>
+        </div>
+        <input type="range" id="tlScrub" min="0" max="0" step="10" value="0" aria-label="Tempo marcado na linha do tempo">
+        <div class="tl" id="tl"></div>
+        <p class="tlCusto" id="tlCusto" aria-live="off"></p>
+        <div class="tlKf" id="tlKf"></div>
       </div>
       <div class="grp">
         <h2 id="poseTitle">Pose</h2>
@@ -767,7 +797,7 @@ function eyePoints(v,sc,op,round,t){const a=v.eyeW*sc,b=v.eyeH*sc,e=2/Math.max(2
  for(let i=0;i<NPTS;i++){const th=-Math.PI/2+i/NPTS*TAU,co=Math.cos(th),si=Math.sin(th);let x=a*Math.sign(co)*Math.abs(co)**e,y=b*Math.sign(si)*Math.abs(si)**e;const w=wave(th,f0,ph,sp)*(1-fr)+wave(th,f0+1,ph,sp)*fr,m=1+amp*w;x*=m;y*=m*op;if(y>0)y*=1-1.75*hp;out.push(x,y)}return out}
 function mouthPoints(v,shape){let w=Math.max(2,v.mouthW),h=Math.max(1.5,w*Math.max(0,v.mouthOpen));const s=clamp(v.mouthSmile,-1,1);if(shape===1){w*=1.5;h*=.6}const bend=xx=>-s*w*.55*(xx/w)**2+s*w*.2,out=[];
  for(let i=0;i<NPTS;i++){const th=-Math.PI/2+i/NPTS*TAU,co=Math.cos(th),si=Math.sin(th),xx=w*co*(shape===2?1-.55*Math.max(0,si)**2:1);let yy=h*si+bend(xx);if(si>0)yy+=Math.max(0,s)*h*.35*si+(shape===2?h*.45*si**4:0);out.push(xx,yy)}return out}
-function morphTarget(f,ph,slot){if(f===main&&PREVIEW_SHAPE&&PREVIEW_SHAPE.slot===slot&&SHAPES[PREVIEW_SHAPE.id])return PREVIEW_SHAPE.id;const p=SP.poses[f.pose]||{};const id=(p.formas&&p.formas[slot])||ph[SLOT_PH[slot]]||null;return id&&SHAPES[id]?id:null}
+function morphTarget(f,ph,slot){if(f===main&&PREVIEW_SHAPE&&PREVIEW_SHAPE.slot===slot&&SHAPES[PREVIEW_SHAPE.id])return PREVIEW_SHAPE.id;const p=SP.poses[f.pose]||{};const id=(f.clipFormas&&f.clipFormas[slot])||(p.formas&&p.formas[slot])||ph[SLOT_PH[slot]]||null;return id&&SHAPES[id]?id:null}
 function morphStep(f,dt,ph){const r=1-Math.exp(-dt*11*ph.pers.tempo);
  for(const slot of SLOTS){const id=morphTarget(f,ph,slot);let m=f.morph[slot];
   if(id){const S=SHAPES[id];if(!m){m=f.morph[slot]={w:0,pts:S.pts.slice(),ptsM:S.ptsM.slice()}}for(let i=0;i<m.pts.length;i++){m.pts[i]+=(S.pts[i]-m.pts[i])*r;m.ptsM[i]+=(S.ptsM[i]-m.ptsM[i])*r}m.style=S.style;m.traco=S.traco;m.pupila=S.pupila;m.mirror=S.mirror;m.fx=S.fx;m.gap=S.gap;m.vr=fxVarFor(ph.fxSeed,id,S.fx);m.w+=(1-m.w)*r}
@@ -1017,7 +1047,7 @@ function cheeks(c,v,ph,P=NOPHYS,M=null){const cm=M&&M.bochecha&&M.bochecha.w>.00
 /* chaveiro: unidades do rosto (412 = display de ~37 mm), centro do display em (0,0) */
 const BEZ=34;
 const BODY0={margem:120,pescoco:210,ponta:36,curva:1,base:0,arg:'#a3a0b0',argW:44,argR:190,material:'fosco',cor:'#c9c6d6',ccCor:'#f050c0',ccCor2:'#f050c0',ccR:1,ccX:1.35,ccY:.95,code:''};
-let BODY={...BODY0},view='tela',vistaAntesFormas=null;
+let BODY={...BODY0},view='tela',vistaAntesFormas=null,vistaAntesCorpo=null;
 const MATERIAIS=[{id:'fosco',n:'Fosco',ed:'PETG'},{id:'seda',n:'Seda (brilho)',ed:'PETG'},{id:'marmore',n:'Marmorizado',ed:'PETG'},{id:'translucido',n:'Translúcido',ed:'Resina'},{id:'fume',n:'Fumê',ed:'Resina'},{id:'glitter',n:'Glitter',ed:'Resina'}];
 function G(){const RB=206+BEZ+BODY.margem,LOOP_Y=-RB-BODY.pescoco,RL=BODY.ponta;return{RB,LOOP_Y,RL,BF:1-.22*BODY.base,EXP:2+1.4*BODY.base,RING:BODY.argR,RW:BODY.argW,RING_Y:LOOP_Y-BODY.argR+RL*.35}}
 function viewBox(){const g=G(),p=56;if(view==='chaveiro'){const hx=Math.max(g.RB,g.RING+g.RW/2)+14+p;return{x0:-hx,x1:hx,y0:g.RING_Y-g.RING-g.RW/2-10-p,y1:g.RB*g.BF+14+p}}const r=206+BEZ+30+8+p;return{x0:-r,x1:r,y0:-r,y1:r}}
@@ -1123,7 +1153,7 @@ function setView(vw){view=vw;const V=viewBox(),W=V.x1-V.x0,H=V.y1-V.y0,d=$('#dev
 /* ================= ANIMADOR ================= */
 class Face{
  constructor(idle){this.S={};this.morph={olho:null,boca:null};this.pose='neutro';this.idle=idle;this.blink={start:-9,dur:.17,next:1+Math.random()*3,again:false};this.sacc={x:0,y:0,next:0};this.ph=[Math.random()*TAU,Math.random()*TAU,Math.random()*TAU]}
- target(ph){return applyPose(ph.base,(SP.poses[this.pose]||SP.poses.neutro).d,ph.pers.exag)}
+ target(ph){return applyPose(ph.base,this.clipD||(SP.poses[this.pose]||SP.poses.neutro).d,ph.pers.exag)} // clipD: o quadro do clipe de emoção tocando (fase 6)
  snap(ph){const T=this.target(ph);for(const k in T)this.S[k]={x:T[k],v:0};this.morph={olho:null,boca:null};morphStep(this,10,ph)}
  step(dt,t,ph,gaze,idleOn){
   morphStep(this,dt,ph);
@@ -1173,7 +1203,7 @@ function renderPoseBtns(){
 let poseTimer=null,reactTimer=null;
 function setPose(k,now){
  clearTimeout(poseTimer);
- const go=()=>{main.pose=k;$('#poseName').textContent=SP.poses[k].nome;$$('.pose').forEach(b=>{b.classList.toggle('on',b.dataset.p===k);b.setAttribute('aria-pressed',b.dataset.p===k)});if(st.mode==='poses'){st.editPose=k;renderPoseEditor()}};
+ const go=()=>{main.pose=k;$('#poseName').textContent=SP.poses[k].nome;$$('.pose').forEach(b=>{b.classList.toggle('on',b.dataset.p===k);b.setAttribute('aria-pressed',b.dataset.p===k)});if(st.mode==='poses'){if(st.editPose!==k){TL.t=0;TL.sel=null;TL.tocando=false}st.editPose=k;renderPoseEditor()}atualizarGaveta()};
  now?go():poseTimer=setTimeout(go,st.ph.pers.delay);
 }
 $('#poses').addEventListener('click',e=>{const b=e.target.closest('.pose');if(!b)return;clearTimeout(reactTimer);if(st.mode!=='sim'){NAV.emo=b.dataset.p;guardarNav()}setPose(b.dataset.p,st.mode==='poses')});
@@ -1194,9 +1224,12 @@ function setMode(m){
  else if(m==='sim'){simReset()}
  else{clearTimeout(reactTimer);if(antes==='sim'||antes==='poses')setPose(NAV.emo,true)}
  if(m==='especie'||m==='pers')renderSpecies();
- if(m==='corpo'){setView('chaveiro');renderBody()}
+ if(m==='corpo'){if(antes!=='corpo')vistaAntesCorpo=view;setView('chaveiro');renderBody()}
+ else if(antes==='corpo'&&vistaAntesCorpo){setView(vistaAntesCorpo);vistaAntesCorpo=null} // sair de Case e cor devolve a vista de antes
  if(m==='formas'){renderShapeList();edAjustarVista(false);edDraw()}else PREVIEW_SHAPE=null;
  if(m==='galeria')arqRender(); // o lote de rostos só nasce ao clicar em "Gerar 48"
+ if(m!=='poses')TL.tocando=false;
+ atualizarGaveta();
 }
 
 /* ================= NAVEGAÇÃO: o rosto é o menu ================= */
@@ -1353,7 +1386,7 @@ function renderSpecies(){
  $('#spRare').innerHTML='<thead><tr><th>Traço</th><th>Nível</th><th class="n">PETG %</th><th class="n">Resina %</th></tr></thead><tbody>'+SP.raridades.map((r,i)=>`<tr><td>${esc(r.nome)}</td><td>${TIER_NOME[r.nivel]}</td><td class="n">${num(r.petg,'any',`data-r="${i}" data-k="petg"`)}</td><td class="n">${num(r.resina,'any',`data-r="${i}" data-k="resina"`)}</td></tr>`).join('')+'</tbody>';
  $('#spJson').value=JSON.stringify(SP,null,1);
 }
-function afterSpChange(rerender){agendarSalvo();rebuildAllShapes();if(st.mode==='formas')renderShapeList();rebuild();if(st.mode==='especie'&&rerender)renderSpecies();if(st.mode==='poses'){buildPreviews();renderPoseEditor()}renderPoseBtns();renderFavs()}
+function afterSpChange(rerender){migrarEmocoes(SP);agendarSalvo();rebuildAllShapes();if(st.mode==='formas')renderShapeList();rebuild();if(st.mode==='especie'&&rerender)renderSpecies();if(st.mode==='poses'){buildPreviews();renderPoseEditor()}renderPoseBtns();renderFavs()}
 for(const painel of $$('[data-mode=especie],[data-mode=pers]'))painel.addEventListener('change',e=>{
  const t=e.target,d=t.dataset;if(!d.k)return;
  snapshotSp();
@@ -1397,20 +1430,20 @@ function buildPreviews(){
 }
 function renderPoseEditor(){
  const p=SP.poses[st.editPose];if(!p)return;
- $('#poseTitle').textContent='Pose: '+p.nome;
+ $('#poseTitle').textContent='Emoção: '+p.nome;renderTL();
  {const fo=p.formas||{},opt=(tipo,sel)=>'<option value="">Procedural (rig)</option>'+Object.entries(SP.formas||{}).filter(([,f])=>f.tipo===tipo).map(([id,f])=>`<option value="${esc(id)}"${id===sel?' selected':''}>${esc(f.nome)}</option>`).join('');$('#poseFormas').innerHTML=SLOTS.map(sl=>`<div><label class="sm" for="pf-${sl}">Forma ${sl==='olho'?'do olho':'da '+SLOT_NOME[sl]}</label><select id="pf-${sl}" data-slot="${sl}">${opt(sl,fo[sl])}</select></div>`).join('')}
- const nAlt=ks=>ks.filter(k=>p.d[k]).length;
- $('#poseSliders').innerHTML=POSE_GRUPOS.map(([g,ks])=>`<details class="pg" data-g="${g}"${poseFechados.has(g)?'':' open'}><summary><span class="pgT">${g}</span><span class="pgN">${nAlt(ks)?nAlt(ks)+(nAlt(ks)>1?' mudanças':' mudança'):''}</span></summary><div class="cols">${ks.map(k=>{const R=RIG[k],v=p.d[k]||0,stp=Math.abs(R.r[1]-R.r[0])>10?1:.01,nome=esc(R.n.replace(/^[^:]+: (.)/,(m,c)=>c.toUpperCase()));return`<div class="sl"><span class="t"><label for="pd-${k}">${nome}</label><span class="slV"><input class="num" type="number" id="pn-${k}" data-pn="${k}" step="${R.k==='mul'?1:stp}" min="${dispD(R.r[0],R)}" max="${dispD(R.r[1],R)}" value="${dispD(v,R)}" aria-label="${nome}, valor${R.k==='mul'?' em %':''}">${R.k==='mul'?'<span class="un">%</span>':''}<button class="dot${v?' on':''}" data-z="${k}" aria-label="Zerar ${nome}" title="Zerar" type="button"></button></span></span><input type="range" id="pd-${k}" data-k="${k}" min="${R.r[0]}" max="${R.r[1]}" step="${stp}" value="${v}"></div>`}).join('')}</div></details>`).join('');
+ const D=avaliarClipe(st.editPose,TL.t).d,nAlt=ks=>ks.filter(k=>D[k]).length; // valores no tempo marcado da linha do tempo
+ $('#poseSliders').innerHTML=POSE_GRUPOS.map(([g,ks])=>`<details class="pg" data-g="${g}"${poseFechados.has(g)?'':' open'}><summary><span class="pgT">${g}</span><span class="pgN">${nAlt(ks)?nAlt(ks)+(nAlt(ks)>1?' mudanças':' mudança'):''}</span></summary><div class="cols">${ks.map(k=>{const R=RIG[k],v=D[k]||0,stp=Math.abs(R.r[1]-R.r[0])>10?1:.01,nome=esc(R.n.replace(/^[^:]+: (.)/,(m,c)=>c.toUpperCase()));return`<div class="sl"><span class="t"><label for="pd-${k}">${nome}</label><span class="slV"><input class="num" type="number" id="pn-${k}" data-pn="${k}" step="${R.k==='mul'?1:stp}" min="${dispD(R.r[0],R)}" max="${dispD(R.r[1],R)}" value="${dispD(v,R)}" aria-label="${nome}, valor${R.k==='mul'?' em %':''}">${R.k==='mul'?'<span class="un">%</span>':''}<button class="dot${v?' on':''}" data-z="${k}" aria-label="Zerar ${nome}" title="Zerar" type="button"></button></span></span><input type="range" id="pd-${k}" data-k="${k}" min="${R.r[0]}" max="${R.r[1]}" step="${stp}" value="${v}"></div>`}).join('')}</div></details>`).join('');
 }
 const POSE_GRUPOS=[['Olhos',['eyeW','eyeH','eyeGap','eyeY','eyeRound','eyeTilt','open','happy']],['Pupilas',['pupil','slit','gazeX','gazeY']],['Boca',['mouthW','mouthOpen','mouthSmile','mouthY']],['Contorno',['amp','freq','spike','flow']],['Bochechas',['blush']],['Terceiro olho',['third']]];
 const poseFechados=new Set();
 // valor mostrado no campo: tamanhos em %, o resto no número do rig
 const dispD=(v,R)=>R.k==='mul'?Math.round(v*100):+(+v).toFixed(Math.abs(R.r[1])>10?0:2);
 function setPoseVal(k,v){
- const R=RIG[k],p=SP.poses[st.editPose];v=clamp(v,Math.min(...R.r),Math.max(...R.r));
- if(Math.abs(v)<1e-9){delete p.d[k];v=0}else p.d[k]=v;
- const sl=$('#pd-'+k);if(sl){sl.value=v;$('#pn-'+k).value=dispD(v,R);sl.closest('.sl').querySelector('.dot').classList.toggle('on',!!v);
-  const g=POSE_GRUPOS.find(([,ks])=>ks.includes(k)),n=g[1].filter(x=>p.d[x]).length;sl.closest('.pg').querySelector('.pgN').textContent=n?n+(n>1?' mudanças':' mudança'):''}
+ const R=RIG[k];v=clamp(v,Math.min(...R.r),Math.max(...R.r));if(Math.abs(v)<1e-9)v=0;
+ gravarQuadro(st.editPose,k,v); // grava no quadro do tempo marcado; a pose antiga é o espelho do primeiro quadro
+ const D=avaliarClipe(st.editPose,TL.t).d,sl=$('#pd-'+k);if(sl){sl.value=v;$('#pn-'+k).value=dispD(v,R);sl.closest('.sl').querySelector('.dot').classList.toggle('on',!!v);
+  const g=POSE_GRUPOS.find(([,ks])=>ks.includes(k)),n=g[1].filter(x=>D[x]).length;sl.closest('.pg').querySelector('.pgN').textContent=n?n+(n>1?' mudanças':' mudança'):''}
  const T=main.target(st.ph);if(main.S[k]){main.S[k].x=T[k];main.S[k].v=0}
  for(const pv of previews){const t2=pv.f.target(pv.ph);if(pv.f.S[k]){pv.f.S[k].x=t2[k];pv.f.S[k].v=0}}
  if(k==='gazeX'||k==='gazeY')editT=time;
@@ -1430,17 +1463,90 @@ $('#poseSliders').addEventListener('toggle',e=>{const g=e.target.dataset&&e.targ
 $('#poseSliders').addEventListener('click',e=>{const z=e.target.dataset.z;if(!z)return;snapshotSp();setPoseVal(z,0)});
 // segurar "\" mostra o rosto neutro (antes); soltar volta para a pose (depois)
 let poseAntes=false;
-const fimAntes=()=>{if(!poseAntes)return;poseAntes=false;main.pose=st.editPose;$('#poseTitle').textContent='Pose: '+SP.poses[st.editPose].nome};
+const fimAntes=()=>{if(!poseAntes)return;poseAntes=false;main.pose=st.editPose;$('#poseTitle').textContent='Emoção: '+SP.poses[st.editPose].nome};
 addEventListener('keydown',e=>{if(e.key!=='\\'||st.mode!=='poses'||e.target.matches('input,select,textarea')||e.ctrlKey||e.metaKey)return;e.preventDefault();if(poseAntes)return;poseAntes=true;main.pose='neutro';$('#poseTitle').textContent='Antes: rosto neutro'});
 addEventListener('keyup',e=>{if(e.key==='\\')fimAntes()});addEventListener('blur',fimAntes);
-$('#zeroPose').addEventListener('click',()=>{snapshotSp();SP.poses[st.editPose].d={};renderPoseEditor()});
+
+/* ================= EMOÇÕES (fase 6): cada emoção é um clipe =================
+   Save v2: SP.emocoes[id] = {nome, dur, espera, loop, faixas:{olhos:[quadro], pupilas, boca, contorno, bochechas, rosto}}
+   quadro = {t (ms inteiro), d (deltas do rig, como nas poses), curva, cor? (hex), forma? (id da biblioteca)}
+   SP.poses continua no save, sempre igual ao primeiro quadro de cada clipe: editores antigos abrem o save novo. */
+const FAIXA_META={Olhos:['olhos','eye','olho'],Pupilas:['pupilas','pupil','pupila'],Boca:['boca','mouth','boca'],Contorno:['contorno',null,null],Bochechas:['bochechas','cheek','bochecha'],'Terceiro olho':['rosto','bg',null]};
+const faixas=()=>POSE_GRUPOS.map(([g,ks])=>({id:FAIXA_META[g][0],nome:g==='Terceiro olho'?'Rosto':g,ks,cor:FAIXA_META[g][1],slot:FAIXA_META[g][2]}));
+const faixaDe=k=>faixas().find(F=>F.ks.includes(k));
+const CURVAS={linear:x=>x,suave:x=>x*x*(3-2*x),elastica:x=>x<=0||x>=1?x:Math.pow(2,-10*x)*Math.sin((x*10-.75)*2*Math.PI/3)+1,degrau:x=>x<1?0:1};
+const CURVA_NOME={linear:'Linear',suave:'Suave',elastica:'Elástica',degrau:'Degrau'};
+function migrarEmocoes(sp){if(!sp.emocoes||typeof sp.emocoes!=='object')sp.emocoes={};
+ for(const [id,p] of Object.entries(sp.poses)){if(sp.emocoes[id])continue;const fx={};
+  for(const F of faixas()){const d={};for(const k of F.ks)if(p.d[k])d[k]=p.d[k];fx[F.id]=[{t:0,d,curva:'suave'}]}
+  sp.emocoes[id]={nome:p.nome,dur:0,espera:0,loop:false,faixas:fx}}
+ sp.formatoSave=2}
+// o primeiro quadro de cada faixa vira a pose antiga (motor e editores antigos leem SP.poses)
+function espelharPose(id){const e=SP.emocoes[id],p=SP.poses[id];if(!e||!p)return;const d={};for(const arr of Object.values(e.faixas))if(arr[0])Object.assign(d,arr[0].d);p.d=d}
+function tempoClipe(e,ms){if(!e.dur)return 0;if(e.loop)ms%=e.dur+(e.espera||0);return Math.min(Math.max(ms,0),e.dur)}
+// o clipe no tempo ms: deltas do rig, cores (pares a interpolar com a cor do bicho) e formas
+function avaliarClipe(id,ms){const e=SP.emocoes&&SP.emocoes[id];if(!e)return{d:(SP.poses[id]||SP.poses.neutro).d,cor:{},formas:{}};
+ const t=tempoClipe(e,ms),d={},cor={},formas={};
+ for(const F of faixas()){const arr=e.faixas[F.id]||[];if(!arr.length)continue;const i=arr.findIndex(q=>q.t>t),a=i<0?arr[arr.length-1]:arr[Math.max(0,i-1)],b=i<=0?a:arr[i];
+  const x=b===a?0:(CURVAS[a.curva]||CURVAS.suave)((t-a.t)/(b.t-a.t));
+  for(const k of F.ks){const v=(a.d[k]||0)+((b.d[k]||0)-(a.d[k]||0))*x;if(Math.abs(v)>1e-9)d[k]=v}
+  if(F.cor&&(a.cor||b.cor))cor[F.cor]=[a.cor||null,b.cor||null,x];
+  if(F.slot&&a.forma)formas[F.slot]=a.forma}
+ return{d,cor,formas}}
+// cor sempre chapada: a cor muda no tempo, nunca vira degradê
+function phComCor(ph,cor){const ks=Object.keys(cor);if(!ks.length)return ph;const col={...ph.col};let cheek=ph.cheek;
+ for(const k of ks){const [a,b,x]=cor[k],base=k==='cheek'?ph.cheek.col:col[k],c=hexMix(a||base,b||base,clamp(x,0,1));/* a curva elástica passa de 1; a cor não pode */if(k==='cheek')cheek={...cheek,col:c,col2:c};else{col[k]=c;if(k==='pupil'&&col.pupil2)col.pupil2=c}}
+ return{...ph,col,cheek}}
+const TL={t:0,tocando:false,desde:0,sel:null};
+// mexer num controle grava (ou cria) o quadro da faixa no tempo marcado
+function gravarQuadro(id,k,v){const e=SP.emocoes[id],F=faixaDe(k);if(!e||!F)return;const arr=e.faixas[F.id]||(e.faixas[F.id]=[]);const t=e.dur?Math.round(TL.t):0;
+ let q=arr.find(x=>Math.abs(x.t-t)<1);const novo=!q;
+ if(!q){const D=avaliarClipe(id,t).d,d={};for(const kk of F.ks)if(D[kk])d[kk]=D[kk];q={t,d,curva:'suave'};arr.push(q);arr.sort((a,b)=>a.t-b.t)}
+ if(Math.abs(v)<1e-9)delete q.d[k];else q.d[k]=v;
+ espelharPose(id);if(novo)renderTL()}
+function duracaoReacao(pose,ms){const e=SP.emocoes&&SP.emocoes[pose];return e&&e.dur&&!e.loop?Math.max(ms,e.dur+(e.espera||0)):ms}
+function atualizarGaveta(){const e=SP.emocoes&&SP.emocoes[st.editPose];$('#emoTxt').textContent=st.mode==='poses'&&e?'Gravando em '+e.nome:'Escolha uma emoção para gravar mudanças nela'}
+function renderTL(){const id=st.editPose,e=SP.emocoes[id];if(!e)return;
+ $('#tlT').textContent='Linha do tempo: '+e.nome;$('#tlDur').value=e.dur;$('#tlEsp').value=e.espera||0;$('#tlLoop').checked=!!e.loop;
+ const sc=$('#tlScrub');sc.max=e.dur||0;sc.value=Math.min(TL.t,e.dur);sc.disabled=!e.dur;$('#tlPlay').disabled=!e.dur;$('#tlPlay').textContent=TL.tocando?'Parar':'Tocar';
+ $('#tlAgora').textContent=Math.round(TL.t)+' ms';
+ const pct=t=>e.dur?t/e.dur*100:0;
+ $('#tl').innerHTML=faixas().map(F=>{const arr=e.faixas[F.id]||[];return`<div class="tlRow"><span class="tlNome">${F.nome}</span><div class="tlPista" data-f="${F.id}">${arr.map((q,i)=>`<button class="tlKfB" type="button" data-f="${F.id}" data-i="${i}" style="left:${pct(q.t)}%" aria-pressed="${!!(TL.sel&&TL.sel.f===F.id&&TL.sel.i===i)}" aria-label="Quadro de ${F.nome} em ${q.t} ms" title="${F.nome}, ${q.t} ms"></button>`).join('')}<i class="tlCab" style="left:${pct(TL.t)}%"></i></div></div>`}).join('');
+ renderQuadro()}
+function renderQuadro(){const box=$('#tlKf'),e=SP.emocoes[st.editPose],s=TL.sel,F=s&&faixas().find(x=>x.id===s.f),q=F&&e&&(e.faixas[F.id]||[])[s.i];
+ if(!q){box.innerHTML='<p class="h" style="margin:0">Escolha um quadro na linha do tempo para mudar curva, cor ou forma.</p>';return}
+ const formas=F.slot?'<option value="">Forma da emoção</option>'+Object.entries(SP.formas).filter(([,f])=>f.tipo===F.slot).map(([fid,f])=>`<option value="${esc(fid)}"${fid===q.forma?' selected':''}>${esc(f.nome)}</option>`).join(''):'';
+ box.innerHTML=`<h3 class="modT">Quadro de ${F.nome} em ${q.t} ms</h3><div class="tlKfGrid">
+  <div><label class="sm" for="kfT">Tempo (ms)</label><input type="number" id="kfT" min="0" max="${e.dur}" step="10" value="${q.t}"${e.dur?'':' disabled'}></div>
+  <div><label class="sm" for="kfCurva">Curva até o próximo</label><select id="kfCurva">${Object.entries(CURVA_NOME).map(([c,n])=>`<option value="${c}"${c===(q.curva||'suave')?' selected':''}>${n}</option>`).join('')}</select></div>
+  ${F.cor?`<div><label class="sm" for="kfCor">Cor (chapada)</label><span class="kfCorRow"><input type="color" id="kfCor" value="${q.cor||'#ffffff'}"><button class="btn ghost sm" id="kfSemCor" type="button"${q.cor?'':' disabled'}>Sem cor</button></span></div>`:''}
+  ${F.slot?`<div><label class="sm" for="kfForma">Forma</label><select id="kfForma">${formas}</select></div>`:''}
+ </div><div class="row-btns"><button class="btn danger sm" id="kfDel" type="button"${(e.faixas[F.id]||[]).length>1?'':' disabled'}>Apagar quadro</button></div>`}
+function mudarQuadro(fn){const e=SP.emocoes[st.editPose],s=TL.sel;if(!e||!s)return;const arr=e.faixas[s.f],q=arr&&arr[s.i];if(!q)return;snapshotSp();fn(q,arr,e);arr.sort((a,b)=>a.t-b.t);TL.sel={f:s.f,i:arr.indexOf(q)};if(TL.sel.i<0)TL.sel=null;espelharPose(st.editPose);renderPoseEditor()}
+$('#tlKf').addEventListener('change',e=>{const id=e.target.id;
+ if(id==='kfT')mudarQuadro((q,arr,em)=>{const t=Math.round(clamp(+e.target.value||0,0,em.dur));if(!arr.some(x=>x!==q&&Math.abs(x.t-t)<1))q.t=t});
+ else if(id==='kfCurva')mudarQuadro(q=>{q.curva=e.target.value});
+ else if(id==='kfCor')mudarQuadro(q=>{q.cor=e.target.value.toLowerCase()});
+ else if(id==='kfForma')mudarQuadro(q=>{if(e.target.value)q.forma=e.target.value;else delete q.forma})});
+$('#tlKf').addEventListener('click',e=>{if(e.target.id==='kfSemCor')mudarQuadro(q=>{delete q.cor});else if(e.target.id==='kfDel')mudarQuadro((q,arr)=>{if(arr.length>1)arr.splice(arr.indexOf(q),1)})});
+$('#tl').addEventListener('click',e=>{const b=e.target.closest('.tlKfB'),em=SP.emocoes[st.editPose];
+ if(b){const q=em.faixas[b.dataset.f][+b.dataset.i];TL.sel={f:b.dataset.f,i:+b.dataset.i};TL.t=q.t;TL.tocando=false;renderPoseEditor();return}
+ const p=e.target.closest('.tlPista');if(p&&em.dur){const r=p.getBoundingClientRect();TL.t=Math.round(clamp((e.clientX-r.left)/r.width,0,1)*em.dur/10)*10;TL.sel=null;TL.tocando=false;renderPoseEditor()}});
+$('#tlScrub').addEventListener('input',e=>{TL.t=+e.target.value;TL.tocando=false;TL.sel=null;renderPoseEditor()});
+$('#tlPlay').addEventListener('click',()=>{TL.tocando=!TL.tocando;if(TL.tocando){const em=SP.emocoes[st.editPose];if(TL.t>=em.dur)TL.t=0;TL.desde=time-TL.t/1000}renderTL()});
+for(const [sel,k] of [['#tlDur','dur'],['#tlEsp','espera']])$(sel).addEventListener('change',e=>{const em=SP.emocoes[st.editPose];snapshotSp();em[k]=Math.round(clamp(+e.target.value||0,0,20000));
+ if(k==='dur')for(const arr of Object.values(em.faixas)){for(const q of arr)q.t=Math.min(q.t,em.dur);for(let i=arr.length-1;i>0;i--)if(arr[i].t===arr[i-1].t)arr.splice(i,1)}
+ TL.t=Math.min(TL.t,em.dur);espelharPose(st.editPose);renderPoseEditor()});
+$('#tlLoop').addEventListener('change',e=>{snapshotSp();SP.emocoes[st.editPose].loop=e.target.checked;renderTL()});
+// zera os quadros do tempo marcado (numa emoção parada, é a pose inteira)
+$('#zeroPose').addEventListener('click',()=>{snapshotSp();const e=SP.emocoes[st.editPose],t=e.dur?Math.round(TL.t):0;for(const arr of Object.values(e.faixas))for(const q of arr)if(Math.abs(q.t-t)<1)q.d={};espelharPose(st.editPose);renderPoseEditor()});
 
 /* ================= SIMULADOR ================= */
 const sim={min:0,lastPet:0,dark:false,near:false,dist:20,log:[]};
 const hhmm=m=>`${String(Math.floor(m/60)%24).padStart(2,'0')}:${String(Math.floor(m%60)).padStart(2,'0')}`;
 function simLog(txt){sim.log.unshift({t:sim.min,txt});sim.log=sim.log.slice(0,60);$('#log').innerHTML=sim.log.map(l=>`<li><time>${hhmm(l.t)}</time><span>${esc(l.txt)}</span></li>`).join('')}
 function restPose(){const P=st.ph.pers;if(sim.dark)return'sono';if(sim.min-sim.lastPet>P.carencia)return sim.near?'curioso':'saudade';if(sim.near)return sim.min-sim.lastPet<P.carencia/2?'feliz':'curioso';return'neutro'}
-function react(pose,ms,then){clearTimeout(reactTimer);setPose(pose);reactTimer=setTimeout(()=>{if(then)then();else setPose(restPose())},ms+st.ph.pers.delay)}
+function react(pose,ms,then){clearTimeout(reactTimer);setPose(pose);ms=duracaoReacao(pose,ms);reactTimer=setTimeout(()=>{if(then)then();else setPose(restPose())},ms+st.ph.pers.delay)}
 function renderSim(){const P=st.ph.pers;$('#oDist').textContent=sim.dist>=20?'longe':sim.dist+' cm';
  $('#simState').innerHTML=`<span>Hora simulada <b>${hhmm(sim.min)}</b></span><span>Sem carinho há <b>${Math.round(sim.min-sim.lastPet)} min</b> (carência ${P.carencia})</span><span>Percebe a mão a <b>${P.limiar} cm</b></span><span>Atraso <b>${P.delay} ms</b></span><span>Luz <b>${sim.dark?'apagada':'acesa'}</b></span>`;
  $('#sDark').textContent=sim.dark?'Acender a luz':'Apagar a luz'}
@@ -1506,17 +1612,29 @@ cv.addEventListener('pointermove',e=>{const r=cv.getBoundingClientRect(),V=viewB
 cv.addEventListener('pointerleave',()=>{mouse.t=-9});
 cv.addEventListener('click',e=>{if(dragMoved){dragMoved=false;return}if(st.mode==='sim'){$('#sTouch').click();return}if(st.mode==='poses'||st.mode==='formas')return;
  const p=parteEm(e);if(p==='fundo')irParte('resumo');else if(p)irParte(p)}); // tocar numa parte seleciona; no fundo, volta ao resumo do bicho
+let poseVista=null,poseDesde=0,fpsMedio=60,custoT=0;
+// cabeça da linha do tempo acompanha o tempo sem redesenhar a lista
+function tlCabeca(){const em=SP.emocoes[st.editPose];if(!em||!em.dur)return;const p=Math.min(TL.t,em.dur)/em.dur*100;for(const c of $$('#tl .tlCab'))c.style.left=p+'%';$('#tlAgora').textContent=Math.round(Math.min(TL.t,em.dur))+' ms';$('#tlScrub').value=Math.min(TL.t,em.dur)}
+// orçamento: faixas animadas e efeitos ativos; fica amarelo se o desenho cair abaixo de 30 quadros por segundo
+function medirCusto(dt){if(dt>0)fpsMedio+=(1/dt-fpsMedio)*.05;if(time-custoT<.5)return;custoT=time;const em=SP.emocoes[st.editPose];if(!em)return;
+ const nf=Object.values(em.faixas).filter(a=>a.length>1).length,nx=Object.values(main.morph).reduce((s,m)=>s+(m&&m.fx?m.fx.length:0),0),el=$('#tlCusto');
+ el.textContent=`${nf} ${nf===1?'faixa animada':'faixas animadas'}, ${nx} ${nx===1?'efeito':'efeitos'}, ${Math.round(fpsMedio)} quadros/s`;el.classList.toggle('alto',fpsMedio<30)}
 function frame(now){
  const dt=Math.min(.05,(now-last)/1000);last=now;time+=dt;
  const idleOn=$('#idle').checked;
  const gaze=time-editT<2.5?null:($('#follow').checked&&time-mouse.t<2?{x:mouse.x,y:mouse.y}:null);
  if(st.ph){
+  // clipe da emoção: no editor de emoções segue a linha do tempo; fora dele, toca desde que a emoção começou
+  if(main.pose!==poseVista){poseVista=main.pose;poseDesde=time}
+  if(TL.tocando){const em=SP.emocoes[st.editPose];TL.t=(time-TL.desde)*1000;if(em&&!em.loop&&TL.t>=em.dur+(em.espera||0)){TL.t=em.dur;TL.tocando=false;renderTL()}else if(em&&em.loop)TL.t%=em.dur+(em.espera||0)||1;tlCabeca()}
+  const msClipe=st.mode==='poses'&&!poseAntes?TL.t:(time-poseDesde)*1000,Q=avaliarClipe(main.pose,msClipe);main.clipD=Q.d;main.clipFormas=Q.formas;
   main.step(dt,time,st.ph,gaze,idleOn);
   {const n=3;for(let i=0;i<n;i++)stepPhysics(dt/n,main.values(),st.ph)}
-  if(cv.width)drawDevice(ctx,cv.width,main.values(),st.ph,time,main.bm(time),idleOn?Math.sin(time*TAU*.22*st.ph.pers.tempo)*2:0);
+  if(cv.width)drawDevice(ctx,cv.width,main.values(),phComCor(st.ph,Q.cor),time,main.bm(time),idleOn?Math.sin(time*TAU*.22*st.ph.pers.tempo)*2:0);
   drawAlvo();
   if(st.mode==='formas'&&SHAPES[fSel]&&SHAPES[fSel].fx.length)edDraw();
-  if(st.mode==='poses')for(const p of previews){p.f.pose=poseAntes?'neutro':st.editPose;p.f.step(dt,time,p.ph,null,false);const d=devicePixelRatio||1,w=Math.round(p.cv.clientWidth*d);if(w&&p.cv.width!==w){p.cv.width=p.cv.height=w}if(p.cv.width)drawFace(p.cv.getContext('2d'),p.cv.width,p.f.values(),p.ph,time,1,0,p.f.morph)}
+  if(st.mode==='poses'){medirCusto(dt);const pid=poseAntes?'neutro':st.editPose,QP=avaliarClipe(pid,poseAntes?0:TL.t);
+   for(const p of previews){p.f.pose=pid;p.f.clipD=QP.d;p.f.clipFormas=QP.formas;p.f.step(dt,time,p.ph,null,false);const d=devicePixelRatio||1,w=Math.round(p.cv.clientWidth*d);if(w&&p.cv.width!==w){p.cv.width=p.cv.height=w}if(p.cv.width)drawFace(p.cv.getContext('2d'),p.cv.width,p.f.values(),phComCor(p.ph,QP.cor),time,1,0,p.f.morph)}}
  }
  requestAnimationFrame(frame);
 }
@@ -1893,6 +2011,9 @@ for(const [id,deg] of [['fRot90',90]])$('#'+id).addEventListener('click',()=>xfo
 $('#fSym').addEventListener('click',()=>{const f=SP.formas[fSel];if(!f)return;snapshotSp();f.espelhar=!f.espelhar;rebuildShape(fSel);renderShapeList();saveSP()});
 function nudge(dx,dy){const f=SP.formas[fSel];if(!f)return;snapshotSp();if(fMulti.size>1){f.a=f.a.map((a,i)=>fMulti.has(i)?{...a,x:+(a.x+dx).toFixed(3),y:+(a.y+dy).toFixed(3)}:a);if(f.sim)resym(f)}else if(fAnchor>=0&&f.a[fAnchor]){const a=f.a[fAnchor];a.x=+(a.x+dx).toFixed(3);a.y=+(a.y+dy).toFixed(3)}else f.a=f.a.map(a=>({...a,x:+(a.x+dx).toFixed(3),y:+(a.y+dy).toFixed(3)}));rebuildShape(fSel);edDraw();saveSP()}
 rebuildAllShapes();
+// save v2: cada pose antiga vira um clipe de 1 quadro (só acrescenta; nada some).
+// Se a espécie estava salva antes, continua "salva": a migração muda o formato, não o conteúdo.
+{const antes=hash32(JSON.stringify(SP));migrarEmocoes(SP);if(salvoEm&&salvoEm.h===antes&&hash32(JSON.stringify(SP))!==antes)guardarSalvo(salvoEm.t,salvoEm.nome)}
 rebuild();renderPoseBtns();main.snap(st.ph);renderFavs();setView(view);
 if(!SP.poses[NAV.emo])NAV.emo='neutro';setPose(NAV.emo,true);setEspaco(NAV.espaco); // reabre onde você parou
 requestAnimationFrame(frame);

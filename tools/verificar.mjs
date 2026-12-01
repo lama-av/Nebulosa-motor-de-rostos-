@@ -555,8 +555,49 @@ async function checarPoses(browser, base) {
     const durante = await page.textContent('#poseTitle');
     await page.keyboard.up('Backslash');
     const depois = await page.evaluate(() => { saveSP(); return { pose: document.querySelector('#poseTitle').textContent, igual: localStorage.getItem('nebulosaSP') }; });
-    const abOk = /neutro/.test(durante) && /^Pose: /.test(depois.pose) && depois.igual === antesSave; if (!abOk) ok = false;
+    const abOk = /neutro/.test(durante) && /^Emoção: /.test(depois.pose) && depois.igual === antesSave; if (!abOk) ok = false;
     det.push(`segurar \\: "${durante}"; soltar: "${depois.pose}"; save ${depois.igual === antesSave ? 'igual' : 'MUDOU'}`);
+    registrar(nome, ok, det);
+  } finally { await ctx.close(); }
+}
+
+// fase 6: save v2 com emoções em clipes; o save antigo abre e cada pose vira um clipe de 1 quadro igual
+async function checarEmocoes(browser, base) {
+  const nome = 'Emoções: save antigo migra e clipe toca';
+  const { ctx, page } = await abrirEditor(browser, base, TAMANHOS[0], 'emocoes');
+  const lerSave = () => page.evaluate(() => { saveSP(); return JSON.parse(localStorage.getItem('nebulosaSP')); });
+  try {
+    const det = []; let ok = true;
+    const antigo = JSON.parse(await fsp.readFile(path.join(RAIZ, 'saves', 'especie-padrao-2026-11-30.json'), 'utf8'));
+    await page.setInputFiles('#openFileIn', path.join(RAIZ, 'saves', 'especie-padrao-2026-11-30.json'));
+    await page.waitForTimeout(400);
+    const sp = await lerSave();
+    const ids = Object.keys(antigo.poses), faltam = ids.filter(id => !sp.emocoes || !sp.emocoes[id]);
+    const diferentes = ids.filter(id => {
+      if (!sp.emocoes || !sp.emocoes[id]) return true;
+      const d = {}; for (const arr of Object.values(sp.emocoes[id].faixas)) Object.assign(d, arr[0] ? arr[0].d : {});
+      const sem0 = o => JSON.stringify(Object.fromEntries(Object.entries(o).filter(([, v]) => v).sort()));
+      return sem0(d) !== sem0(antigo.poses[id].d) || sem0(sp.poses[id].d) !== sem0(antigo.poses[id].d) || JSON.stringify(sp.poses[id].formas || {}) !== JSON.stringify(antigo.poses[id].formas || {});
+    });
+    const formasIguais = Object.keys(antigo.formas).every(id => JSON.stringify(sp.formas[id]) === JSON.stringify(antigo.formas[id]));
+    const migOk = sp.formatoSave === 2 && sp.versaoEspecie === antigo.versaoEspecie && !faltam.length && !diferentes.length && formasIguais; if (!migOk) ok = false;
+    det.push(`save antigo: formatoSave ${sp.formatoSave}, ${ids.length - faltam.length} de ${ids.length} emoções viraram clipe${diferentes.length ? `, DIFERENTES: ${diferentes.join(', ')}` : ', todas iguais às poses'}; formas ${formasIguais ? 'iguais' : 'MUDARAM'}; versaoEspecie ${sp.versaoEspecie}`);
+    // clipe: Feliz com 1000 ms, sorriso no fim; no meio fica entre o começo e o fim (curva suave: metade)
+    await page.evaluate(() => { setMode('poses'); document.querySelector('.pose[data-p="feliz"]').click(); });
+    await page.waitForTimeout(200);
+    const v0 = +(await page.inputValue('#pn-mouthSmile'));
+    await page.fill('#tlDur', '1000'); await page.press('#tlDur', 'Enter');
+    const marcar = t => page.evaluate(t => { const s = document.querySelector('#tlScrub'); s.value = t; s.dispatchEvent(new Event('input', { bubbles: true })); }, t);
+    await marcar(1000); await page.fill('#pn-mouthSmile', '2'); await page.press('#pn-mouthSmile', 'Enter');
+    await marcar(500); const meio = +(await page.inputValue('#pn-mouthSmile'));
+    await marcar(0); const comeco = +(await page.inputValue('#pn-mouthSmile'));
+    const esperado = v0 + (2 - v0) * 0.5, clipeOk = Math.abs(meio - esperado) < 0.02 && Math.abs(comeco - v0) < 0.001; if (!clipeOk) ok = false;
+    det.push(`clipe Feliz 1000 ms: começo ${comeco}, meio ${meio} (esperado ${esperado.toFixed(2)}), fim 2${clipeOk ? '' : ' — ERRADO'}`);
+    const sp2 = await lerSave(), q = sp2.emocoes.feliz.faixas.boca;
+    const intOk = q.every(x => Number.isInteger(x.t)) && Number.isInteger(sp2.emocoes.feliz.dur) && Math.abs((sp2.poses.feliz.d.mouthSmile || 0) - v0) < 1e-9; if (!intOk) ok = false;
+    det.push(`quadros da boca em ${q.map(x => x.t).join(' e ')} ms (inteiros), pose antiga = primeiro quadro: ${intOk ? 'sim' : 'NÃO'}`);
+    await page.click('#tlPlay'); await page.waitForTimeout(400); const tocando = await page.textContent('#tlPlay');
+    if (tocando !== 'Parar') ok = false; det.push(`Tocar: ${tocando === 'Parar' ? 'tocando' : 'NÃO tocou'}`);
     registrar(nome, ok, det);
   } finally { await ctx.close(); }
 }
@@ -699,6 +740,7 @@ try {
   await etapa('Formas: lista, ferramentas e caneta', () => checarFormas(browser, base));
   await etapa('Poses: grupos, número, duplo clique e antes/depois', () => checarPoses(browser, base));
   await etapa('O rosto é o menu: palco, atalhos e memória', () => checarNavegacao(browser, base));
+  await etapa('Emoções: save antigo migra e clipe toca', () => checarEmocoes(browser, base));
   for (const tam of TAMANHOS) await etapa(`Abas abrem em ${tam.w}×${tam.h}`, () => checarAbas(browser, base, tam));
   registrar('Console sem erros', errosPagina.length === 0, errosPagina.length ? errosPagina.slice(0, 12) : ['nenhum erro em nenhuma página aberta']);
 } finally {
