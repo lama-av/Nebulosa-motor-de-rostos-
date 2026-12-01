@@ -52,14 +52,14 @@ Contraste medido: Luz sobre Céu 16:1; Bruma sobre Poeira 7:1; texto sobre Estre
 
 Duas famílias, cada uma com um papel claro (as duas já carregadas no editor; nenhuma fonte nova):
 
-- **Fredoka** (redonda, de brinquedo, a voz da marca): nome dos espaços, título dos módulos, nome do bicho, botões primários, chips de pose.
+- **Fredoka** (redonda, de brinquedo, a voz da marca): nome das partes e grupos, título dos módulos, nome do bicho, botões primários, chips de emoção.
 - **Inter** (precisa, para controle denso): rótulos, valores, listas, campos. Números com `font-variant-numeric: tabular-nums` para não pularem ao mudar.
 - **Mono** só no código do DNA (`AB-XXXX-XXXX-C`).
 
 | Papel | Família | Tamanho / peso | Entrelinha |
 |---|---|---|---|
 | Nome do bicho no palco | Fredoka | 22 / 600 | 1.2 |
-| Título de espaço | Fredoka | 17 / 600 | 1.25 |
+| Grupo de partes e "Editar / Céu" | Fredoka | 17 / 600 | 1.25 |
 | Título de módulo | Fredoka | 14 / 600 | 1.3 |
 | Corpo e rótulos | Inter | 13 / 400 e 500 | 1.45 |
 | Ajuda e meta | Inter | 11.5 / 400 | 1.4 |
@@ -81,6 +81,7 @@ Frase normal em tudo (nada de CAIXA ALTA). Linhas de ajuda com no máximo ~60 ca
 - Botão "1:1" alterna entre tamanho real e ampliado.
 - Opcional, desligado por padrão: poucas estrelas paradas e fracas (opacidade ≤ 0,2) no céu ao redor do palco. Nunca animadas.
 - Nada encosta no palco: os módulos ficam na faixa reservada da direita.
+- **O palco é o menu:** cada parte do rosto e o anel do case são tocáveis. Contorno tracejado em `--accent` ao pairar (só com hover) e contorno cheio quando selecionada. Nunca muda a cor do rosto para indicar seleção.
 
 ## 7. Movimento
 
