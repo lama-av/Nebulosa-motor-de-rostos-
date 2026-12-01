@@ -90,6 +90,14 @@ Frase normal em tudo (nada de CAIXA ALTA). Linhas de ajuda com no máximo ~60 ca
 - Nada anima sozinho ao carregar a página. Nada pisca para chamar atenção.
 - `prefers-reduced-motion: reduce` → tudo instantâneo, inclusive o nascimento.
 
+## 7b. Navegação e hierarquia
+
+- **Quatro níveis:** Início, Grupo, Parte, Ferramenta. Cada tela responde uma pergunta só. Detalhe no PDF, seção "Navegação: hierarquia de telas".
+- **Voltar** em Fredoka 14/600 com seta, canto de cima à esquerda, 44 px de alvo; **migalhas** em Inter 11.5 `--text-muted`, o nível atual em `--text`.
+- **Botões de escolha** (Rosto, Olhos, Forma): grandes, `--surface` com `--border-strong`, nome em Fredoka; nunca amarelos. O amarelo é só da ação principal da tela.
+- **Títulos de nível** em Fredoka 17/600 (o nome da parte ou grupo), sem rótulo em cima.
+- **Transição de nível:** aproxima ao entrar, afasta ao voltar, 240 ms, só `transform`.
+
 ## 8. Ícones
 
 - Um conjunto só, traço de 1,5 px, cantos arredondados, 20 px dentro de botões de 28–36 px. Desenhados em SVG inline no próprio arquivo (sem biblioteca externa).
