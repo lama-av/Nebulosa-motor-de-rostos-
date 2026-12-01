@@ -4,7 +4,7 @@ Briefing completo para um agente de código. Leia tudo antes de tocar em qualque
 
 - **Dono:** Raphael (LAMA). Fala português, pouco código: explique em linguagem simples.
 - **Arquivo alvo:** `editor/index.html` (um arquivo só, HTML + CSS + JS, ~1.400 linhas, sem build).
-- **Fonte da verdade do design:** `docs/UX-EDITOR.pdf` (plano de UX com 4 wireframes). Leia o PDF inteiro, inclusive as imagens.
+- **Fonte da verdade do design:** `docs/UX-EDITOR.pdf` (estrutura, fluxo e wireframes) e `docs/DESIGN.md` (identidade visual: cor, tipo, movimento, texto). Leia os dois inteiros.
 - **Versão de partida:** `v0.2.0` (commit `8452816`). A tentativa anterior (`aeeef95`) foi revertida. Veja o porquê na seção 2.
 
 ---
@@ -62,32 +62,48 @@ Mapa detalhado de funções: `HANDOFF.md`, seção "Mapa do código". Camadas do
 | Poses | **Animação** (sliders em grupos) |
 | Simulador + Galeria + botões da coluna | **Gaveta Teste** embaixo, abre em qualquer espaço (tecla T) |
 
-**Layout: modo Foco (minimalista e modular), único modo. Não existe modo Bancada.** Trilho de ícones de 48 px à esquerda (espaços) · rosto no centro, nunca coberto · faixa reservada de 300 px à direita para os módulos (aberto, pílula ou escondido) · doca flutuante embaixo (sortear, pose, antes/depois, Teste) · status de salvo e Salvar/Abrir no canto de cima. Abaixo de 1100 px: trilho vira barra no topo e módulos abrem como gaveta de baixo. Regras completas: PDF, seção "Regras de qualidade do modo Foco".
+**Layout: modo Foco (minimalista e modular), único modo. Não existe modo Bancada.** Trilho de ícones de 48 px à esquerda (espaços) · rosto no centro, nunca coberto · faixa reservada de 300 px à direita para os módulos (aberto, pílula ou escondido) · doca flutuante embaixo (sortear, pose, antes/depois, Teste) · status de salvo e Salvar/Abrir no canto de cima. Três larguras só (`--vp-narrow` 375, `--vp-medium` 768, `--vp-wide` 1280): abaixo de 768 px e no tablet em pé, trilho vira barra no topo e módulos abrem como gaveta de baixo. Ver PDF, seção "Tablet e celular". Regras completas: PDF, seção "Regras de qualidade do modo Foco".
 
-## 4. Sistema visual (tokens)
+**Como construir (frontend moderno, sem framework e sem build)** — detalhe no PDF, seção "Construção do frontend":
+- CSS em camadas: `@layer base, tokens, layout, componentes, estados, utilidades`. Regra nova entra na camada certa; nada de `!important`.
+- Layout com CSS Grid de áreas nomeadas (`trilho`, `palco`, `modulos`, `doca`); tela estreita = outro mapa de áreas.
+- `@container` nos módulos; `:focus-visible`; `inert` em módulo escondido; `color-mix()` para hover a partir dos tokens.
+- Nativos antes de inventar: `popover` para menus e dicas, `<details>`/`<summary>` para grupos recolhíveis, `<input type="range">` estilizado + campo numérico.
+- Ícones num sprite SVG embutido (`<symbol>` + `<use>`), traço 1,5 px.
+- Biblioteca com `content-visibility: auto` e miniaturas em cache no IndexedDB; um único laço `requestAnimationFrame`; `ResizeObserver` no palco.
+- Pointer Events na tela de desenho e na linha do tempo (mouse, caneta e toque); `@media (pointer: coarse)` aumenta os alvos para 44 px.
+- Uma lista única de atalhos que alimenta o teclado e o painel `?`.
 
-Copie estes valores. Defina no `:root` e **mantenha apelidos para os nomes antigos**:
+## 4. Sistema visual (tokens) → ver `docs/DESIGN.md`
+
+**A identidade visual oficial está em `docs/DESIGN.md` ("o céu onde os bichinhos nascem"). Ele vence qualquer outro documento em cor, tipo, forma, movimento e texto.** Leia inteiro antes de mexer no visual.
+
+Os nomes das variáveis continuam os mesmos da fase 2; mudam os valores e entram três novos (`--border-strong`, `--on-accent`, `--egg`):
 
 ```css
 :root{
   color-scheme:dark;
-  --bg:#0E0E12; --surface:#17171D; --surface-2:#20202A; --border:#2C2C38;
-  --text:#ECECF1; --text-muted:#8A8A99;
-  --accent:#8B7CFF; --danger:#FF5C6C; --success:#4ADE80; --warn:#FFD36E;
-  --r-comum:#9CA3AF; --r-incomum:#4ADE80; --r-raro:#60A5FA; --r-epico:#C084FC; --r-lendario:#FBBF24;
-  --radius-field:6px; --radius-panel:10px; --space:4px;
-  --dur-fast:120ms; --dur-panel:200ms; --ease:cubic-bezier(.2,.8,.2,1);
+  --bg:#120F2E; --surface:#1C1842; --surface-2:#262156;
+  --border:#3A3478; --border-strong:#7069C4;
+  --text:#F1EEFF; --text-muted:#A9A3D6;
+  --accent:#FFD36E; --on-accent:#1A1533;
+  --danger:#FF6B7A; --success:#6EE7A8; --warn:#FFD36E; --egg:#F4F4F8;
+  --r-comum:#B4B0CF; --r-incomum:#6EE7A8; --r-raro:#6FB7FF; --r-epico:#D59CFF; --r-lendario:#FFD36E;
+  --radius-field:6px; --radius-module:12px; --space:4px;
+  --dur-fast:120ms; --dur-panel:200ms; --dur-birth:320ms; --ease:cubic-bezier(.2,.8,.2,1);
   /* apelidos para o código existente */
   --panel:var(--surface); --line:var(--border); --ink:var(--text); --mute:var(--text-muted);
-  --acc:var(--warn); --acc2:var(--accent); --bad:var(--danger);
+  --acc:var(--accent); --acc2:var(--accent); --bad:var(--danger);
 }
 ```
 
-- **Regra 60-30-10:** 60% fundo, 30% superfícies, 10% acento. O rosto é a coisa mais colorida da tela.
-- **Botões:** primário cheio em `--accent` (no máximo um por área); secundário só com borda; ícone com `title` + atalho; perigo em texto `--danger`, longe dos outros, e com "Desfazer" em vez de "tem certeza?".
-- **Estados:** todo controle tem hover (`--surface-2`), foco visível (anel 2 px `--accent`), ativo, desabilitado (40%) e "alterado" (ponto `--accent`).
-- **Movimento:** 120 ms em hover, 200 ms em painel, nada anima no rosto além do motor. Respeite `@media (prefers-reduced-motion: reduce)`.
-- **Tendências a seguir:** ferramenta criativa escura e calma (estilo Figma, Linear, Rive), bordas no lugar de sombras, sem glassmorphism, sem degradê na interface, sem emoji nos botões.
+Resumo das regras (detalhe no `DESIGN.md`):
+- **Uma ousadia só: o palco** (tela redonda do toy em tamanho real com anel branco-ovo). O resto é discreto.
+- **Regra da estrela:** no máximo um elemento amarelo cheio por área visível. Texto sobre amarelo usa `--on-accent`.
+- **Tipo:** Fredoka para títulos de espaço/módulo, nome do bicho e botão primário; Inter 13 px com `tabular-nums` para controles; mono **só** no código do DNA (tire o mono dos números dos sliders).
+- **Proibido:** rótulos em CAIXA ALTA, metadados juntados com "·", "→" em botão, degradê, vidro fosco, sombra cinza em cartão, emoji em botão, animação de entrada ao carregar.
+- **Movimento:** um momento coreografado (o nascimento ao sortear, 320 ms); o resto só responde a ação, com `opacity`/`transform`; `prefers-reduced-motion` desliga tudo.
+- **Contraste:** texto ≥ 4,5:1, borda de controle ≥ 3:1 (use `--border-strong` em campos, pílulas e botões secundários).
 
 ## 5. Fases (faça nesta ordem)
 
@@ -115,6 +131,12 @@ Cada fase: implementar → testar (seção 6) → `git commit` → atualizar `CH
 - **Janela de efeitos** (módulo à direita): efeitos em camadas, reordenáveis, liga/desliga, 3 controles visíveis + "avançado", "aplicar em" forma/elemento/rosto, presets e prévia ao vivo. Use o `FX_DEFS` existente; efeitos novos do catálogo só se couberem sem mudar o save (senão, anote para a fase 6).
 - **Aceite:** abrir Formas é instantâneo; todas as ferramentas funcionam com atalho; nenhuma forma do save sumiu.
 
+### Passo de design → `0.5.1` (logo depois de terminar a fase 3)
+- Aplicar o `docs/DESIGN.md` em tudo que já existe: trocar os valores do `:root` pelos da seção 4, criar `--border-strong`, `--on-accent` e `--egg`, tirar o mono dos números, trocar rótulos em caixa alta por frase normal em Fredoka, separar metadados juntados com "·", ajustar raios por hierarquia e montar o palco com anel branco-ovo.
+- Atualizar o `verificar.mjs`: falhar se houver hex solto fora do `:root`, texto em `text-transform: uppercase`, ou mais de um botão com fundo `--accent` por área; e abrir também em **375×812 com toque** falhando se a página rolar de lado (`scrollWidth > clientWidth`).
+- **Ponto de checagem:** mostrar prints antes/depois de todas as telas e esperar o "ok".
+- A partir daqui, toda fase segue o `DESIGN.md` desde o início.
+
 ### Fase 4: Poses em grupos → `0.6.0`
 - Sliders em grupos recolhíveis (Olhos, Pupilas, Boca, Contorno, Bochechas, Terceiro olho), número editável, duplo clique volta ao padrão, segurar `\` mostra antes/depois. Manter a prévia de 4 rostos.
 
@@ -123,7 +145,18 @@ Cada fase: implementar → testar (seção 6) → `git commit` → atualizar `CH
 - Galeria só gera lote ao clicar em "Gerar 48". Tecla F esconde tudo (Tab continua navegando).
 - **Aceite:** o rosto nunca fica coberto; nada duplicado; comparar com o wireframe minimalista do PDF.
 
-### Fase 6: emoções e animação → `0.8.0` (ponto de checagem antes de começar)
+### Fase 5b: tablet e celular → `0.8.0`
+Aparelho alvo: **XPPen Magic Drawing Pad** (12,2", 2160×1440, 3:2, Android, caneta EMR com pressão) no **Chrome**. Siga o PDF, seção "Tablet e celular", e o wireframe "Tablet deitado e em pé".
+- **Medir primeiro:** criar `tools/medir-tela.html` que mostra `innerWidth`, `innerHeight`, `devicePixelRatio`, `matchMedia('(pointer: coarse)')` e `matchMedia('(hover: hover)')`. O Raphael abre no tablet (deitado e em pé) e te passa os números; anote no HANDOFF. Até lá, teste com 1440×960 e 1080×720 (e os mesmos em pé).
+- **Três larguras só:** `--vp-narrow: 375px; --vp-medium: 768px; --vp-wide: 1280px`. Narrow = `@media (max-width: 767.98px)`. Deitado/em pé pelo `orientation`, não por largura nova. `html`, `body` e a casca do app com `width:100%` e sem `max-width`.
+- **Caneta e dedo (Pointer Events):** caneta (`pointerType === 'pen'`) edita na tela de desenho e na linha do tempo; dois dedos dão zoom/pan; toques de dedo ignorados enquanto a caneta está ativa (rejeição da palma); toque com dois dedos = desfazer. Ler `pressure` e guardar disponível. `touch-action: none` **só** na área de desenho; `overscroll-behavior: none` no app.
+- **Sem depender de hover:** dica com toque longo; ações de linha num botão "⋯" sempre visível; hover extra só dentro de `@media (hover: hover)`. Doca mostra Desfazer/Refazer quando `(pointer: coarse)`.
+- **Alvos de 44×44 px** em tudo com `(pointer: coarse)`; bolinha do slider 18 px; texto nunca abaixo de 12 px.
+- Altura com `100dvh`; meta viewport `width=device-width, initial-scale=1, viewport-fit=cover`. Salvar/abrir save testado no Android (vai para Downloads).
+- **Testes automáticos novos no `verificar.mjs`** (Playwright com `hasTouch: true` e `isMobile: true`): 375×812, 768×1024, tablet deitado e em pé com os números medidos. Falhar se `scrollWidth > clientWidth`, se algum controle visível tiver menos de 44×44 px, se algum texto ficar abaixo de 12 px, se o palco ficar coberto, ou se tocar em cada espaço/módulo não abrir. Tirar prints de todos.
+- **Ponto de checagem no aparelho de verdade:** o Raphael abre no XPPen (Live Server do VS Code pelo Wi-Fi, ou `chrome://inspect` pelo USB) e testa com a caneta. Só fecha a versão depois do "ok" dele.
+
+### Fase 6: emoções e animação → `0.9.0` (ponto de checagem antes de começar)
 - **Antes de codar, mostre ao Raphael o plano do formato novo do save (v2) e espere "ok".**
 - Emoção vira **clipe** com linha do tempo (wireframe "Emoções" do PDF): faixas por elemento (olhos, pupilas, boca, bochechas, contorno, rosto, efeitos); quadros-chave de forma (morph entre formas da biblioteca), posição, escala, giro, **cor** e parâmetros de efeito; curvas linear/suave/elástica/degrau; espera e loop; personalidade modula por cima.
 - **Cor sempre chapada:** a cor muda no tempo, a forma nunca ganha degradê.
@@ -131,7 +164,7 @@ Cada fase: implementar → testar (seção 6) → `git commit` → atualizar `CH
 - **Animação de repouso dos assets:** cada forma e efeito pode ter um ciclo próprio (respirar, piscar, zZz); miniatura anima no hover; contador de faixas/efeitos ativos fica amarelo acima do orçamento de 30 quadros por segundo.
 - **Save v2:** campos `emocoes` e efeitos por forma; migração automática em que cada pose antiga vira um clipe de 1 quadro; teste no `verificar.mjs` abrindo o save antigo (`saves/especie-padrao-2026-11-30.json`) e conferindo que tudo aparece. Tempos em ms inteiros, cores em hex. **DNA e sorteio `G1` não mudam.**
 
-### Fase 7: extras → `0.9.0` (só se as anteriores estiverem aprovadas)
+### Fase 7: extras → `0.10.0` (só se as anteriores estiverem aprovadas)
 - Galeria Céu, paleta de comandos (`Ctrl+K`), painel de atalhos (`?`), histórico de desfazer, travar genes. Detalhes no PDF.
 
 ## 6. Teste de cada fase (checklist)
@@ -142,7 +175,7 @@ Cada fase: implementar → testar (seção 6) → `git commit` → atualizar `CH
 - [ ] Todas as abas/espaços abrem e os controles mexem no rosto.
 - [ ] `grep` de variáveis: nenhuma indefinida. Nenhuma regra CSS duplicada.
 - [ ] Navegação só por teclado funciona; foco visível.
-- [ ] Testado em 1440 px e 1024 px de largura.
+- [ ] Testado em 1440 px e 1024 px de largura e, a partir da 0.5.1, em 375 px com toque (sem rolar de lado). Depois da 5b, também nos tamanhos do tablet.
 
 ## 7. Versionamento e commits
 
@@ -181,8 +214,10 @@ O Raphael acompanha em tempo real. O agente tem **autonomia dentro de cada fase*
 |---|---|---|
 | **Fase 0** | Resultado do `verificar.mjs`, os 3 DNAs escolhidos e o que aproveitar das tentativas anteriores | Confirma que a rede de segurança funciona antes de mexer no editor |
 | **Fase 2** | Prints de todas as abas com o visual novo, lado a lado com os de antes | É a decisão estética principal; errar aqui contamina o resto |
-| **Fase 3** | Prints da aba Formas comparados ao wireframe "Espaço Formas" do PDF | Primeira mudança grande de layout |
+| **Fase 3** | Prints da aba Formas comparados ao wireframe "Formas" do PDF | Primeira mudança grande de layout |
+| **Passo 0.5.1** | Prints antes/depois com a identidade do `DESIGN.md` | Decisão estética final |
 | **Fase 5** | Prints do modo Foco comparados ao wireframe minimalista | Mudança de arquitetura (de 7 abas para 4 espaços) |
+| **Fase 5b** | Teste no XPPen com a caneta, mais prints de celular e tablet | O Raphael vai usar no tablet |
 | **Antes da fase 6** | Plano do save v2 e da migração | Muda o formato dos dados |
 | **Fase 6** | Vídeo curto ou sequência de prints de 2 clipes de emoção tocando | O coração expressivo do bicho |
 
@@ -212,7 +247,7 @@ O Raphael vai estar dormindo. **Ninguém vai responder perguntas.** Objetivo: am
 ### Montar os testes automáticos primeiro (fase 0)
 Crie `tools/verificar.mjs` usando Playwright (`npm i -D playwright` e `npx playwright install chromium`; o `package.json` e o `node_modules/` ficam só para ferramentas, e `node_modules/` vai no `.gitignore`). O script deve:
 
-1. Abrir `editor/index.html` num Chromium sem janela (headless), em 1440×900 e 1024×768.
+1. Abrir `editor/index.html` num Chromium sem janela (headless), em 1440×900 e 1024×768, e (a partir da 0.5.1) também em **375×812 com toque** (celular). Na fase 5b entram os tamanhos do tablet.
 2. **Falhar se houver qualquer erro no console** da página.
 3. **Teste de determinismo:** para 3 DNAs fixos (anote quais na fase 0), gerar o rosto e salvar o `toDataURL()` do canvas do rosto em `tests/golden/rostos-v0.2.0.json` **antes de mudar qualquer coisa**. Nas rodadas seguintes, comparar: se algum rosto mudou, o teste falha. Se o canvas tiver animação (piscar, física), congele antes de capturar (pause o loop ou espere um estado fixo) e documente como fez.
 4. **Variáveis CSS:** listar todo `var(--x)` usado e falhar se algum não estiver definido no `:root`.
