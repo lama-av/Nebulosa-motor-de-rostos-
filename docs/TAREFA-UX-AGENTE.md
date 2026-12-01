@@ -175,7 +175,25 @@ Aparelho alvo: **XPPen Magic Drawing Pad** (12,2", 2160×1440, 3:2, Android, can
 - **Animação de repouso dos assets:** cada forma e efeito pode ter um ciclo próprio (respirar, piscar, zZz); miniatura anima no hover; contador de faixas/efeitos ativos fica amarelo acima do orçamento de 30 quadros por segundo.
 - **Save v2:** campos `emocoes` e efeitos por forma; migração automática em que cada pose antiga vira um clipe de 1 quadro; teste no `verificar.mjs` abrindo o save antigo (`saves/especie-padrao-2026-11-30.json`) e conferindo que tudo aparece. Tempos em ms inteiros, cores em hex. **DNA e sorteio `G1` não mudam.**
 
-### Fase 7: extras → `0.10.0` (só se as anteriores estiverem aprovadas)
+### Fase 6b: hierarquia e navegação → `0.10.0` (substitui a navegação da fase 5)
+Motivo: na 0.9 o editor abre já no meio da edição, com tudo à vista e sem caminho de volta. Siga o PDF, seção **"Navegação: hierarquia de telas"**, com o mapa e os três níveis desenhados. Reaproveite tudo que já existe (módulos, editor de formas, linha do tempo); muda a organização, não as ferramentas.
+- **Quatro níveis, cada um com uma pergunta:**
+  - **Início** ("O que você quer mexer?"): bicho grande no palco; 4 botões grandes: Rosto, Corpo, Jeito de ser, Céu; ações **Sortear rosto** (estrela, principal) e **Sortear corpo** (com borda) lado a lado; menu ⋯ com Abrir save, Salvar save, Exportar espécie, Atalhos e, por último em vermelho, Restaurar espécie padrão (com confirmação escrita). Status de salvo no topo.
+  - **Grupo** ("Qual parte?"): Rosto = Olhos, Pupilas, Boca, Bochechas, Contorno, Terceiro olho; Corpo = Case e cor, Material; Jeito de ser = Personalidade, Emoções; Céu = Galeria Céu. Botões grandes com miniatura.
+  - **Parte** ("O que fazer com ela?"): palco aproximado na parte; "Este bicho tem" e "Na espécie"; botões Forma, Cor, Efeitos, Animar (Animar abre a linha do tempo com a faixa da parte em destaque); "Trocar forma" como troca rápida.
+  - **Ferramenta** ("Como fica?"): uma ferramenta inteira (editor de formas, efeitos ou linha do tempo), com Desfazer, Refazer e **Pronto** (estrela: confirma e volta um nível).
+- **Atalho pelo rosto:** no Início, tocar numa parte do bicho vai direto para o nível Parte dela; tocar no anel do case vai para Corpo.
+- **Voltar:** botão "← Voltar" no canto de cima à esquerda em todas as telas menos o Início (alvo 44 px, sempre no mesmo lugar), sobe um nível. **Migalhas** ao lado ("Início / Rosto / Olhos / Forma"), cada nome tocável.
+- **Rotas por tela** no endereço (`#/`, `#/rosto`, `#/rosto/olhos`, `#/rosto/olhos/forma`, `#/corpo`, `#/jeito/emocoes`, `#/ceu`) com a History API: o voltar do navegador e o gesto de voltar do Android funcionam; recarregar mantém o lugar. **Esc** = Voltar.
+- **Voltar nunca perde trabalho** (edição já está guardada, com Desfazer). Não existe "Cancelar" que apaga. Ao voltar, a tela de cima reaparece como estava.
+- **Sortear rosto** troca só o rosto (mantém corpo); **Sortear corpo** troca só material e cor do case (mantém rosto). Sem mexer no sorteio `G1`: o corpo usa os genes de corpo que já existem; se precisar de semente separada para o corpo, pare e me pergunte.
+- **Movimento de direção:** entrar aproxima o palco na parte; voltar afasta (240 ms, só `transform`; instantâneo com reduzir movimento).
+- **Hierarquia das ações:** uma estrela por tela (Sortear rosto no Início, Pronto nas ferramentas; nos níveis Grupo e Parte nenhuma, só escolhas); escolhas = botões grandes neutros; secundárias = botões com borda; raras = menu ⋯; perigosas = vermelho no fim do ⋯ com confirmação escrita.
+- **Tablet e celular:** os níveis funcionam igual; botões grandes já cumprem 44 px; Voltar e migalhas ficam no topo (migalhas viram só o nível anterior em telas estreitas).
+- **Testes novos no `verificar.mjs`:** navegar Início → Rosto → Olhos → Forma e voltar com o botão, com Esc e com `history.back()`, conferindo a tela e a parte marcada; abrir direto `#/rosto/olhos` recarregando; Sortear corpo não muda o rosto e Sortear rosto não muda o corpo; uma estrela por tela; todos os controles das 7 abas antigas alcançáveis.
+- **Ponto de checagem:** prints de cada nível em 1440×900 e no tablet, e um vídeo curto ou sequência de prints do caminho de ida e volta.
+
+### Fase 7: extras → `0.11.0` (só se as anteriores estiverem aprovadas)
 - Galeria Céu, paleta de comandos (`Ctrl+K`), painel de atalhos (`?`), histórico de desfazer, travar genes. Detalhes no PDF.
 
 ## 6. Teste de cada fase (checklist)
@@ -229,6 +247,7 @@ O Raphael acompanha em tempo real. O agente tem **autonomia dentro de cada fase*
 | **Passo 0.5.1** | Prints antes/depois com a identidade do `DESIGN.md` | Decisão estética final |
 | **Fase 5** | Prints do modo Foco comparados ao wireframe "Navegação: o rosto é o menu" | Mudança de arquitetura (de 7 abas para 4 espaços) |
 | **Fase 5b** | Teste no XPPen com a caneta, mais prints de celular e tablet | O Raphael vai usar no tablet |
+| **Fase 6b** | Prints de cada nível e o caminho de ida e volta | Nova navegação |
 | **Antes da fase 6** | Plano do save v2 e da migração | Muda o formato dos dados |
 | **Fase 6** | Vídeo curto ou sequência de prints de 2 clipes de emoção tocando | O coração expressivo do bicho |
 
