@@ -2,7 +2,7 @@
 
 Arquivo de passagem de contexto. Leia antes de mexer no código, seja você, um colaborador ou um assistente de IA no VS Code. Atualize ao fim de cada sessão de trabalho.
 
-**Última atualização:** 01/12/2026 · **Versão do editor:** 0.9.0 (branch local `ux/modernizacao`, tags locais v0.3.0 a v0.9.0, sem push) · **Tarefa em andamento:** modernização da UI, ver `docs/TAREFA-UX-AGENTE.md`. Fases 0 a 6 feitas; **save v2** (`formatoSave: 2`, `emocoes`; `poses` continua espelhando o primeiro quadro). Parado no ponto de checagem depois da Fase 6. (Tentativa anterior guardada na branch local `ux/tentativa-1`.)
+**Última atualização:** 01/12/2026 · **Versão do editor:** 0.10.0 (branch local `ux/modernizacao`, tags locais v0.3.0 a v0.10.0, sem push) · **Tarefa em andamento:** modernização da UI, ver `docs/TAREFA-UX-AGENTE.md`. Fases 0 a 6b feitas; **save v2** (`formatoSave: 2`, `emocoes`; `poses` continua espelhando o primeiro quadro). Parado no ponto de checagem da Fase 6b (hierarquia de navegação). (Tentativa anterior guardada na branch local `ux/tentativa-1`.)
 
 ## Regra de ouro para IAs (desde 0.2.3)
 
@@ -67,14 +67,14 @@ PDFs, wireframes e imagens de referência novos entram em `docs/` (imagens em `d
 | Editor de formas | `edDraw`, `edPos`, `toggleAnchor`, `splitSeg`, `rotA` |
 | Arquivo de rostos | IndexedDB `nebulosa` (`dnas`, `especies`): `arqSave`, `arqLoad`, `arqRender` |
 | Persistência | `localStorage` chave `nebulosaSP` (espécie); fora do save: `nebulosaSalvo`, `nebulosaFormasFav`, `nebulosaFormasRecentes`, `nebulosaEditorPrefs`, `nebulosaNav` (parte, emoção, Editar/Céu) |
-| Navegação (0.7.0) | `setMode(m)` troca o módulo; `irParte(p)`, `setEspaco('editar'|'ceu')`, `voltarRosto()`; palco clicável: `partesNoPalco()` (só lê posições do rosto), `parteEm(e)`, `drawAlvo()` (contornos em SVG `#alvo`) |
-| Módulo da parte | `renderParte()`, `formasDaParte(slot)`, `formaDoBicho(slot)`, `abrirFormas(este, foco)` |
+| Navegação (0.10.0) | rotas no endereço: `irRota(r, trocar)`, `aplicarRota()` (rota → nível e módulo), `voltar()`, `renderMigalhas()`, `renderGrupo(g)`, `zoomPalco(parte)`; tabelas `NOMES`, `GRUPOS`, `ROTA_PARTE`; `setMode(m)` só troca o módulo; palco clicável: `partesNoPalco()` (só lê posições do rosto), `parteEm(e)`, `drawAlvo()` |
+| Módulo da parte | `renderParte()`, `formasDaParte(slot)`, `formaDoBicho(slot)`, `abrirFormas(este, foco)`; Contorno e Terceiro olho não têm forma desenhada (só Animar) |
 | Poses (0.6.0) | `POSE_GRUPOS`, `setPoseVal(k, v)`, segurar `\` = antes/depois (`poseAntes`) |
 | Emoções (0.9.0) | `SP.emocoes` (clipes); `migrarEmocoes(sp)`, `espelharPose(id)`, `avaliarClipe(id, ms)`, `phComCor(ph, cor)`, `gravarQuadro(id, k, v)`, `renderTL()`, estado `TL`; ganchos só de leitura em `Face.target` (`clipD`) e `morphTarget` (`clipFormas`) |
 | Toque (0.8.0) | ouvintes de captura em `#fEd`: caneta edita, dois dedos zoom/pan, toque com dois dedos desfaz; `pressaoCaneta` |
 | Testes | `node tools/verificar.mjs` (rostos de referência, save, Formas, Poses, navegação, 8 tamanhos com toque); `tools/medir-tela.html` para o tablet |
 
-Não há mais abas (desde 0.7.0). Topo: Editar e Céu. Esquerda: partes (Olhos, Pupilas, Boca, Bochechas, Case e cor, Personalidade, Resumo do bicho, Regras da espécie). Centro: palco, gaveta de emoção e doca (Sortear, Testar). Direita: módulo da parte. Editar desenho abre o editor de formas em tela cheia. Os módulos antigos continuam como `[data-mode]`: `criar` (resumo), `parte`, `pers`, `especie`, `poses`, `formas`, `sim`, `galeria`, `corpo`.
+Navegação em quatro níveis (desde 0.10.0): **Início** `#/` (Rosto, Corpo, Jeito de ser, Céu; Sortear rosto e Sortear corpo) → **Grupo** `#/rosto` → **Parte** `#/rosto/olhos` (Forma, Cor, Efeitos, Animar) → **Ferramenta** `#/rosto/olhos/forma` (Pronto volta um nível). Também `#/corpo/case`, `#/corpo/material`, `#/jeito/personalidade`, `#/jeito/emocoes`, `#/ceu`, `#/ficha`, `#/especie`, `#/testar`. Voltar, Esc e o voltar do navegador sobem um nível. Menu ⋯ no topo: Abrir e Salvar save, Regras e exportar espécie, Atalhos, Restaurar espécie padrão (confirmação escrita). Os módulos antigos continuam como `[data-mode]`: `inicio`, `grupo`, `criar` (ficha), `parte`, `pers`, `especie`, `poses`, `formas`, `sim`, `galeria`, `corpo`.
 
 ## Onde fica o trabalho salvo
 
@@ -87,7 +87,10 @@ Não há mais abas (desde 0.7.0). Topo: Editar e Céu. Esquerda: partes (Olhos, 
 
 - Formas desenhadas à mão não respondem ao rig da pose (sorriso e abertura).
 - Colisões da física usam a distância original entre os olhos.
-- Clicar no rosto no modo de edição escolhe a parte; o carinho por clique só existe em Testar.
+- Clicar no rosto leva à parte; o carinho por clique só existe em Testar.
+- "Cor" de uma parte é a cor dela na emoção (quadro da linha do tempo). A cor de nascença vem do DNA e não é editável por parte.
+- "Trocar forma" só mostra outra forma no bicho para ver; o DNA continua decidindo a forma.
+- Pendente da 0.9: animação de repouso de cada forma e efeito, miniatura animada, faixa de parâmetros de efeito, posição/escala/giro do rosto inteiro.
 - Contorno da boca no palco é aproximado (a boca autoral não expõe a caixa dos pontos como o olho).
 - Números reais do tablet XPPen ainda não medidos (abrir `tools/medir-tela.html` deitado e em pé); salvar e abrir save no Android não testado.
 - Clique duplo longe do meio de um slider de pose gera dois passos de desfazer.

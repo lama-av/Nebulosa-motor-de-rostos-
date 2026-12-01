@@ -26,7 +26,7 @@
  --tela:#000;            /* a tela física do toy */
  --case:#c9c6d6;         /* cor do case do arquétipo (o JavaScript troca) */
  --radius-field:6px;--radius-module:12px;--space:4px;
- --dur-fast:120ms;--dur-panel:200ms;--dur-birth:320ms;--ease:cubic-bezier(.2,.8,.2,1);
+ --dur-fast:120ms;--dur-panel:200ms;--dur-birth:320ms;--dur-nivel:240ms;--ease:cubic-bezier(.2,.8,.2,1);
  --vp-narrow:375px;--vp-medium:768px;--vp-wide:1280px;
  --fs-meta:11.5px;
  /* derivados: misturas dos tokens, nenhuma cor nova */
@@ -61,28 +61,27 @@ kbd{font:500 var(--fs-meta) Inter,sans-serif}
 @layer layout{
 /* barra de salvar (fase 1): sempre visível no topo */
 .barra{position:sticky;top:0;z-index:10;background:var(--bg);border-bottom:1px solid var(--border)}
-.barraIn{display:flex;align-items:center;justify-content:flex-end;gap:8px;min-height:44px;width:100%;padding:4px max(3vw,16px)}
-.top{display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap;width:100%;padding:16px max(3vw,16px) 0}
-/* fase 5: partes | palco | módulo da parte (o rosto é o menu) */
-.app{display:grid;grid-template-columns:minmax(128px,176px) minmax(0,432px) minmax(320px,1fr);gap:clamp(16px,2.4vw,32px);width:100%;padding:16px max(3vw,16px) 48px}
-.partes{position:sticky;top:60px;align-self:start;display:flex;flex-direction:column;gap:4px}
-.stage{position:sticky;top:56px;align-self:start}
+.barraIn{display:flex;align-items:center;gap:8px;min-height:52px;width:100%;padding:4px max(3vw,16px)}
+.barraVao{flex:1}
+/* fase 6b: palco à esquerda, o nível (Início, Grupo, Parte ou Ferramenta) à direita */
+.app{display:grid;grid-template-columns:minmax(0,460px) minmax(320px,1fr);gap:clamp(16px,3vw,40px);width:100%;padding:20px max(3vw,16px) 48px;outline:none}
+.stage{position:sticky;top:68px;align-self:start}
 .app.ceu{grid-template-columns:minmax(0,1fr)}
-.app.ceu>.partes,.app.ceu>.stage,.app.modoFormas>.partes{display:none}
+.app.ceu>.stage{display:none}
 .device{width:min(100%,var(--dw,360px));margin:0 auto;aspect-ratio:var(--ar,.62);position:relative}
 .device.real{width:var(--realw)}
 .device canvas,.alvo{display:block;width:100%;height:100%;cursor:pointer;touch-action:manipulation}
 .alvo{position:absolute;inset:0;pointer-events:none;overflow:visible}
 /* palco: a tela redonda do toy (moldura preta incluída) recortada do canvas, com anel de 10 px em --egg */
 .device.palco{width:min(100%,var(--palco,432px));aspect-ratio:1;border-radius:50%;border:10px solid var(--egg);background:var(--tela);overflow:hidden}
-.device.palco canvas,.device.palco .alvo{position:absolute;width:139.1667%;height:139.1667%;left:-19.5833%;top:-19.5833%}
+.device.palco canvas,.device.palco .alvo{position:absolute;width:139.1667%;height:139.1667%;left:-19.5833%;top:-19.5833%;transform:scale(var(--zs,1)) translate(var(--zx,0%),var(--zy,0%));transition:transform var(--dur-nivel) var(--ease)}
 .device.palco.real{width:calc(var(--palcoReal) + 20px)}
 .gaveta{margin:14px 0 0;padding:12px;background:var(--surface);border:1px solid var(--border);border-radius:12px;display:grid;gap:10px}
 .gavTop{display:flex;align-items:center;flex-wrap:wrap;gap:6px 10px}
 .gavTop .btn{margin-left:auto}
 .doca{display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:8px;margin:12px auto 0}
 /* F: esconde tudo menos o palco; o que recebe foco pelo Tab volta a aparecer */
-body.foco :is(.barra,.top,.partes,.panel,.gaveta,.doca,.seg,.status,.mini):not(:focus-within){opacity:0}
+body.foco :is(.barra,.panel,.gaveta,.doca,.seg,.status,.mini):not(:focus-within){opacity:0}
 .panel{display:grid;gap:12px;align-content:start}
 .poses,.row-btns{display:flex;flex-wrap:wrap;gap:6px}
 .row-btns .btn.danger{margin-left:auto}
@@ -101,7 +100,7 @@ body.foco :is(.barra,.top,.partes,.panel,.gaveta,.doca,.seg,.status,.mini):not(:
 .scroll{overflow-x:auto}
 .favs{display:flex;gap:12px;overflow-x:auto;padding-bottom:4px}
 /* espaço Formas (fase 3): biblioteca | tela com barra de ferramentas | rosto e módulos; a página não rola */
-.app.modoFormas{grid-template-columns:minmax(240px,300px) minmax(0,1fr) minmax(260px,320px);grid-template-rows:auto minmax(0,1fr);gap:12px;height:calc(100dvh - 124px);min-height:560px;padding-bottom:12px}
+.app.modoFormas{grid-template-columns:minmax(240px,300px) minmax(0,1fr) minmax(260px,320px);grid-template-rows:auto minmax(0,1fr);gap:12px;height:calc(100dvh - 53px);min-height:560px;padding-bottom:12px}
 .app.modoFormas>.panel,.app.modoFormas [data-mode=formas],.app.modoFormas .fWork{display:contents}
 .app.modoFormas .stage{grid-column:3;grid-row:1;position:static}
 .fLib{grid-column:1;grid-row:1/3;display:flex;flex-direction:column;gap:12px;min-height:0}
@@ -116,14 +115,14 @@ body.foco :is(.barra,.top,.partes,.panel,.gaveta,.doca,.seg,.status,.mini):not(:
 .chipRow{display:flex;flex-wrap:wrap;gap:4px}
 @media(max-width:1280px){.app.modoFormas{grid-template-columns:236px minmax(0,1fr) 268px}}
 /* três larguras só (--vp-narrow 375, --vp-medium 768, --vp-wide 1280); deitado ou em pé pelo orientation */
-@media(max-width:1279.98px) and (orientation:landscape){.app{grid-template-columns:minmax(112px,136px) minmax(0,380px) minmax(300px,1fr)}}
-/* celular e tablet em pé: uma coluna; as partes viram chips entre o palco e a gaveta */
+@media(max-width:1279.98px) and (orientation:landscape){.app{grid-template-columns:minmax(0,400px) minmax(300px,1fr)}}
+/* celular e tablet em pé: uma coluna; o nível fica logo abaixo do palco */
 @media(max-width:767.98px),(max-width:1279.98px) and (orientation:portrait){
  .app{display:flex;flex-direction:column;gap:12px}
  .stage{display:contents}
- .stage>.device{order:1;--dw:min(60vw,320px);--palco:min(76vw,440px)}
- .partes{order:2;position:static;flex-direction:row;flex-wrap:wrap;justify-content:center}.partes .pG{display:none}
- .gaveta{order:3;margin:0}.doca{order:4;margin:0 auto}.stage>.seg,.stage>.status,.stage>.mini{order:5;margin:0 auto}.panel{order:6}
+ .stage>.device{order:1;--dw:min(60vw,320px);--palco:min(70vw,420px)}
+ .gaveta{order:2;margin:0}.panel{order:3}.doca{order:4;margin:0 auto}.stage>.seg,.stage>.status,.stage>.mini{order:5;margin:0 auto}
+ .migalhas a,.migalhas .mgSep{display:none}.migalhas a:nth-last-of-type(1){display:inline}
  .poses{justify-content:center}.prev{grid-template-columns:repeat(2,minmax(0,1fr))}.ficha{grid-template-columns:minmax(0,1fr)}
  .app.modoFormas{height:auto;min-height:0}.fLib{max-height:70vh}.edStage{min-height:360px}
 }
@@ -131,13 +130,33 @@ body.foco :is(.barra,.top,.partes,.panel,.gaveta,.doca,.seg,.status,.mini):not(:
 
 @layer componentes{
 h1{display:flex;align-items:baseline;flex-wrap:wrap;gap:4px 10px;font-size:17px;line-height:1.25;letter-spacing:-.01em}
-.tagline{font:400 13px Inter,sans-serif;color:var(--text-muted);letter-spacing:0}
+.marca{font-size:17px}
+.marca[hidden]{display:none}
 .versao{font:500 var(--fs-meta) Inter,sans-serif;color:var(--text-muted);letter-spacing:0}
-.pG{font:600 14px Fredoka,sans-serif;color:var(--text-muted);margin:12px 0 2px 10px}
-.pG:first-child{margin-top:0}
-.parte{display:flex;align-items:center;justify-content:space-between;gap:8px;min-height:36px;padding:0 10px;border-radius:999px;border:1px solid transparent;background:transparent;color:var(--text);font:500 13px Inter,sans-serif;cursor:pointer;text-align:left}
-.parte kbd{color:var(--text-muted)}
-.espaco{margin:0;min-width:200px}
+/* navegação (fase 6b, DESIGN.md 7b) */
+.voltar{display:inline-flex;align-items:center;gap:4px;min-height:44px;min-width:44px;padding:0 12px 0 6px;border:1px solid var(--border-strong);border-radius:999px;background:transparent;color:var(--text);font:600 14px Fredoka,sans-serif;cursor:pointer}
+.migalhas{display:flex;align-items:center;gap:6px;flex-wrap:wrap;font-size:var(--fs-meta);color:var(--text-muted);min-width:0}
+.migalhas a{color:var(--text-muted);text-decoration:none;padding:4px 2px;border-radius:4px}
+.migalhas .mgAqui{color:var(--text)}
+.nivelT{font:600 17px/1.25 Fredoka,sans-serif;margin:0 0 4px}
+.escolhas{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,200px),1fr));gap:10px;margin:12px 0 16px}
+.escolha{display:grid;grid-template-columns:auto minmax(0,1fr);grid-template-rows:auto auto;column-gap:12px;align-items:center;text-align:left;min-height:72px;padding:12px 16px;border:1px solid var(--border-strong);border-radius:12px;background:var(--surface);color:var(--text);cursor:pointer}
+.escolha .eT{grid-column:2;font:600 17px/1.25 Fredoka,sans-serif}
+.escolha .eH{grid-column:2;font-size:var(--fs-meta);color:var(--text-muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.escolha .mini{grid-row:1/3;width:52px;height:52px;border-radius:50%;overflow:hidden;background:var(--tela);border:2px solid var(--egg)}
+.escolha .mini canvas{display:block;width:100%;height:100%}
+.escolha[hidden]{display:none}
+.sorteios{display:flex;flex-wrap:wrap;gap:10px;margin:0 0 12px}
+.sorteios .btn{min-height:44px;padding:0 20px;font-size:15px}
+.ferBar{display:flex;align-items:center;gap:8px}
+.maisBtn{min-width:36px;font-size:18px;line-height:1}
+.menu{margin:0;inset:auto max(3vw,16px) auto auto;top:56px;min-width:240px;padding:6px;background:var(--surface);color:var(--text);border:1px solid var(--border-strong);border-radius:12px}
+.menuItem{display:block;width:100%;min-height:40px;padding:0 12px;border:0;border-radius:6px;background:transparent;color:var(--text);font:500 13px Inter,sans-serif;text-align:left;cursor:pointer}
+.menuItem.perigo{color:var(--danger);margin-top:6px;border-top:1px solid var(--border);border-radius:0 0 6px 6px}
+.atalhos{padding:16px;min-width:300px}
+.dlg{max-width:420px;padding:20px;background:var(--surface);color:var(--text);border:1px solid var(--border-strong);border-radius:12px}
+.dlg::backdrop{background:color-mix(in srgb,var(--bg) 70%,transparent)}
+.dlg input{width:100%;margin-bottom:16px}
 .emoChip{display:inline-flex;align-items:center;min-height:32px;padding:0 12px;border-radius:999px;background:var(--surface-2);font:600 14px Fredoka,sans-serif}
 .gavTxt{color:var(--text-muted);font-size:var(--fs-meta)}
 .alvo ellipse{fill:none;stroke:var(--accent);stroke-width:2.5;vector-effect:non-scaling-stroke}
@@ -308,7 +327,11 @@ input.sw::before{content:'';position:absolute;top:2px;left:2px;width:12px;height
 @layer estados{
 /* hover é extra: só onde existe mouse ou caneta pairando (DESIGN.md seção 5) */
 @media(hover:hover){
-.parte:hover,.pose:hover,.mat:hover,.chipBtn:hover,.fRow:hover{background:var(--surface-2);color:var(--text)}
+.escolha:hover,.pose:hover,.mat:hover,.chipBtn:hover,.fRow:hover,.menuItem:hover{background:var(--surface-2);color:var(--text)}
+.escolha:hover{border-color:var(--text-muted)}
+.voltar:hover{background:var(--surface-2)}
+.migalhas a:hover{color:var(--text)}
+.menuItem.perigo:hover{background:var(--danger-soft);color:var(--danger)}
 .seg button:hover{background:var(--surface-2);color:var(--text)}
 .shapes button:hover{border-color:var(--border-strong)}
 select:hover,input[type=text]:hover,input[type=number]:hover,input[type=search]:hover,textarea:hover{border-color:var(--text-muted)}
@@ -321,7 +344,9 @@ select:hover,input[type=text]:hover,input[type=number]:hover,input[type=search]:
 .fFav:hover{color:var(--text)}
 .thumbs button:hover canvas{outline:2px solid var(--accent)}
 }
-.parte[aria-pressed=true],.pose.on,.chipBtn[aria-pressed=true],.tool[aria-pressed=true]{background:var(--accent-soft);border-color:var(--accent);color:var(--text)}
+.tlRow.dest .tlNome{color:var(--text);font-weight:600}
+.tlRow.dest .tlPista{box-shadow:inset 0 0 0 1px var(--accent)}
+.pose.on,.chipBtn[aria-pressed=true],.tool[aria-pressed=true]{background:var(--accent-soft);border-color:var(--accent);color:var(--text)}
 .seg button[aria-pressed=true]{background:var(--surface-2);color:var(--text);box-shadow:inset 0 0 0 1px var(--accent)}
 .mat[aria-pressed=true],.shapes button[aria-pressed=true]{border-color:var(--accent);box-shadow:inset 0 0 0 1px var(--accent);color:var(--text)}
 .fRow.on{background:var(--surface-2);border-color:var(--accent)}
@@ -330,6 +355,10 @@ select:hover,input[type=text]:hover,input[type=number]:hover,input[type=search]:
 .fFav[aria-pressed=true]{color:var(--warn)}.fFav[aria-pressed=true] svg{fill:currentColor}
 input.sw:checked{background:var(--accent-soft);border-color:var(--accent)}
 input.sw:checked::before{transform:translateX(14px);background:var(--accent)}
+/* cada tela mostra só o que serve a ela (fase 6b) */
+.app:not([data-modo=poses]) .gaveta,.app:not([data-modo=sim]) .stage>.mini{display:none}
+[data-mode=corpo][data-sub=material]>.grp:not(.gMat),[data-mode=corpo][data-sub=case]>.gMat{display:none}
+[data-mode=poses][data-fer=cor]>.grp:not(#tlGrp){display:none}
 /* modo Formas: a coluna do rosto mostra só o palco e as emoções */
 .app.modoFormas .editing,.app.modoFormas .gavTop{display:none}
 .app.modoFormas .stage>:not(.device):not(.gaveta){display:none}
@@ -340,11 +369,11 @@ input.sw:checked::before{transform:translateX(14px);background:var(--accent)}
 @media(max-width:1280px){.ctxBar{gap:6px 10px}}
 @media(max-width:767.98px),(max-width:1279.98px) and (orientation:portrait){.pose{padding:0 10px;font-size:13px}.mini{justify-content:center}}
 /* Desfazer e Refazer na doca só quando não há teclado (mouse e teclado usam Ctrl+Z) */
-@media(pointer:fine){.doca #undo,.doca #redo{display:none}}
 /* caneta e dedo: alvos de 44×44, bolinha do slider de 18 px, texto nunca abaixo de 12 px */
 @media(pointer:coarse){
- .btn,.parte,.pose,.chipBtn,.tool,.icoBtn,.fFav,.fVers,.seg button,.mat,select,summary,.fRow,.chk,.mini label,label.ctxItem,input[type=text],input[type=number],input[type=search],input[type=color]{min-height:44px}
- .btn,.parte,.pose,.chipBtn,.tool,.icoBtn,.fFav,.fVers,input[type=color]{min-width:44px}
+ .btn,.pose,.chipBtn,.tool,.icoBtn,.fFav,.fVers,.seg button,.mat,select,summary,.menuItem,.migalhas a,.fRow,.chk,.mini label,label.ctxItem,input[type=text],input[type=number],input[type=search],input[type=color]{min-height:44px}
+ .btn,.pose,.chipBtn,.tool,.icoBtn,.fFav,.fVers,input[type=color]{min-width:44px}
+ .migalhas a{display:inline-flex;align-items:center;min-width:44px;justify-content:center}
  input[type=range]{height:44px}
  .tlPista{height:44px}.tlKfB{width:44px;height:44px}.tlKfB::before{inset:15px}
  input[type=range]::-webkit-slider-thumb{width:18px;height:18px}
@@ -366,43 +395,48 @@ input.sw:checked::before{transform:translateX(14px);background:var(--accent)}
 </style>
 </head>
 <body>
+<!-- topo (fase 6b): Voltar e migalhas à esquerda; estado de salvo e menu à direita -->
 <div class="barra"><div class="barraIn">
+  <button class="voltar" id="voltar" type="button" title="Voltar (Esc)" hidden><svg viewBox="0 0 20 20" width="20" height="20" aria-hidden="true"><path d="M12.5 4.5 7 10l5.5 5.5" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>Voltar</button>
+  <nav class="migalhas" id="migalhas" aria-label="Onde você está"></nav>
+  <h1 class="marca" id="marca">Nebulosa <span class="versao" id="versao" title="Versão do editor">v0.10.0</span></h1>
+  <span class="barraVao"></span>
   <span class="salvo" id="salvo" role="status" aria-live="polite"><i aria-hidden="true"></i><span id="salvoTxt">Sem mudanças</span></span>
-  <button class="btn ghost sm" id="openFile" title="Abrir save (Ctrl+O)">Abrir save</button>
-  <button class="btn sm" id="saveFile" title="Salvar save (Ctrl+S)">Salvar save</button>
+  <span class="ferBar" id="ferBar" hidden>
+    <button class="btn ghost sm" id="undo" title="Desfazer (Ctrl+Z)" disabled>Desfazer</button>
+    <button class="btn ghost sm" id="redo" title="Refazer (Ctrl+Shift+Z)" disabled>Refazer</button>
+    <button class="btn sm" id="pronto" type="button" title="Pronto: volta um nível (a edição já está guardada)">Pronto</button>
+  </span>
+  <button class="btn ghost sm maisBtn" id="mais" type="button" popovertarget="menuMais" aria-label="Mais opções" title="Mais opções">⋯</button>
+  <div class="menu" id="menuMais" popover>
+    <button class="menuItem" id="openFile" type="button" title="Abrir save (Ctrl+O)">Abrir save</button>
+    <button class="menuItem" id="saveFile" type="button" title="Salvar save (Ctrl+S)">Salvar save</button>
+    <button class="menuItem" id="menuExportar" type="button">Regras e exportar espécie</button>
+    <button class="menuItem" id="menuAtalhos" type="button" popovertarget="atalhos">Atalhos</button>
+    <button class="menuItem perigo" id="menuRestaurar" type="button">Restaurar espécie padrão</button>
+  </div>
   <input type="file" id="openFileIn" accept=".json,application/json" hidden>
 </div></div>
-<header class="top">
-  <h1>Nebulosa <span class="versao" id="versao" title="Versão do editor">v0.9.0</span> <span class="tagline">motor de rostos do Astral Boy</span></h1>
-  <div class="seg espaco" id="espaco" role="group" aria-label="Espaço (G)"><button data-e="editar" aria-pressed="true">Editar</button><button data-e="ceu" aria-pressed="false" data-nav="11" data-m="galeria">Céu</button></div>
-</header>
-<div class="app">
-  <nav class="partes" id="partes" aria-label="Partes do bicho">
-    <h2 class="pG">Rosto</h2>
-    <button class="parte" data-parte="olho" data-nav="1" data-m="parte" aria-pressed="false" title="Olhos (1)">Olhos <kbd>1</kbd></button>
-    <button class="parte" data-parte="pupila" data-nav="2" data-m="parte" aria-pressed="false" title="Pupilas (2)">Pupilas <kbd>2</kbd></button>
-    <button class="parte" data-parte="boca" data-nav="3" data-m="parte" aria-pressed="false" title="Boca (3)">Boca <kbd>3</kbd></button>
-    <button class="parte" data-parte="bochecha" data-nav="4" data-m="parte" aria-pressed="false" title="Bochechas (4)">Bochechas <kbd>4</kbd></button>
-    <h2 class="pG">Corpo</h2>
-    <button class="parte" data-parte="corpo" data-nav="5" data-m="corpo" aria-pressed="false">Case e cor</button>
-    <h2 class="pG">Jeito de ser</h2>
-    <button class="parte" data-parte="pers" data-nav="6" data-m="pers" aria-pressed="false">Personalidade</button>
-    <h2 class="pG">Espécie</h2>
-    <button class="parte" data-parte="resumo" data-nav="0" data-m="criar" aria-pressed="true">Resumo do bicho</button>
-    <button class="parte" data-parte="especie" data-nav="9" data-m="especie" aria-pressed="false">Regras da espécie</button>
-  </nav>
+<div class="menu atalhos" id="atalhos" popover>
+  <h2 class="modT">Atalhos</h2>
+  <dl class="tem"><dt>N</dt><dd>Sortear rosto</dd><dt>B</dt><dd>Sortear corpo</dd><dt>1 a 4</dt><dd>Olhos, Pupilas, Boca, Bochechas</dd><dt>G</dt><dd>Céu (de novo: Início)</dd><dt>Esc</dt><dd>Voltar um nível</dd><dt>F</dt><dd>Esconder tudo menos o bicho</dd><dt>Ctrl+S</dt><dd>Salvar save</dd><dt>Ctrl+O</dt><dd>Abrir save</dd><dt>Ctrl+Z</dt><dd>Desfazer (Ctrl+Shift+Z refaz)</dd><dt>\</dt><dd>Segurar: antes e depois da emoção</dd></dl>
+</div>
+<dialog class="dlg" id="dlgRestaurar" aria-labelledby="dlgRestT">
+  <h2 class="nivelT" id="dlgRestT">Restaurar espécie padrão?</h2>
+  <p class="h">Volta formas, emoções, raridades e arquétipos ao padrão do editor. Dá para desfazer com Ctrl+Z enquanto a página estiver aberta. Para confirmar, escreva <b>restaurar</b>.</p>
+  <label class="sm" for="dlgRestIn">Confirmação</label><input type="text" id="dlgRestIn" autocomplete="off" spellcheck="false">
+  <div class="row-btns"><button class="btn ghost" id="dlgRestNao" type="button">Manter minha espécie</button><button class="btn danger" id="resetSp" type="button" disabled>Restaurar espécie padrão</button></div>
+</dialog>
+<div class="app" data-nivel="inicio" tabindex="-1">
   <section class="stage">
     <div class="device" id="device"><canvas id="cv" aria-label="O rosto do bicho. Toque numa parte para editar"></canvas><svg class="alvo" id="alvo" aria-hidden="true"></svg></div>
     <div class="gaveta" id="gaveta">
-      <div class="gavTop"><b class="emoChip" id="poseName">Neutro</b><span class="gavTxt" id="emoTxt">Escolha uma emoção para gravar mudanças nela</span><button class="btn ghost sm" id="emoAjustar" data-nav="8" data-m="poses">Ajustar emoção</button></div>
+      <div class="gavTop"><b class="emoChip" id="poseName">Neutro</b><span class="gavTxt" id="emoTxt">Escolha uma emoção para gravar mudanças nela</span></div>
       <div class="poses" id="poses" role="group" aria-label="Emoções"></div>
     </div>
     <div class="doca">
-      <button class="btn" id="roll">Sortear rosto <kbd>N</kbd></button>
-      <button class="btn ghost" id="testar" data-nav="10" data-m="sim" aria-pressed="false">Testar</button>
+      <button class="btn ghost" id="testar" type="button" data-ir="/testar">Testar</button>
       <button class="btn ghost" id="shakeBtn">Chacoalhar!</button>
-      <button class="btn ghost sm" id="undo" title="Ctrl+Z" disabled>Desfazer</button>
-      <button class="btn ghost sm" id="redo" title="Ctrl+Shift+Z" disabled>Refazer</button>
     </div>
     <div class="seg" id="vista" role="group" aria-label="Visualização"><button data-v="tela" aria-pressed="true">Só o rosto</button><button data-v="chaveiro" aria-pressed="false">Com o corpo</button></div>
     <div class="status"><span id="stCode"></span><button class="btn ghost sm" id="real" title="Alterna entre o tamanho real da tela e ampliado">1:1</button></div>
@@ -416,6 +450,27 @@ input.sw:checked::before{transform:translateX(14px);background:var(--accent)}
 
   <section class="panel">
     <div class="editing" id="editing"></div>
+
+    <!-- INÍCIO: o que você quer mexer? -->
+    <div data-mode="inicio" hidden>
+      <h2 class="nivelT">O que você quer mexer?</h2>
+      <div class="escolhas">
+        <button class="escolha" type="button" data-ir="/rosto"><span class="eT">Rosto</span><span class="eH">Olhos, pupilas, boca, bochechas</span></button>
+        <button class="escolha" type="button" data-ir="/corpo"><span class="eT">Corpo</span><span class="eH">Case, cor e material</span></button>
+        <button class="escolha" type="button" data-ir="/jeito"><span class="eT">Jeito de ser</span><span class="eH">Personalidade e emoções</span></button>
+        <button class="escolha" type="button" data-ir="/ceu"><span class="eT">Céu</span><span class="eH">A série inteira</span></button>
+      </div>
+      <div class="sorteios"><button class="btn" id="roll" type="button">Sortear rosto <kbd>N</kbd></button><button class="btn ghost" id="rollCorpo" type="button">Sortear corpo <kbd>B</kbd></button></div>
+      <p class="h">Toque numa parte do bicho para ir direto a ela.</p>
+      <button class="btn ghost sm" type="button" data-ir="/ficha">Ficha e DNA do bicho</button>
+    </div>
+
+    <!-- GRUPO: qual parte? -->
+    <div data-mode="grupo" hidden>
+      <h2 class="nivelT" id="grupoT">Rosto</h2>
+      <p class="h">Qual parte?</p>
+      <div class="escolhas" id="grupoEscolhas"></div>
+    </div>
 
     <!-- CRIAR -->
     <div data-mode="criar">
@@ -446,7 +501,7 @@ input.sw:checked::before{transform:translateX(14px);background:var(--accent)}
           </div>
         </div>
         <div class="row-btns" style="margin-top:10px">
-          <button class="btn sm" id="fav">Salvar nos favoritos</button>
+          <button class="btn ghost sm" id="fav">Salvar nos favoritos</button>
           <button class="btn ghost sm" id="copyFicha">Copiar ficha</button>
         </div>
         <div class="err" id="lockNote" style="color:var(--acc)"></div>
@@ -471,7 +526,7 @@ input.sw:checked::before{transform:translateX(14px);background:var(--accent)}
         <h2>Genes de forma</h2>
         <p class="h">Faixa (mínimo e máximo) dos genes em sino, chances (%) dos genes de categoria. Muda todos os bichinhos desta espécie.</p>
         <div class="scroll"><table id="spForma"></table></div>
-        <div class="row-btns" style="margin-top:10px"><button class="btn sm" id="explore">Explorar fora do DNA <kbd>R</kbd></button><button class="btn ghost sm" id="backDna">Voltar ao DNA</button></div>
+        <div class="row-btns" style="margin-top:10px"><button class="btn ghost sm" id="explore">Explorar fora do DNA <kbd>R</kbd></button><button class="btn ghost sm" id="backDna">Voltar ao DNA</button></div>
       </div>
       <div class="grp">
         <h2>Peso por raridade das formas</h2>
@@ -485,8 +540,8 @@ input.sw:checked::before{transform:translateX(14px);background:var(--accent)}
       <div class="grp">
         <h2>Exportar especie.json</h2>
         <textarea id="spJson" readonly aria-label="especie.json"></textarea>
-        <div class="row-btns" style="margin-top:8px"><button class="btn sm" id="copySp">Copiar especie.json</button><button class="btn ghost sm" id="importSp">Importar do texto colado</button><button class="btn danger sm" id="resetSp">Restaurar padrão</button></div>
-        <p class="h" style="margin:8px 0 0">Salvar save e Abrir save ficam na barra do topo (Ctrl+S e Ctrl+O).</p>
+        <div class="row-btns" style="margin-top:8px"><button class="btn ghost sm" id="copySp">Copiar especie.json</button><button class="btn ghost sm" id="importSp">Importar do texto colado</button></div>
+        <p class="h" style="margin:8px 0 0">Abrir save, Salvar save e Restaurar espécie padrão ficam no menu ⋯ do topo (Ctrl+O e Ctrl+S).</p>
         <div class="err" id="spErr"></div>
       </div>
     </div>
@@ -494,13 +549,19 @@ input.sw:checked::before{transform:translateX(14px);background:var(--accent)}
     <!-- PARTE DO ROSTO (olhos, pupilas, boca, bochechas) -->
     <div data-mode="parte" hidden>
       <div class="grp">
-        <h2 id="parteT">Olhos</h2>
+        <h2 class="nivelT" id="parteT">Olhos</h2>
+        <div class="escolhas quatro" id="parteFer">
+          <button class="escolha" type="button" data-fer="forma"><span class="eT">Forma</span><span class="eH">Desenhar no editor de formas</span></button>
+          <button class="escolha" type="button" data-fer="cor"><span class="eT">Cor</span><span class="eH">A cor na emoção, sempre chapada</span></button>
+          <button class="escolha" type="button" data-fer="efeitos"><span class="eT">Efeitos</span><span class="eH">Onda, pulso, tremor e mais</span></button>
+          <button class="escolha" type="button" data-fer="animar"><span class="eT">Animar</span><span class="eH">A linha do tempo desta parte</span></button>
+        </div>
         <h3 class="modT">Este bicho tem</h3>
         <div id="parteTem"></div>
         <h3 class="modT">Na espécie</h3>
         <p class="h" id="parteEspH"></p>
         <ul class="parteEsp" id="parteEsp"></ul>
-        <div class="row-btns"><button class="btn sm" id="pDesenho" data-nav="7" data-m="formas">Editar desenho</button><button class="btn ghost sm" id="pTrocar">Trocar forma</button><button class="btn ghost sm" id="pFx">Efeitos</button></div>
+        <div class="row-btns"><button class="btn ghost sm" id="pTrocar" type="button">Trocar forma</button></div>
       </div>
       <div class="grp" id="parteBoch">
         <h2>Na tela</h2>
@@ -564,12 +625,11 @@ input.sw:checked::before{transform:translateX(14px);background:var(--accent)}
         <div class="chipRow" id="fTipo" role="group" aria-label="Categoria"><button class="chipBtn" data-t="olho" aria-pressed="true">Olhos</button><button class="chipBtn" data-t="pupila" aria-pressed="false">Pupilas</button><button class="chipBtn" data-t="boca" aria-pressed="false">Bocas</button><button class="chipBtn" data-t="bochecha" aria-pressed="false">Bochechas</button></div>
         <div class="chipRow" id="fFiltro" role="group" aria-label="Mostrar"><button class="chipBtn" data-f="todas" aria-pressed="true">Todas</button><button class="chipBtn" data-f="fav" aria-pressed="false">Favoritas</button><button class="chipBtn" data-f="rec" aria-pressed="false">Recentes</button><button class="chipBtn" data-f="minhas" aria-pressed="false">Minhas</button><button class="chipBtn" data-f="gen" aria-pressed="false">Na geração</button></div>
         <div class="fList" id="fList" role="listbox" aria-label="Formas" tabindex="0"></div>
-        <div class="fNova"><select id="fTemplate" aria-label="Começar de"></select><button class="btn sm" id="fNew">Nova forma</button></div>
+        <div class="fNova"><select id="fTemplate" aria-label="Começar de"></select><button class="btn ghost sm" id="fNew">Nova forma</button></div>
         <p class="h fInfo" id="fInfo"></p>
       </section>
       <section class="fCanvas" aria-label="Editor bézier">
         <div class="ctxBar">
-          <button class="btn ghost sm" id="fVoltar" title="Voltar ao rosto (Esc)">Voltar ao rosto</button>
           <button class="btn ghost sm" id="fSimetria" aria-pressed="false" title="Simetria: espelha a edição no eixo do meio (S)">Simetria</button>
           <label class="ctxItem" for="fGrade">Grade <select id="fGrade"><option value="4">4</option><option value="8">8</option><option value="16">16</option></select></label>
           <label class="ctxItem" title="Os pontos grudam na grade"><input type="checkbox" id="fEncaixe"> Encaixar</label>
@@ -614,7 +674,7 @@ input.sw:checked::before{transform:translateX(14px);background:var(--accent)}
         <h2 class="modT" id="mFxT">Efeitos</h2>
         <p class="h">Em camadas, de cima para baixo. A linha tracejada amarela na tela mostra a forma sem efeito; cada bichinho varia os valores pelo DNA.</p>
         <div id="fxList"></div>
-        <div class="fxNovo"><select id="fxAdd" aria-label="Efeito"></select><button class="btn sm" id="fxAddBtn">Adicionar efeito</button></div>
+        <div class="fxNovo"><select id="fxAdd" aria-label="Efeito"></select><button class="btn ghost sm" id="fxAddBtn">Adicionar efeito</button></div>
         <div class="presetRow">Presets: <button class="btn ghost sm" data-preset="nervoso">Nervoso</button><button class="btn ghost sm" data-preset="frio">Frio</button><button class="btn ghost sm" data-preset="raiva">Raiva</button></div>
         <div class="row-btns"><label class="ctxItem" for="fxAlvo">Aplicar em <select id="fxAlvo"><option value="forma">esta forma</option><option value="elemento" disabled>um elemento (chega com as emoções)</option><option value="rosto" disabled>o rosto inteiro (chega com as emoções)</option></select></label><button class="btn danger sm" id="fxClear">Apagar todos</button></div>
       </section>
@@ -653,9 +713,9 @@ input.sw:checked::before{transform:translateX(14px);background:var(--accent)}
       <div class="grp">
         <h2>Cores e material</h2>
         <p class="h">O corpo é fixo. O sorteio, separado do DNA, só simula cor e material: corpo, argola e bochechas do case.</p>
-        <div class="codeRow" style="grid-template-columns:minmax(0,1fr) auto"><div class="code" id="bCode" style="align-self:center">Padrão</div><button class="btn" id="bGen">Sortear cores e material <kbd>B</kbd></button></div>
+        <div class="codeRow" style="grid-template-columns:minmax(0,1fr) auto"><div class="code" id="bCode" style="align-self:center">Padrão</div><button class="btn ghost" id="bGen">Sortear cores e material <kbd>B</kbd></button></div>
       </div>
-      <div class="grp">
+      <div class="grp gMat">
         <h2>Material</h2>
         <p class="h">Demonstração flat de cada acabamento. No translúcido e no fumê dá pra ver a placa e a bateria por dentro.</p>
         <div class="mats" id="mats"></div>
@@ -694,7 +754,7 @@ input.sw:checked::before{transform:translateX(14px);background:var(--accent)}
         <h2>A série está equilibrada?</h2>
         <p class="h">Gera DNAs com a edição escolhida e compara com a tabela publicada (traço amarelo).</p>
         <div class="row-btns">
-          <button class="btn sm" data-n="50">Gerar 50</button>
+          <button class="btn ghost sm" data-n="50">Gerar 50</button>
           <button class="btn ghost sm" data-n="100">Gerar 100</button>
           <button class="btn ghost sm" data-n="1000">Gerar 1.000</button>
           <label class="mini" style="margin:0"><input type="checkbox" id="galAll" checked> Todas as cores de case</label>
@@ -707,7 +767,7 @@ input.sw:checked::before{transform:translateX(14px);background:var(--accent)}
       </div>
       <div class="grp">
         <h2>Arquivo de rostos</h2>
-        <p class="h">Todo DNA sorteado (no Editar ou no Céu) fica guardado aqui como números: código, arquétipo, edição e a versão da espécie. Nada de PNG: as miniaturas são redesenhadas na hora. Clique num rosto para vê-lo no chaveiro e use ← → para navegar.</p>
+        <p class="h">Todo DNA sorteado (no Início ou no Céu) fica guardado aqui como números: código, arquétipo, edição e a versão da espécie. Nada de PNG: as miniaturas são redesenhadas na hora. Clique num rosto para vê-lo no chaveiro e use ← → para navegar.</p>
         <div class="two" style="grid-template-columns:repeat(auto-fit,minmax(8.5em,1fr))">
           <div><label class="sm" for="arqTier">Nível</label><select id="arqTier"><option value="">Todos</option></select></div>
           <div><label class="sm" for="arqArch">Arquétipo</label><select id="arqArch"><option value="">Todos</option></select></div>
@@ -1207,19 +1267,15 @@ function setPose(k,now){
  now?go():poseTimer=setTimeout(go,st.ph.pers.delay);
 }
 $('#poses').addEventListener('click',e=>{const b=e.target.closest('.pose');if(!b)return;clearTimeout(reactTimer);if(st.mode!=='sim'){NAV.emo=b.dataset.p;guardarNav()}setPose(b.dataset.p,st.mode==='poses')});
-const EDITING={criar:'Resumo do bicho: só leitura. Toque numa parte do rosto para editar.',especie:'Editando: <b>regras da espécie</b>. Vale para todos os bichinhos desta edição.',parte:'Editando: <b>espécie</b>. O que muda aqui vale para todos os bichinhos.',pers:'Editando: <b>personalidade</b> da espécie (médias dos arquétipos).',poses:'Editando: <b>emoção</b> (deltas sobre o rosto neutro de cada um).',sim:'Testando: <b>comportamento</b>. Nada é salvo.',galeria:'Céu: <b>a série</b>. Clique num rosto para abrir no editor.',formas:'Editando: <b>formas</b> da espécie. A forma selecionada aparece no rosto enquanto você desenha.',corpo:'Editando: <b>corpo</b> (material, cor, formato e argola). Não muda o DNA.'};
+const EDITING={criar:'Ficha do bicho: só leitura. O DNA decide; nada aqui altera a espécie.',especie:'Editando: <b>regras da espécie</b>. Vale para todos os bichinhos desta edição.',parte:'Editando: <b>espécie</b>. O que muda aqui vale para todos os bichinhos.',pers:'Editando: <b>personalidade</b> da espécie (médias dos arquétipos).',poses:'Editando: <b>emoção</b> (deltas sobre o rosto neutro de cada um).',sim:'Testando: <b>comportamento</b>. Nada é salvo.',galeria:'Céu: <b>a série</b>. Clique num rosto para abrir no editor.',formas:'Editando: <b>formas</b> da espécie. A forma selecionada aparece no rosto enquanto você desenha.',corpo:'Editando: <b>corpo</b> (material, cor, formato e argola). Não muda o DNA.'};
 function setMode(m){
  const antes=st.mode;st.mode=m;
- // a navegação marca onde você está: a parte na lista, Testar na doca, Céu no topo
- $$('.parte').forEach(b=>b.setAttribute('aria-pressed',b.dataset.m===m&&(m!=='parte'||b.dataset.parte===st.parte)));
- $('#testar').setAttribute('aria-pressed',m==='sim');
- $$('#espaco button').forEach(b=>b.setAttribute('aria-pressed',(b.dataset.e==='ceu')===(m==='galeria')));
- $('.app').classList.toggle('ceu',m==='galeria');
+ $('.app').dataset.modo=m;$('.app').classList.toggle('ceu',m==='galeria');
  $$('[data-mode]').forEach(d=>d.hidden=d.dataset.mode!==m);
  if(m==='parte')renderParte();
  {const app=$('.app'),era=app.classList.contains('modoFormas');app.classList.toggle('modoFormas',m==='formas');
   if(m==='formas'&&!era){vistaAntesFormas=view;if(view!=='tela')setView('tela')}else if(m!=='formas'&&era){penPts=null;if(vistaAntesFormas&&vistaAntesFormas!==view)setView(vistaAntesFormas);vistaAntesFormas=null}}
- $('#editing').innerHTML=EDITING[m];
+ $('#editing').innerHTML=EDITING[m]||'';$('#editing').hidden=!EDITING[m];
  if(m==='poses'){if(st.editPose==='neutro')st.editPose='feliz';setPose(st.editPose,true);buildPreviews();renderPoseEditor()}
  else if(m==='sim'){simReset()}
  else{clearTimeout(reactTimer);if(antes==='sim'||antes==='poses')setPose(NAV.emo,true)}
@@ -1232,40 +1288,105 @@ function setMode(m){
  atualizarGaveta();
 }
 
-/* ================= NAVEGAÇÃO: o rosto é o menu ================= */
-const NAV={parte:'resumo',espaco:'editar',emo:'neutro',...(()=>{try{return JSON.parse(localStorage.getItem('nebulosaNav')||'{}')||{}}catch(_){return{}}})()};
-const guardarNav=()=>lsSet('nebulosaNav',NAV);
-const PARTE_NOME={olho:'Olhos',pupila:'Pupilas',boca:'Boca',bochecha:'Bochechas'},PARTE_CAT={olho:'eyeShape',pupila:'pupilShape',boca:'mouthShape',bochecha:'cheekShape'};
-st.parte=NAV.parte;
-function irParte(p){const b=$(`.parte[data-parte="${p}"]`);if(!b)return;st.parte=p;NAV.parte=p;NAV.espaco='editar';guardarNav();setMode(b.dataset.m)}
-function setEspaco(e){if(e==='ceu'){NAV.espaco='ceu';guardarNav();setMode('galeria')}else irParte(NAV.parte)}
+/* ================= NAVEGAÇÃO (fase 6b): Início, Grupo, Parte e Ferramenta =================
+   Cada tela tem endereço (#/rosto/olhos/forma). Voltar, Esc, o voltar do navegador e o gesto do Android sobem um nível.
+   Voltar nunca perde trabalho: a edição já está guardada (com Desfazer). */
+const NAV={emo:'neutro',...(()=>{try{return JSON.parse(localStorage.getItem('nebulosaNav')||'{}')||{}}catch(_){return{}}})()};
+const guardarNav=()=>lsSet('nebulosaNav',{emo:NAV.emo});
+const PARTE_NOME={olho:'Olhos',pupila:'Pupilas',boca:'Boca',bochecha:'Bochechas',contorno:'Contorno',terceiro:'Terceiro olho'},PARTE_CAT={olho:'eyeShape',pupila:'pupilShape',boca:'mouthShape',bochecha:'cheekShape'};
+const ROTA_PARTE={olhos:'olho',pupilas:'pupila',boca:'boca',bochechas:'bochecha',contorno:'contorno',terceiro:'terceiro'},PARTE_ROTA=Object.fromEntries(Object.entries(ROTA_PARTE).map(([r,p])=>[p,r]));
+const FAIXA_DA_PARTE={olho:'olhos',pupila:'pupilas',boca:'boca',bochecha:'bochechas',contorno:'contorno',terceiro:'rosto'};
+const NOMES={rosto:'Rosto',corpo:'Corpo',jeito:'Jeito de ser',ceu:'Céu',olhos:'Olhos',pupilas:'Pupilas',boca:'Boca',bochechas:'Bochechas',contorno:'Contorno',terceiro:'Terceiro olho',forma:'Forma',cor:'Cor',efeitos:'Efeitos',animar:'Animar',case:'Case e cor',material:'Material',personalidade:'Personalidade',emocoes:'Emoções',ficha:'Ficha do bicho',especie:'Regras da espécie',testar:'Testar'};
+const GRUPOS={rosto:['olhos','pupilas','boca','bochechas','contorno','terceiro'],corpo:['case','material'],jeito:['personalidade','emocoes']};
+const temSlot=p=>SLOTS.includes(p),fersDaParte=p=>temSlot(p)?['forma','cor','efeitos','animar']:['animar'];
+st.parte='olho';let rotaAtual=null;
+const segs=r=>r.split('/').filter(Boolean),pai=r=>'/'+segs(r).slice(0,-1).join('/');
+function rotaDoEndereco(){let h='';try{h=decodeURIComponent(location.hash.replace(/^#/,''))}catch(_){}return'/'+segs(h).join('/')}
+function irRota(r,trocar){if(r===rotaAtual&&!trocar)return;history[trocar?'replaceState':'pushState']({de:rotaAtual},'','#'+r);aplicarRota()}
+// sobe um nível; se viemos de lá, é o mesmo que o voltar do navegador (a pilha fica certa no Android)
+function voltar(){if(rotaAtual==='/'||rotaAtual==null)return;const p=pai(rotaAtual);if(history.state&&history.state.de===p)history.back();else irRota(p,true)}
+const rolagem={}; // ao voltar, a tela de cima reaparece na mesma rolagem
+function aplicarRota(){if(rotaAtual!=null)rolagem[rotaAtual]=scrollY;let r=rotaDoEndereco(),s=segs(r),[g,p,f]=s,nivel='inicio',modo='inicio';
+ if(!s.length){}
+ else if(s.length===1&&g==='ceu'){nivel='grupo';modo='galeria'}
+ else if(s.length===1&&({ficha:1,especie:1,testar:1})[g]){nivel='parte';modo={ficha:'criar',especie:'especie',testar:'sim'}[g]}
+ else if(s.length===1&&GRUPOS[g]){nivel='grupo';modo='grupo'}
+ else if(g==='rosto'&&ROTA_PARTE[p]&&s.length===2){nivel='parte';modo='parte';st.parte=ROTA_PARTE[p]}
+ else if(g==='rosto'&&ROTA_PARTE[p]&&s.length===3&&fersDaParte(ROTA_PARTE[p]).includes(f)){nivel='ferramenta';st.parte=ROTA_PARTE[p];modo=f==='forma'||f==='efeitos'?'formas':'poses'}
+ else if(g==='corpo'&&s.length===2&&(p==='case'||p==='material')){nivel='ferramenta';modo='corpo'}
+ else if(g==='jeito'&&s.length===2&&p==='personalidade'){nivel='parte';modo='pers'}
+ else if(g==='jeito'&&s.length===2&&p==='emocoes'){nivel='ferramenta';modo='poses'}
+ else{history.replaceState(null,'','#/');r='/';s=[];g=p=f=undefined}
+ rotaAtual=r;const app=$('.app');app.dataset.nivel=nivel;
+ if(modo==='grupo')renderGrupo(g);
+ $('[data-mode=corpo]').dataset.sub=g==='corpo'?p:'';
+ $('[data-mode=poses]').dataset.fer=g==='rosto'?f||'':'';
+ TL.destaque=g==='rosto'&&f?FAIXA_DA_PARTE[st.parte]:null;
+ setMode(modo);
+ if(g==='rosto'&&f==='forma')abrirFormas(true);
+ else if(g==='rosto'&&f==='efeitos')abrirFormas(true,'#mFxT');
+ else if(g==='rosto'&&f==='cor'){const arr=SP.emocoes[st.editPose].faixas[TL.destaque]||[];TL.sel=arr.length?{f:TL.destaque,i:0}:null;TL.t=0;renderPoseEditor()}
+ renderMigalhas(s);$('#voltar').hidden=!s.length;$('#marca').hidden=!!s.length;$('#ferBar').hidden=nivel!=='ferramenta';
+ zoomPalco(modo==='parte'||(g==='rosto'&&modo==='poses')?st.parte:null);
+ document.title=s.length?'Nebulosa: '+NOMES[s[s.length-1]]:'Nebulosa';
+ const foco=document.activeElement;if(!foco||foco===document.body||foco.closest('[hidden]'))$('.app').focus({preventScroll:true});
+ const y=rolagem[r]||0;requestAnimationFrame(()=>scrollTo(0,y));
+}
+function renderMigalhas(s){const el=$('#migalhas');if(!s.length){el.innerHTML='';return}
+ el.innerHTML=[['/','Início'],...s.map((x,i)=>['/'+s.slice(0,i+1).join('/'),NOMES[x]||x])].map(([r,n],i,a)=>i===a.length-1?`<span class="mgAqui" aria-current="page">${esc(n)}</span>`:`<a href="#${r}" data-ir="${r}">${esc(n)}</a><span class="mgSep" aria-hidden="true">/</span>`).join('')}
+function dicaDe(g,x){const ph=st.ph;
+ if(g==='rosto'){const sl=ROTA_PARTE[x];if(temSlot(sl)){const eu=formaDoBicho(sl,formasDaParte(sl));return eu?eu.name:ph.cat[PARTE_CAT[sl]]||''}return sl==='contorno'?'Contorno '+ph.cat.contour:ph.rare.terceiro?'Este bicho tem':'Raro: poucos bichos têm'}
+ if(x==='case')return'Cor do corpo, argola e bochechas do case';if(x==='material'){const m=MATERIAIS.find(m=>m.id===BODY.material);return m?m.n:''}
+ if(x==='personalidade')return'Arquétipo '+SP.arquetipos[st.arch].nome;if(x==='emocoes'){const n=Object.keys(SP.emocoes).length;return n+' emoções'}return''}
+function renderGrupo(g){$('#grupoT').textContent=NOMES[g];
+ $('#grupoEscolhas').innerHTML=GRUPOS[g].map(x=>`<button class="escolha" type="button" data-ir="/${g}/${x}">${g==='rosto'?`<span class="mini" aria-hidden="true"><canvas width="96" height="96" data-mini="${ROTA_PARTE[x]}"></canvas></span>`:''}<span class="eT">${NOMES[x]}</span><span class="eH">${esc(dicaDe(g,x))}</span></button>`).join('');
+ if(g==='rosto')requestAnimationFrame(desenharMinis)}
+// miniatura: o rosto deste bicho (desenho estático, como o teste dourado) aproximado na parte
+function desenharMinis(){for(const c of $$('#grupoEscolhas canvas[data-mini]')){const z=centroDe(c.dataset.mini);drawFace(c.getContext('2d'),96,st.ph.base,st.ph,0,1,0,staticMorph(st.ph));
+ if(z)c.style.transform=`scale(${z.s*1.6}) translate(${(-(z.c[0]-206)/412*100).toFixed(2)}%,${(-(z.c[1]-206)/412*100).toFixed(2)}%)`}}
+const ZOOM={olho:1.25,pupila:1.5,boca:1.7,bochecha:1.2,contorno:1,terceiro:1.8};
+function centroDe(p){if(!st.ph)return null;const P=partesNoPalco(),a=P[p];if(!a||!a.length)return null;return{c:[a.reduce((s,z)=>s+z[0],0)/a.length,a.reduce((s,z)=>s+z[1],0)/a.length],s:ZOOM[p]||1}}
+// entrar aproxima o palco na parte; voltar afasta (240 ms, só transform; instantâneo com reduzir movimento)
+function zoomPalco(p){const d=$('#device'),z=p&&view==='tela'?centroDe(p):null,V=viewBox(),W=V.x1-V.x0;
+ d.style.setProperty('--zs',z?z.s:1);d.style.setProperty('--zx',z?(-(z.c[0]-206)/W*100).toFixed(2)+'%':'0%');d.style.setProperty('--zy',z?(-(z.c[1]-206)/W*100).toFixed(2)+'%':'0%')}
 // as formas da categoria como a biblioteca de Formas vê (mesmas chances e níveis)
 function formasDaParte(sl){const ft=fTipo;fTipo=sl;try{return itensForma()}finally{fTipo=ft}}
 function formaDoBicho(sl,L){const id=st.ph[SLOT_PH[sl]];return id&&SP.formas[id]?L.find(i=>i.kind==='draw'&&i.ref===id):L.find(i=>i.kind==='sys'&&i.name===st.ph.cat[PARTE_CAT[sl]])}
 function renderParte(){const sl=st.parte,ph=st.ph;if(!PARTE_NOME[sl])return;
  $('#parteT').textContent=PARTE_NOME[sl];
+ for(const b of $$('#parteFer [data-fer]'))b.hidden=!fersDaParte(sl).includes(b.dataset.fer);
+ $('#pTrocar').hidden=!temSlot(sl);$('#parteBoch').hidden=sl!=='bochecha';
+ if(!temSlot(sl)){// contorno e terceiro olho: não têm forma desenhada; mostram o traço e a chance na espécie
+  const G=sl==='contorno'?SP.forma.find(x=>x.id==='contour'):null,R=sl==='terceiro'?SP.raridades.find(x=>x.id==='terceiro'):null;
+  $('#parteTem').innerHTML=`<dl class="tem"><dt>${sl==='contorno'?'Contorno':'Terceiro olho'}</dt><dd>${esc(sl==='contorno'?ph.cat.contour:ph.rare.terceiro?'sim':'não')}</dd></dl>`;
+  $('#parteEspH').textContent=sl==='contorno'?'Tipos de contorno e a chance de cada um no PETG.':'Chance de nascer com o terceiro olho.';
+  $('#parteEsp').innerHTML=G?G.opcoes.map((o,k)=>`<li${o===ph.cat.contour?' class="eu" aria-current="true"':''}><span class="nm">${esc(o)}</span><span class="tier ${(G.niveis||[])[k]||'comum'}">${TIER_NOME[(G.niveis||[])[k]||'comum']}</span><span class="pct">${G.petg[k]}%</span></li>`).join(''):R?`<li><span class="nm">${esc(R.nome)}</span><span class="tier ${R.nivel}">${TIER_NOME[R.nivel]}</span><span class="pct">${R.petg}%</span></li>`:'';return}
  const L=formasDaParte(sl),eu=formaDoBicho(sl,L),on=L.filter(i=>i.on),c=ph.cat;
  const linhas=[['Forma',eu?`${esc(eu.name)} <span class="tier ${eu.nv}">${TIER_NOME[eu.nv]}</span>`:esc(c[PARTE_CAT[sl]]||'')]];
  if(sl==='olho')linhas.push(['Contorno',esc(c.contour)]);
  if(sl==='bochecha')linhas.push(['Cor',esc(c.cheekColor)]);
  $('#parteTem').innerHTML=`<dl class="tem">${linhas.map(([k,v])=>`<dt>${k}</dt><dd>${v}</dd>`).join('')}</dl>`;
- $('#parteEspH').textContent=`${on.length} ${on.length===1?'forma pode':'formas podem'} sair, ${L.length-on.length} fora da geração. Os pesos por raridade ficam em Regras da espécie.`;
+ $('#parteEspH').textContent=`${on.length} ${on.length===1?'forma pode':'formas podem'} sair, ${L.length-on.length} fora da geração. Os pesos por raridade ficam em Regras da espécie (menu ⋯).`;
  $('#parteEsp').innerHTML=on.map(i=>`<li${i===eu?' class="eu" aria-current="true"':''}><span class="nm">${esc(i.name)}</span><span class="tier ${i.nv}">${TIER_NOME[i.nv]}</span><span class="pct" title="${esc(i.info.tit)}">${esc(i.info.txt)}</span></li>`).join('');
- $('#parteBoch').hidden=sl!=='bochecha';
 }
 // abre o editor de formas na categoria da parte; com "este" seleciona a forma deste bicho
-function abrirFormas(este,foco){const sl=st.parte;if(!PARTE_NOME[sl])return;setMode('formas');$(`#fTipo button[data-t="${sl}"]`).click();
+function abrirFormas(este,foco){const sl=st.parte;if(!temSlot(sl))return;if(st.mode!=='formas')setMode('formas');$(`#fTipo button[data-t="${sl}"]`).click();
  if(este){const eu=formaDoBicho(sl,formasDaParte(sl));if(eu){renderShapeList();selecionarForma(eu.kind,eu.ref)}}
  const alvo=foco&&$(foco);if(alvo){alvo.scrollIntoView({block:'nearest'});alvo.focus()}}
-function voltarRosto(){irParte(NAV.parte)}
-$('#partes').addEventListener('click',e=>{const b=e.target.closest('.parte');if(b)irParte(b.dataset.parte)});
-$('#espaco').addEventListener('click',e=>{const b=e.target.closest('button');if(b)setEspaco(b.dataset.e)});
-$('#testar').addEventListener('click',()=>setMode('sim'));
-$('#emoAjustar').addEventListener('click',()=>setMode('poses'));
-$('#pDesenho').addEventListener('click',()=>abrirFormas(true));
-$('#pTrocar').addEventListener('click',()=>abrirFormas(false,'#fList'));
-$('#pFx').addEventListener('click',()=>abrirFormas(true,'#mFxT'));
-$('#fVoltar').addEventListener('click',voltarRosto);
+// Trocar forma: troca rápida só para ver no bicho (o DNA continua decidindo); passa pelas formas desenhadas da parte
+let trocaIdx=-1;
+$('#pTrocar').addEventListener('click',()=>{const sl=st.parte,L=formasDaParte(sl).filter(i=>i.kind==='draw'&&SHAPES[i.ref]);if(!L.length)return;trocaIdx=(trocaIdx+1)%L.length;PREVIEW_SHAPE={slot:sl,id:L[trocaIdx].ref};toast(`Vendo ${L[trocaIdx].name} no bicho. O DNA continua decidindo a forma.`)});
+document.addEventListener('click',e=>{const a=e.target.closest('[data-ir]');if(!a)return;e.preventDefault();const m=a.closest('[popover]');if(m)m.hidePopover();irRota(a.dataset.ir)});
+$('#parteFer').addEventListener('click',e=>{const b=e.target.closest('[data-fer]');if(b)irRota(rotaAtual+'/'+b.dataset.fer)});
+$('#voltar').addEventListener('click',voltar);$('#pronto').addEventListener('click',voltar);
+$('#rollCorpo').addEventListener('click',()=>{genBody();if(view!=='chaveiro')setView('chaveiro')});
+$('#menuMais').addEventListener('click',e=>{if(e.target.closest('.menuItem')&&!e.target.hasAttribute('popovertarget'))$('#menuMais').hidePopover()});
+$('#menuExportar').addEventListener('click',()=>irRota('/especie'));
+{const dlg=$('#dlgRestaurar'),inp=$('#dlgRestIn');
+ $('#menuRestaurar').addEventListener('click',()=>{inp.value='';$('#resetSp').disabled=true;dlg.showModal();inp.focus()});
+ inp.addEventListener('input',()=>{$('#resetSp').disabled=inp.value.trim().toLowerCase()!=='restaurar'});
+ $('#dlgRestNao').addEventListener('click',()=>dlg.close());
+ $('#resetSp').addEventListener('click',()=>dlg.close())}
 /* o palco é o menu: regiões de toque a partir das posições que o rosto já tem (só leitura) */
 function partesNoPalco(){const v=main.values(),ph=st.ph,c=206,R=ph.rare,ck=ph.cheek,a=ck.angle*Math.PI/180,d=206+ck.out,rb=ck.size*(.82+.36*clamp(v.blush,0,1));
  // forma desenhada ativa: a caixa dos pontos dela (o olho pode passar do tamanho base)
@@ -1276,9 +1397,12 @@ function partesNoPalco(){const v=main.values(),ph=st.ph,c=206,R=ph.rare,ck=ph.ch
  const base=R.ciclope?[[c,c+v.eyeY+6,v.eyeW*1.6,v.eyeH*1.6]]:[[c-gap/2,c+v.eyeY,v.eyeW,v.eyeH],[c+gap/2,c+v.eyeY,v.eyeW*ph.eyeR.scale,v.eyeH*ph.eyeR.scale]];
  return{olho:olhos,pupila:base.map(([x,y,w,h])=>[x+v.gazeX*w*.3,y+v.gazeY*h*.3,Math.min(w,h)*clamp(v.pupil,.15,.95)*.75,Math.min(w,h)*clamp(v.pupil,.15,.95)*.75]),
   boca:[[c,c+v.mouthY,Math.max(v.mouthW*.6,26),Math.max(18,22+v.mouthOpen*20)]],
-  bochecha:[-1,1].map(s=>[c+s*Math.cos(a)*d,c+Math.sin(a)*d,rb,rb])}}
+  bochecha:[-1,1].map(s=>[c+s*Math.cos(a)*d,c+Math.sin(a)*d,rb,rb]),
+  contorno:[[c,c,200,200]],
+  terceiro:R.terceiro?[[c,c+v.eyeY-(R.ciclope?v.eyeH*1.6:v.eyeH)*.95-26,24,24]]:[]}}
 const dentro=(x,y,[cx,cy,rx,ry])=>((x-cx)/rx)**2+((y-cy)/ry)**2<=1;
 function parteEm(e){const r=cv.getBoundingClientRect(),V=viewBox(),x=V.x0+(e.clientX-r.left)/r.width*(V.x1-V.x0)+206,y=V.y0+(e.clientY-r.top)/r.height*(V.y1-V.y0)+206,P=partesNoPalco(),dist=Math.hypot(x-206,y-206);
+ if(P.terceiro.some(z=>dentro(x,y,z)))return'terceiro';
  if(P.pupila.some(z=>dentro(x,y,z)))return'pupila';
  for(const k of ['olho','boca','bochecha'])if(P[k].some(z=>dentro(x,y,z)))return k;
  if(dist>206&&dist<=206+BEZ+12)return'corpo';
@@ -1305,16 +1429,16 @@ addEventListener('keydown',e=>{
   if(e.key.toLowerCase()==='s'&&!e.altKey){e.preventDefault();$('#fSimetria').click();return}
   if(e.key==='/'){e.preventDefault();$('#fBusca').focus();$('#fBusca').select();return}
   if(e.key==='Enter'&&penPts){e.preventDefault();penFechar();return}
-  if(e.key==='Escape'){if(!penPts&&!fMulti.size&&fAnchor<0){voltarRosto();return}penPts=null;fMulti=new Set();fAnchor=-1;edDraw();return}
+  if(e.key==='Escape'){if(!penPts&&!fMulti.size&&fAnchor<0){voltar();return}penPts=null;fMulti=new Set();fAnchor=-1;edDraw();return}
   if((e.key==='Delete'||e.key==='Backspace')&&(fAnchor>=0||fMulti.size)){e.preventDefault();apagarPontos(fMulti.size?[...fMulti]:[fAnchor]);return}
   if(e.key.startsWith('Arrow')&&(e.target===document.body||e.target===edCv)){e.preventDefault();const d=e.shiftKey?.1:.02;nudge(e.key==='ArrowLeft'?-d:e.key==='ArrowRight'?d:0,e.key==='ArrowUp'?-d:e.key==='ArrowDown'?d:0);return}}
  const k=e.key.toLowerCase();
  if(st.mode==='formas')return;
- if(e.key==='Escape'&&document.body.classList.contains('foco')){document.body.classList.remove('foco');return}
- if(k==='g'){setEspaco(st.mode==='galeria'?'editar':'ceu');return}if(k==='n'){roll();return}
- if(k==='b'){irParte('corpo');genBody();return}if(k==='r'){explore();return}
+ if(e.key==='Escape'){if(document.querySelector(':popover-open,dialog[open]'))return;if(document.body.classList.contains('foco'))document.body.classList.remove('foco');else voltar();return}
+ if(k==='g'){irRota(rotaAtual==='/ceu'?'/':'/ceu');return}if(k==='n'){roll();return}
+ if(k==='b'){$('#rollCorpo').click();return}if(k==='r'){explore();return}
  if(k==='f'){document.body.classList.toggle('foco');return}if(k===' '){e.preventDefault();$('#idle').click();return}
- const i=+e.key-1;if(e.key>='1'&&e.key<='4')irParte(['olho','pupila','boca','bochecha'][i]);
+ const i=+e.key-1;if(e.key>='1'&&e.key<='4')irRota('/rosto/'+['olhos','pupilas','boca','bochechas'][i]);
 });
 
 /* ================= CRIAR ================= */
@@ -1497,7 +1621,7 @@ function avaliarClipe(id,ms){const e=SP.emocoes&&SP.emocoes[id];if(!e)return{d:(
 function phComCor(ph,cor){const ks=Object.keys(cor);if(!ks.length)return ph;const col={...ph.col};let cheek=ph.cheek;
  for(const k of ks){const [a,b,x]=cor[k],base=k==='cheek'?ph.cheek.col:col[k],c=hexMix(a||base,b||base,clamp(x,0,1));/* a curva elástica passa de 1; a cor não pode */if(k==='cheek')cheek={...cheek,col:c,col2:c};else{col[k]=c;if(k==='pupil'&&col.pupil2)col.pupil2=c}}
  return{...ph,col,cheek}}
-const TL={t:0,tocando:false,desde:0,sel:null};
+const TL={t:0,tocando:false,desde:0,sel:null,destaque:null};
 // mexer num controle grava (ou cria) o quadro da faixa no tempo marcado
 function gravarQuadro(id,k,v){const e=SP.emocoes[id],F=faixaDe(k);if(!e||!F)return;const arr=e.faixas[F.id]||(e.faixas[F.id]=[]);const t=e.dur?Math.round(TL.t):0;
  let q=arr.find(x=>Math.abs(x.t-t)<1);const novo=!q;
@@ -1511,7 +1635,7 @@ function renderTL(){const id=st.editPose,e=SP.emocoes[id];if(!e)return;
  const sc=$('#tlScrub');sc.max=e.dur||0;sc.value=Math.min(TL.t,e.dur);sc.disabled=!e.dur;$('#tlPlay').disabled=!e.dur;$('#tlPlay').textContent=TL.tocando?'Parar':'Tocar';
  $('#tlAgora').textContent=Math.round(TL.t)+' ms';
  const pct=t=>e.dur?t/e.dur*100:0;
- $('#tl').innerHTML=faixas().map(F=>{const arr=e.faixas[F.id]||[];return`<div class="tlRow"><span class="tlNome">${F.nome}</span><div class="tlPista" data-f="${F.id}">${arr.map((q,i)=>`<button class="tlKfB" type="button" data-f="${F.id}" data-i="${i}" style="left:${pct(q.t)}%" aria-pressed="${!!(TL.sel&&TL.sel.f===F.id&&TL.sel.i===i)}" aria-label="Quadro de ${F.nome} em ${q.t} ms" title="${F.nome}, ${q.t} ms"></button>`).join('')}<i class="tlCab" style="left:${pct(TL.t)}%"></i></div></div>`}).join('');
+ $('#tl').innerHTML=faixas().map(F=>{const arr=e.faixas[F.id]||[];return`<div class="tlRow${F.id===TL.destaque?' dest':''}"><span class="tlNome">${F.nome}</span><div class="tlPista" data-f="${F.id}">${arr.map((q,i)=>`<button class="tlKfB" type="button" data-f="${F.id}" data-i="${i}" style="left:${pct(q.t)}%" aria-pressed="${!!(TL.sel&&TL.sel.f===F.id&&TL.sel.i===i)}" aria-label="Quadro de ${F.nome} em ${q.t} ms" title="${F.nome}, ${q.t} ms"></button>`).join('')}<i class="tlCab" style="left:${pct(TL.t)}%"></i></div></div>`}).join('');
  renderQuadro()}
 function renderQuadro(){const box=$('#tlKf'),e=SP.emocoes[st.editPose],s=TL.sel,F=s&&faixas().find(x=>x.id===s.f),q=F&&e&&(e.faixas[F.id]||[])[s.i];
  if(!q){box.innerHTML='<p class="h" style="margin:0">Escolha um quadro na linha do tempo para mudar curva, cor ou forma.</p>';return}
@@ -1586,7 +1710,7 @@ async function arqRender(){if(!$('#arqThumbs'))return;arqFilter();const V=ARQ.vi
  $('#arqInfo').textContent=`${ARQ.list.length.toLocaleString('pt-BR')} DNAs guardados em ${vers} ${vers===1?'versão':'versões'} da espécie, cerca de ${kb} KB (só números).${ARQ.db?'':' Este navegador não guarda o arquivo de forma permanente.'}`;
  $('#arqPage').textContent=V.length?`Página ${ARQ.page+1} de ${np}, ${V.length.toLocaleString('pt-BR')} no filtro`:'Nada no filtro';
  const slice=V.slice(ARQ.page*PAGE,(ARQ.page+1)*PAGE),epoca=$('#arqModo').value==='epoca';
- $('#arqThumbs').innerHTML=slice.map((r,i)=>`<button data-i="${ARQ.page*PAGE+i}" aria-pressed="${ARQ.page*PAGE+i===ARQ.cur}" title="${esc(fmtCode(r.hex))}"><canvas></canvas><span class="lab">${TIER_NOME[r.tier]||''}</span></button>`).join('')||'<p class="h" style="grid-column:1/-1">Sorteie rostos no Editar ou gere um lote aqui no Céu, e eles aparecem nesta lista.</p>';
+ $('#arqThumbs').innerHTML=slice.map((r,i)=>`<button data-i="${ARQ.page*PAGE+i}" aria-pressed="${ARQ.page*PAGE+i===ARQ.cur}" title="${esc(fmtCode(r.hex))}"><canvas></canvas><span class="lab">${TIER_NOME[r.tier]||''}</span></button>`).join('')||'<p class="h" style="grid-column:1/-1">Sorteie rostos no Início ou gere um lote aqui no Céu, e eles aparecem nesta lista.</p>';
  const cvs=$$('#arqThumbs canvas');
  for(let i=0;i<slice.length;i++){const r=slice[i];const sp=epoca?(await arqSp(r.sp))||SP:SP,ph=phenotype(genome(r.hex,sp),r.arch,r.ed,sp,r.L||1);const cv=cvs[i];if(!cv||!cv.isConnected)return;const d=devicePixelRatio||1,s=cv.clientWidth||76;cv.width=cv.height=Math.round(s*d);drawFace(cv.getContext('2d'),cv.width,ph.base,ph,0,1,0,staticMorph(ph,shapesFor(sp,epoca?r.sp:'atual')))}}
 function arqGo(i){const V=ARQ.view;if(!V.length)return;ARQ.cur=clamp(i,0,V.length-1);const r=V[ARQ.cur];const pg=Math.floor(ARQ.cur/PAGE);openDna(r.hex,r.arch,r.ed,true);$('#arqNow').textContent=`${fmtCode(r.hex)}: ${SP.arquetipos[r.arch]?SP.arquetipos[r.arch].nome:r.arch}, ${r.ed==='petg'?'PETG':'Resina'}, ${TIER_NOME[r.tier]||''} (${ARQ.cur+1} de ${V.length})`;if(pg!==ARQ.page){ARQ.page=pg;arqRender()}else $$('#arqThumbs button').forEach(b=>b.setAttribute('aria-pressed',+b.dataset.i===ARQ.cur))}
@@ -1603,7 +1727,7 @@ function runGallery(n){
  requestAnimationFrame(()=>$$('#thumbs canvas').forEach((cv,i)=>thumb(cv,shown[i].ph)));
 }
 $$('[data-n]').forEach(b=>b.addEventListener('click',()=>runGallery(+b.dataset.n)));
-$('#thumbs').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const x=gal.list[+b.dataset.i];openDna(x.hex,x.arch,st.ed);irParte('resumo')});
+$('#thumbs').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const x=gal.list[+b.dataset.i];openDna(x.hex,x.arch,st.ed);irRota('/')});
 
 /* ================= LOOP ================= */
 const cv=$('#cv'),ctx=cv.getContext('2d');
@@ -1611,7 +1735,7 @@ const cvRO=new ResizeObserver(()=>{const d=devicePixelRatio||1;cv.width=Math.rou
 cv.addEventListener('pointermove',e=>{const r=cv.getBoundingClientRect(),V=viewBox(),px=V.x0+(e.clientX-r.left)/r.width*(V.x1-V.x0),py=V.y0+(e.clientY-r.top)/r.height*(V.y1-V.y0);mouse.x=clamp(px/172,-1,1);mouse.y=clamp(py/172,-1,1);mouse.t=time});
 cv.addEventListener('pointerleave',()=>{mouse.t=-9});
 cv.addEventListener('click',e=>{if(dragMoved){dragMoved=false;return}if(st.mode==='sim'){$('#sTouch').click();return}if(st.mode==='poses'||st.mode==='formas')return;
- const p=parteEm(e);if(p==='fundo')irParte('resumo');else if(p)irParte(p)}); // tocar numa parte seleciona; no fundo, volta ao resumo do bicho
+ const p=parteEm(e);if(p==='corpo')irRota('/corpo');else if(PARTE_ROTA[p])irRota('/rosto/'+PARTE_ROTA[p])}); // atalho pelo rosto: tocar numa parte leva direto ao nível Parte dela; o anel do case leva a Corpo
 let poseVista=null,poseDesde=0,fpsMedio=60,custoT=0;
 // cabeça da linha do tempo acompanha o tempo sem redesenhar a lista
 function tlCabeca(){const em=SP.emocoes[st.editPose];if(!em||!em.dur)return;const p=Math.min(TL.t,em.dur)/em.dur*100;for(const c of $$('#tl .tlCab'))c.style.left=p+'%';$('#tlAgora').textContent=Math.round(Math.min(TL.t,em.dur))+' ms';$('#tlScrub').value=Math.min(TL.t,em.dur)}
@@ -1688,7 +1812,7 @@ for(const id of ['#arqTier','#arqArch','#arqEd','#arqModo'])$(id).addEventListen
 $('#arqThumbs').addEventListener('click',e=>{const b=e.target.closest('button');if(b)arqGo(+b.dataset.i)});
 $('#arqPrev').addEventListener('click',()=>{ARQ.page--;arqRender()});$('#arqNext').addEventListener('click',()=>{ARQ.page++;arqRender()});
 $('#arqPrevF').addEventListener('click',()=>arqGo(ARQ.cur<0?0:ARQ.cur-1));$('#arqNextF').addEventListener('click',()=>arqGo(ARQ.cur+1));
-$('#arqOpen').addEventListener('click',()=>{if(ARQ.cur>=0)irParte('resumo')});
+$('#arqOpen').addEventListener('click',()=>{if(ARQ.cur>=0)irRota('/')});
 addEventListener('keydown',e=>{if(st.mode!=='galeria'||e.target.matches('input,select,textarea'))return;if(e.key==='ArrowRight'){e.preventDefault();arqGo(ARQ.cur+1)}else if(e.key==='ArrowLeft'){e.preventDefault();arqGo(ARQ.cur<0?0:ARQ.cur-1)}});
 $('#arqCopy').addEventListener('click',async e=>{const sps={};for(const h of new Set(ARQ.list.map(r=>r.sp))){const s=await arqSp(h);if(s)sps[h]=s}copyText(e.target,JSON.stringify({versao:1,dnas:ARQ.list,especies:sps}),'Copiar arquivo (JSON)')});
 $('#arqImp').addEventListener('click',async()=>{const ta=$('#arqTa');if(ta.hidden){ta.hidden=false;ta.focus();$('#arqMsg').textContent='Cole o JSON do arquivo e clique de novo em Importar.';return}
@@ -2015,7 +2139,10 @@ rebuildAllShapes();
 // Se a espécie estava salva antes, continua "salva": a migração muda o formato, não o conteúdo.
 {const antes=hash32(JSON.stringify(SP));migrarEmocoes(SP);if(salvoEm&&salvoEm.h===antes&&hash32(JSON.stringify(SP))!==antes)guardarSalvo(salvoEm.t,salvoEm.nome)}
 rebuild();renderPoseBtns();main.snap(st.ph);renderFavs();setView(view);
-if(!SP.poses[NAV.emo])NAV.emo='neutro';setPose(NAV.emo,true);setEspaco(NAV.espaco); // reabre onde você parou
+if(!SP.poses[NAV.emo])NAV.emo='neutro';setPose(NAV.emo,true);
+// a tela vem do endereço: recarregar mantém o lugar; sem endereço, abre no Início
+if(!location.hash)history.replaceState(null,'','#/');aplicarRota();
+addEventListener('popstate',aplicarRota);addEventListener('hashchange',()=>{if(rotaDoEndereco()!==rotaAtual)aplicarRota()});
 requestAnimationFrame(frame);
 }
 </script>

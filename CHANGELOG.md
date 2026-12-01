@@ -2,6 +2,32 @@
 
 Formato: [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/). Versões do motor em semver.
 
+## [0.10.0] — 2026-12-01
+
+Fase 6b: hierarquia e navegação. Substitui a navegação da 0.7.0: o editor abre no Início e vai aprofundando em Grupo, Parte e Ferramenta, sempre com Voltar.
+
+### Adicionado
+- **Início** ("O que você quer mexer?"): o bicho no palco, 4 botões grandes (Rosto, Corpo, Jeito de ser, Céu) e **Sortear rosto** (estrela) com **Sortear corpo** (com borda) lado a lado. Sortear rosto troca só o rosto; Sortear corpo troca só material e cores do case (usa o sorteio de corpo que já existia; o sorteio `G1` não mudou).
+- **Grupo** ("Qual parte?"): Rosto = Olhos, Pupilas, Boca, Bochechas, Contorno, Terceiro olho (com miniatura do próprio bicho aproximada na parte); Corpo = Case e cor, Material; Jeito de ser = Personalidade, Emoções.
+- **Parte** ("O que fazer com ela?"): o palco aproxima na parte; botões Forma, Cor, Efeitos e Animar; "Este bicho tem" e "Na espécie"; "Trocar forma" mostra outra forma no bicho só para ver.
+- **Ferramenta** ("Como fica?"): editor de formas, efeitos, cor ou linha do tempo, com Desfazer, Refazer e **Pronto** (estrela, volta um nível). Animar e Cor abrem a linha do tempo com a faixa da parte em destaque.
+- **Voltar** no canto de cima à esquerda (44 px) e **migalhas** ("Início / Rosto / Olhos / Forma"), cada nome tocável. No celular e no tablet em pé, a migalha mostra só o nível anterior.
+- **Endereço por tela** (`#/`, `#/rosto`, `#/rosto/olhos`, `#/rosto/olhos/forma`, `#/corpo/case`, `#/jeito/emocoes`, `#/ceu`…): o voltar do navegador e o gesto de voltar do Android sobem um nível, e recarregar mantém o lugar. **Esc** também volta.
+- Ao voltar, a tela de cima reaparece na mesma rolagem.
+- Entrar aproxima o palco na parte e voltar afasta (240 ms, só `transform`; instantâneo com reduzir movimento).
+- Menu ⋯ no topo: Abrir save, Salvar save, Regras e exportar espécie, Atalhos e, por último em vermelho, Restaurar espécie padrão, que pede para escrever "restaurar".
+- `verificar.mjs`: ida Início → Rosto → Olhos → Forma pelos botões e volta com Voltar, Esc e voltar do navegador; migalha e Pronto; atalho pelo rosto; recarregar em `#/rosto/olhos`; Sortear corpo não muda o rosto e Sortear rosto não muda o corpo; uma estrela por tela; todo controle aparece em alguma tela.
+
+### Alterado
+- Saíram a lista de partes à esquerda e o seletor Editar e Céu. A Ficha do bicho (DNA, favoritos, genoma) fica num botão do Início; Regras da espécie, no menu ⋯; Testar, na doca embaixo do palco.
+- Teclas: 1 a 4 abrem Olhos, Pupilas, Boca e Bochechas; G abre o Céu (de novo, volta ao Início); B sorteia o corpo sem sair da tela.
+- Abrir save e Salvar save foram para o menu ⋯ (Ctrl+O e Ctrl+S continuam).
+- "Restaurar padrão" saiu de Regras da espécie (agora só no menu, com confirmação escrita).
+- A gaveta de emoção aparece só nas telas de emoção; as opções de comportamento (seguir mouse, vida própria, física) ficam em Testar.
+
+### Pendente (da 0.9)
+- Animação de repouso de cada forma e efeito, miniatura animada no hover, faixa de parâmetros de efeito e posição, escala e giro do rosto inteiro.
+
 ## [0.9.0] — 2026-12-01
 
 Fase 6: emoções viram clipes com linha do tempo. **Save v2.**

@@ -28,6 +28,26 @@ const DNAS = [
   { codigo: 'AB-86B0-7A17-K', arquetipo: 'ranzinza', edicao: 'resina', cobre: 'ciclope; fundo claro; efeito no olho e na boca' },
   { codigo: 'AB-B072-B51C-4', arquetipo: 'curioso', edicao: 'resina', cobre: 'terceiro olho (lendário); efeito na boca e na bochecha' },
 ];
+// telas da fase 6b: endereço, nome na migalha, módulo e quantos botões estrela (amarelos) a tela pode ter
+const TELAS = [
+  { r: '/', nome: 'Início', m: 'inicio', estrelas: 1 },
+  { r: '/rosto', nome: 'Rosto', m: 'grupo', estrelas: 0 },
+  ...['olhos', 'pupilas', 'boca', 'bochechas', 'contorno', 'terceiro'].map(p => ({ r: '/rosto/' + p, nome: { olhos: 'Olhos', pupilas: 'Pupilas', boca: 'Boca', bochechas: 'Bochechas', contorno: 'Contorno', terceiro: 'Terceiro olho' }[p], m: 'parte', estrelas: 0 })),
+  { r: '/rosto/olhos/forma', nome: 'Forma', m: 'formas', estrelas: 1 },
+  { r: '/rosto/olhos/cor', nome: 'Cor', m: 'poses', estrelas: 1 },
+  { r: '/rosto/olhos/efeitos', nome: 'Efeitos', m: 'formas', estrelas: 1 },
+  { r: '/rosto/olhos/animar', nome: 'Animar', m: 'poses', estrelas: 1 },
+  { r: '/corpo', nome: 'Corpo', m: 'grupo', estrelas: 0 },
+  { r: '/corpo/case', nome: 'Case e cor', m: 'corpo', estrelas: 1 },
+  { r: '/corpo/material', nome: 'Material', m: 'corpo', estrelas: 1 },
+  { r: '/jeito', nome: 'Jeito de ser', m: 'grupo', estrelas: 0 },
+  { r: '/jeito/personalidade', nome: 'Personalidade', m: 'pers', estrelas: 0 },
+  { r: '/jeito/emocoes', nome: 'Emoções', m: 'poses', estrelas: 1 },
+  { r: '/ceu', nome: 'Céu', m: 'galeria', estrelas: 0 },
+  { r: '/ficha', nome: 'Ficha do bicho', m: 'criar', estrelas: 0 },
+  { r: '/especie', nome: 'Regras da espécie', m: 'especie', estrelas: 0 },
+  { r: '/testar', nome: 'Testar', m: 'sim', estrelas: 0 },
+];
 // tablet alvo: XPPen Magic Drawing Pad (3:2). Até o Raphael medir, 1440×960 e 1080×720, deitado e em pé.
 const TAMANHOS = [{ w: 1440, h: 900 }, { w: 1024, h: 768 }, { w: 375, h: 812, toque: true }, { w: 768, h: 1024, toque: true },
   { w: 1440, h: 960, toque: true }, { w: 960, h: 1440, toque: true }, { w: 1080, h: 720, toque: true }, { w: 720, h: 1080, toque: true }];
@@ -603,41 +623,70 @@ async function checarEmocoes(browser, base) {
 }
 
 async function checarNavegacao(browser, base) {
-  const nome = 'O rosto é o menu: palco, atalhos e memória';
+  const nome = 'Navegação: ida e volta, endereço, atalhos e sorteios';
   const { ctx, page } = await abrirEditor(browser, base, TAMANHOS[0], 'nav');
   // posição na tela de um ponto do rosto (unidades de 412, centro em 206)
   const naTela = (fx, fy) => page.evaluate(([fx, fy]) => { const r = document.querySelector('#cv').getBoundingClientRect(), V = viewBox(); return { x: r.left + (fx - 206 - V.x0) / (V.x1 - V.x0) * r.width, y: r.top + (fy - 206 - V.y0) / (V.y1 - V.y0) * r.height }; }, [fx, fy]);
-  const ativa = () => page.evaluate(() => { const b = document.querySelector('.parte[aria-pressed="true"]'); return b ? b.dataset.parte : null; });
+  const onde = () => page.evaluate(() => location.hash);
+  const espera = () => page.waitForTimeout(250);
   try {
     const det = []; let ok = true;
+    // ida pelos botões: Início → Rosto → Olhos → Forma
+    const ida = [];
+    await page.click('.escolha[data-ir="/rosto"]'); await espera(); ida.push(await onde());
+    await page.click('.escolha[data-ir="/rosto/olhos"]'); await espera(); ida.push(await onde());
+    await page.click('#parteFer [data-fer="forma"]'); await espera(); ida.push(await onde());
+    const idaOk = ida.join(' ') === '#/rosto #/rosto/olhos #/rosto/olhos/forma'; if (!idaOk) ok = false;
+    det.push(`ida pelos botões: ${ida.join(' → ')}${idaOk ? '' : ' — ERRADO'}`);
+    // volta: botão Voltar, Esc e o voltar do navegador (o mesmo do gesto do Android)
+    await page.click('#voltar'); await espera(); const v1 = await onde();
+    await page.locator('body').focus(); await page.keyboard.press('Escape'); await espera(); const v2 = await onde();
+    await page.evaluate(() => history.back()); await espera(); const v3 = await onde();
+    const voltaOk = v1 === '#/rosto/olhos' && v2 === '#/rosto' && v3 === '#/'; if (!voltaOk) ok = false;
+    det.push(`volta: Voltar → ${v1}, Esc → ${v2}, voltar do navegador → ${v3}${voltaOk ? '' : ' — ERRADO'}`);
+    // migalha pula direto; Pronto volta um nível
+    await page.evaluate(() => irRota('/rosto/boca/animar')); await espera();
+    await page.click('#migalhas a[data-ir="/rosto"]'); await espera(); const m1 = await onde();
+    await page.evaluate(() => irRota('/rosto/boca/animar')); await espera(); await page.click('#pronto'); await espera(); const m2 = await onde();
+    const migOk = m1 === '#/rosto' && m2 === '#/rosto/boca'; if (!migOk) ok = false;
+    det.push(`migalha "Rosto" → ${m1}; Pronto → ${m2}${migOk ? '' : ' — ERRADO'}`);
+    // atalho pelo rosto: no Início, tocar no olho vai para Olhos; no anel do case vai para Corpo
+    await page.evaluate(() => irRota('/')); await page.waitForTimeout(400);
     const P = await page.evaluate(() => partesNoPalco());
-    const alvos = [['olho', P.olho[0][0] - P.olho[0][2] * 0.6, P.olho[0][1]], ['pupila', P.pupila[0][0], P.pupila[0][1]], ['boca', P.boca[0][0], P.boca[0][1]], ['bochecha', P.bochecha[1][0] - 10, P.bochecha[1][1] - 10], ['resumo', 206, 395]];
-    const errados = [];
-    for (const [k, fx, fy] of alvos) { const p = await naTela(fx, fy); await page.mouse.click(p.x, p.y); await page.waitForTimeout(150); const a = await ativa(); if (a !== k) errados.push(`${k}→${a}`); }
-    if (errados.length) ok = false;
-    det.push(errados.length ? `tocar no palco escolheu errado: ${errados.join(', ')}` : 'tocar no palco: olho, pupila, boca, bochecha e fundo (resumo) certos');
+    const toques = [];
+    for (const [esp, fx, fy] of [['#/rosto/olhos', P.olho[0][0] - P.olho[0][2] * 0.6, P.olho[0][1]], ['#/rosto/boca', P.boca[0][0], P.boca[0][1]], ['#/corpo', 206, 206 - 206 - 20]]) {
+      await page.evaluate(() => irRota('/')); await page.waitForTimeout(350); const p = await naTela(fx, fy); await page.mouse.click(p.x, p.y); await espera(); const h = await onde(); if (h !== esp) toques.push(`${esp}→${h}`);
+    }
+    if (toques.length) ok = false; det.push(toques.length ? `tocar no rosto foi para o lugar errado: ${toques.join(', ')}` : 'tocar no rosto: olho → Olhos, boca → Boca, anel do case → Corpo');
+    // recarregar mantém o lugar
+    await page.evaluate(() => irRota('/rosto/olhos')); await espera();
+    await page.reload({ waitUntil: 'load' }); await page.waitForFunction(() => typeof aplicarRota === 'function'); await page.waitForTimeout(400);
+    const rec = await page.evaluate(() => ({ h: location.hash, modo: document.querySelector('.app').dataset.modo, t: document.querySelector('#parteT').textContent }));
+    const recOk = rec.h === '#/rosto/olhos' && rec.modo === 'parte' && rec.t === 'Olhos'; if (!recOk) ok = false;
+    det.push(`recarregar em #/rosto/olhos: ${rec.h}, módulo ${rec.modo}, título ${rec.t}${recOk ? '' : ' — PERDEU O LUGAR'}`);
+    // Sortear corpo não muda o rosto; Sortear rosto não muda o corpo
+    await page.evaluate(() => irRota('/')); await espera();
+    const ler = () => page.evaluate(() => ({ dna: document.querySelector('#stCode').textContent, corpo: document.querySelector('#bCode').textContent }));
+    const a0 = await ler(); await page.click('#rollCorpo'); await espera(); const a1 = await ler(); await page.click('#roll'); await espera(); const a2 = await ler();
+    const sortOk = a1.dna === a0.dna && a1.corpo !== a0.corpo && a2.corpo === a1.corpo && a2.dna !== a1.dna; if (!sortOk) ok = false;
+    det.push(`Sortear corpo: DNA ${a1.dna === a0.dna ? 'igual' : 'MUDOU'}, corpo ${a0.corpo} → ${a1.corpo}; Sortear rosto: corpo ${a2.corpo === a1.corpo ? 'igual' : 'MUDOU'}, DNA ${a1.dna} → ${a2.dna}`);
+    // atalhos
     await page.locator('body').focus();
-    await page.keyboard.press('3'); const k3 = await ativa();
-    await page.keyboard.press('g'); const ceu = await page.evaluate(() => document.querySelector('#espaco [data-e="ceu"]').getAttribute('aria-pressed') === 'true' && !document.querySelector('[data-mode="galeria"]').hidden);
-    await page.keyboard.press('g'); const volta = await ativa();
+    await page.keyboard.press('3'); const k3 = await onde();
+    await page.keyboard.press('g'); const kg = await onde(); await page.keyboard.press('g'); const kg2 = await onde();
     await page.keyboard.press('f'); const foco = await page.evaluate(() => document.body.classList.contains('foco'));
     await page.keyboard.press('Escape'); const semFoco = await page.evaluate(() => !document.body.classList.contains('foco'));
-    const atOk = k3 === 'boca' && ceu && volta === 'boca' && foco && semFoco; if (!atOk) ok = false;
-    det.push(`atalhos: 3→${k3}, G→Céu ${ceu ? 'ok' : 'NÃO'}, G de novo→${volta}, F esconde ${foco ? 'ok' : 'NÃO'}, Esc mostra ${semFoco ? 'ok' : 'NÃO'}`);
-    // o rosto nunca fica coberto: o centro do palco é o próprio palco em todo módulo do Editar
-    const cobertos = [];
-    for (const p of ['resumo', 'olho', 'pupila', 'boca', 'bochecha', 'corpo', 'pers', 'especie']) {
-      await page.evaluate(p => irParte(p), p); await page.waitForTimeout(80);
-      const livre = await page.evaluate(() => { const r = document.querySelector('#device').getBoundingClientRect(), el = document.elementFromPoint(r.left + r.width / 2, Math.min(r.top + r.height / 2, innerHeight - 2)); return !!(el && el.closest('#device')); });
-      if (!livre) cobertos.push(p);
+    const atOk = k3 === '#/rosto/boca' && kg === '#/ceu' && kg2 === '#/' && foco && semFoco; if (!atOk) ok = false;
+    det.push(`atalhos: 3 → ${k3}, G → ${kg}, G de novo → ${kg2}, F esconde ${foco ? 'ok' : 'NÃO'}, Esc mostra ${semFoco ? 'ok' : 'NÃO'}`);
+    // todos os controles das abas antigas alcançáveis: cada controle com id aparece em alguma tela
+    const vistos = new Set();
+    for (const t of TELAS) {
+      await page.evaluate(r => irRota(r), t.r); await page.waitForTimeout(120);
+      for (const id of await page.evaluate(() => [...document.querySelectorAll('.panel [id]:is(button,input,select,textarea), .stage [id]:is(button,input,select)')].filter(el => el.getClientRects().length && !el.closest('[hidden]')).map(el => el.id))) vistos.add(id);
     }
-    if (cobertos.length) ok = false; det.push(cobertos.length ? `rosto coberto em: ${cobertos.join(', ')}` : 'rosto descoberto em todos os módulos');
-    // reabrir lembra a parte e a emoção
-    await page.evaluate(() => { irParte('pers'); document.querySelector('.pose[data-p="feliz"]').click(); });
-    await page.reload({ waitUntil: 'load' }); await page.waitForFunction(() => typeof setMode === 'function'); await page.waitForTimeout(300);
-    const lembra = { parte: await ativa(), emo: await page.textContent('#poseName') };
-    const memOk = lembra.parte === 'pers' && /Feliz/.test(lembra.emo); if (!memOk) ok = false;
-    det.push(`reabrir: parte ${lembra.parte}, emoção ${lembra.emo}${memOk ? '' : ' — ESQUECEU'}`);
+    const nunca = await page.evaluate(v => [...document.querySelectorAll('.panel [id]:is(button,input,select,textarea), .stage [id]:is(button,input,select)')]
+      .filter(el => !v.includes(el.id) && el.type !== 'file' && !el.hidden && !el.closest('#tlKf,#fSysAct,#fTracoRow,[id^=pn-],[id^=pd-]') && el.closest('[data-mode]') && !el.parentElement.closest('[hidden]:not([data-mode])')).map(el => el.id), [...vistos]);
+    if (nunca.length) ok = false; det.push(nunca.length ? `controles que nenhuma tela mostra: ${nunca.join(', ')}` : `${vistos.size} controles alcançáveis pelas telas`);
     registrar(nome, ok, det);
   } finally { await ctx.close(); }
 }
@@ -646,27 +695,24 @@ async function checarNavegacao(browser, base) {
    5. Abas / espaços: cada um abre, sem erro e sem id repetido; prints nos dois tamanhos
    ===================================================================== */
 async function checarAbas(browser, base, tam) {
-  const nome = `Abas abrem em ${tam.w}×${tam.h}`;
+  const nome = `Telas abrem em ${tam.w}×${tam.h}`;
   const { ctx, page } = await abrirEditor(browser, base, tam, `abas-${tam.w}`);
   try {
-    // fase 5: não há abas; cada ponto de navegação ([data-nav], na ordem do número) leva a um módulo
-    const abas = await page.$$eval('[data-nav]', els => els.map(e => ({ ordem: +e.dataset.nav, nome: (e.firstChild && e.firstChild.textContent || e.textContent || '').trim(), m: e.dataset.m || null, controla: e.getAttribute('aria-controls') })).sort((a, b) => a.ordem - b.ordem));
-    if (!abas.length) { registrar(nome, false, ['nenhum ponto de navegação [data-nav] encontrado']); return; }
+    // fase 6b: cada tela tem endereço; o teste visita todas e confere o módulo, a migalha e as estrelas
+    const abas = TELAS;
     if (!SEM_PRINTS) await fsp.mkdir(PASTA_PRINTS, { recursive: true });
     const det = []; let ok = true;
     const medirContraste = tam === TAMANHOS[0], contraste = [], design = [];
     if (medirContraste) await checarFoco(page);
     for (const [n, aba] of abas.entries()) {
       const errosAntes = errosPagina.length;
-      const alvo = page.locator(`[data-nav="${aba.ordem}"]`);
-      // um botão de dentro de um módulo (Editar desenho, Ajustar emoção) só aparece a partir do rosto
-      if (!(await alvo.isVisible())) await page.evaluate(() => voltarRosto());
-      if (!(await alvo.isVisible())) await page.evaluate(() => irParte('olho'));
-      await alvo.click();
+      await page.evaluate(r => irRota(r), aba.r);
       await page.waitForTimeout(600);
-      const e = await page.evaluate(({ ordem, m, controla }) => {
-        const tab = document.querySelector(`[data-nav="${ordem}"]`);
-        const painel = controla ? document.getElementById(controla) : (m ? document.querySelector(`[data-mode="${m}"]`) : null);
+      const e = await page.evaluate(({ m, nome, estrelas }) => {
+        const painel = document.querySelector(`[data-mode="${m}"]`);
+        const amarelo = getComputedStyle(document.documentElement).getPropertyValue('--accent').trim().replace('#', ''), n = parseInt(amarelo, 16), rgb = `rgb(${n >> 16 & 255}, ${n >> 8 & 255}, ${n & 255})`;
+        const cheios = [...document.querySelectorAll('button')].filter(b => b.getClientRects().length && !b.closest('[hidden],[popover]:not(:popover-open)') && getComputedStyle(b).backgroundColor === rgb).map(b => b.textContent.trim().slice(0, 20));
+        const aqui = (document.querySelector('#migalhas .mgAqui') || {}).textContent || 'Início';
         const visivel = el => {
           if (!el || el.closest('[hidden]')) return false;
           if (getComputedStyle(el).display === 'contents') return [...el.children].some(visivel); // painel sem caixa própria: vale se algum filho aparece
@@ -675,13 +721,14 @@ async function checarAbas(browser, base, tam) {
         const ids = {};
         for (const el of document.querySelectorAll('[id]')) ids[el.id] = (ids[el.id] || 0) + 1;
         return {
-          selecionada: !tab.hasAttribute('aria-pressed') || tab.getAttribute('aria-pressed') === 'true', temPainel: !!painel, painelVisivel: visivel(painel),
+          selecionada: aqui === nome, aqui, cheios, estrelasOk: cheios.length === estrelas, temPainel: !!painel, painelVisivel: visivel(painel),
           idsRepetidos: Object.keys(ids).filter(k => ids[k] > 1), altura: document.documentElement.scrollHeight,
           rolaDeLado: document.documentElement.scrollWidth > innerWidth,
         };
       }, aba);
       const problemas = [];
-      if (!e.selecionada) problemas.push('não ficou selecionada');
+      if (!e.selecionada) problemas.push(`migalha diz "${e.aqui}"`);
+      if (!e.estrelasOk) problemas.push(`${e.cheios.length} botões amarelos na tela (esperado ${aba.estrelas}): ${e.cheios.join(', ')}`);
       if (!e.temPainel) problemas.push('painel não encontrado');
       else if (!e.painelVisivel) problemas.push('painel não ficou visível');
       if (e.idsRepetidos.length) problemas.push(`ids repetidos: ${e.idsRepetidos.join(', ')}`);
@@ -739,9 +786,9 @@ try {
   await etapa('Salvar, recarregar e abrir o save', () => checarSave(browser, base));
   await etapa('Formas: lista, ferramentas e caneta', () => checarFormas(browser, base));
   await etapa('Poses: grupos, número, duplo clique e antes/depois', () => checarPoses(browser, base));
-  await etapa('O rosto é o menu: palco, atalhos e memória', () => checarNavegacao(browser, base));
+  await etapa('Navegação: ida e volta, endereço, atalhos e sorteios', () => checarNavegacao(browser, base));
   await etapa('Emoções: save antigo migra e clipe toca', () => checarEmocoes(browser, base));
-  for (const tam of TAMANHOS) await etapa(`Abas abrem em ${tam.w}×${tam.h}`, () => checarAbas(browser, base, tam));
+  for (const tam of TAMANHOS) await etapa(`Telas abrem em ${tam.w}×${tam.h}`, () => checarAbas(browser, base, tam));
   registrar('Console sem erros', errosPagina.length === 0, errosPagina.length ? errosPagina.slice(0, 12) : ['nenhum erro em nenhuma página aberta']);
 } finally {
   await browser.close();
