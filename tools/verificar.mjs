@@ -503,6 +503,45 @@ async function checarFormas(browser, base) {
   } finally { await ctx.close(); }
 }
 
+async function checarPoses(browser, base) {
+  const nome = 'Poses: grupos, número, duplo clique e antes/depois';
+  const { ctx, page } = await abrirEditor(browser, base, TAMANHOS[0], 'poses');
+  // RIG, st e main ficam dentro do bloco do editor: a pose em edição vem do botão de pose ativo
+  const delta = k => page.evaluate(k => { saveSP(); const id = document.querySelector('.pose.on').dataset.p; return JSON.parse(localStorage.getItem('nebulosaSP')).poses[id].d[k] || 0; }, k);
+  try {
+    const det = []; let ok = true;
+    await page.evaluate(() => setMode('poses')); await page.waitForTimeout(300);
+    const g = await page.evaluate(() => ({ grupos: [...document.querySelectorAll('#poseSliders .pg .pgT')].map(e => e.textContent), sl: document.querySelectorAll('#poseSliders input[type=range]').length, rig: 22, prev: document.querySelectorAll('#prev canvas').length }));
+    if (g.grupos.length !== 6 || g.sl !== g.rig || g.prev !== 4) ok = false;
+    det.push(`grupos: ${g.grupos.join(', ')}; ${g.sl} de ${g.rig} controles; prévia com ${g.prev} rostos`);
+    // recolher um grupo esconde os controles e continua recolhido ao trocar de pose
+    await page.click('.pg[data-g="Boca"] summary');
+    await page.click('.pose:not(.on):not([data-p="neutro"])'); await page.waitForTimeout(100);
+    const fechado = await page.evaluate(() => !document.querySelector('.pg[data-g="Boca"]').open && !document.querySelector('#pd-mouthW').checkVisibility());
+    if (!fechado) ok = false; det.push(`recolher Boca: ${fechado ? 'ok, continua recolhido em outra pose' : 'NÃO recolhe'}`);
+    await page.click('.pg[data-g="Boca"] summary');
+    // número editável: 25 no campo de largura do olho = +25%
+    await page.fill('#pn-eyeW', '25'); await page.press('#pn-eyeW', 'Enter');
+    const v1 = await delta('eyeW'), sl1 = await page.inputValue('#pd-eyeW');
+    const numOk = Math.abs(v1 - 0.25) < 1e-9 && Math.abs(+sl1 - 0.25) < 1e-9; if (!numOk) ok = false;
+    det.push(`digitar 25 em Largura do olho: delta ${v1}, slider ${sl1}${numOk ? '' : ' — ERRADO'}`);
+    // duplo clique volta ao zero; Ctrl+Z traz de volta
+    await page.dblclick('#pd-eyeW'); const v2 = await delta('eyeW');
+    await page.keyboard.press('Control+z'); await page.waitForTimeout(100); const v3 = await delta('eyeW');
+    const dblOk = v2 === 0 && Math.abs(v3 - 0.25) < 1e-9; if (!dblOk) ok = false;
+    det.push(`duplo clique: ${v2}; Ctrl+Z: ${v3}${dblOk ? '' : ' — ERRADO'}`);
+    // segurar "\" mostra o neutro sem mexer no save; soltar volta
+    const antesSave = await page.evaluate(() => { saveSP(); return localStorage.getItem('nebulosaSP'); });
+    await page.locator('body').focus(); await page.keyboard.down('Backslash');
+    const durante = await page.textContent('#poseTitle');
+    await page.keyboard.up('Backslash');
+    const depois = await page.evaluate(() => { saveSP(); return { pose: document.querySelector('#poseTitle').textContent, igual: localStorage.getItem('nebulosaSP') }; });
+    const abOk = /neutro/.test(durante) && /^Pose: /.test(depois.pose) && depois.igual === antesSave; if (!abOk) ok = false;
+    det.push(`segurar \\: "${durante}"; soltar: "${depois.pose}"; save ${depois.igual === antesSave ? 'igual' : 'MUDOU'}`);
+    registrar(nome, ok, det);
+  } finally { await ctx.close(); }
+}
+
 /* =====================================================================
    5. Abas / espaços: cada um abre, sem erro e sem id repetido; prints nos dois tamanhos
    ===================================================================== */
@@ -585,6 +624,7 @@ try {
   await etapa('Mesmo DNA, mesmo rosto (3 DNAs)', () => checarRostos(browser, base));
   await etapa('Salvar, recarregar e abrir o save', () => checarSave(browser, base));
   await etapa('Formas: lista, ferramentas e caneta', () => checarFormas(browser, base));
+  await etapa('Poses: grupos, número, duplo clique e antes/depois', () => checarPoses(browser, base));
   for (const tam of TAMANHOS) await etapa(`Abas abrem em ${tam.w}×${tam.h}`, () => checarAbas(browser, base, tam));
   registrar('Console sem erros', errosPagina.length === 0, errosPagina.length ? errosPagina.slice(0, 12) : ['nenhum erro em nenhuma página aberta']);
 } finally {

@@ -2,6 +2,20 @@
 
 Formato: [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/). Versões do motor em semver.
 
+## [0.6.0] — 2026-12-01
+
+Fase 4 da modernização da interface: Poses em grupos.
+
+### Adicionado
+- Controles da pose em grupos recolhíveis: Olhos, Pupilas, Boca, Contorno, Bochechas e Terceiro olho. Cada grupo mostra quantas mudanças tem, e um grupo recolhido continua recolhido ao trocar de pose.
+- Número editável ao lado de cada controle (tamanhos em %). Enter ou sair do campo aplica.
+- Clique duplo num controle volta ao zero (Ctrl+Z desfaz).
+- Segurar `\` mostra o rosto neutro (antes) no palco e na prévia; soltar volta para a pose (depois). Não mexe no save.
+- `verificar.mjs` confere os grupos, o número, o clique duplo e o antes/depois.
+
+### Mantido
+- A prévia em 4 rostos.
+
 ## [0.5.1] — 2026-11-30
 
 Passo de design: aplica o `docs/DESIGN.md` ("o céu onde os bichinhos nascem") em tudo que já existe.

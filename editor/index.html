@@ -168,6 +168,16 @@ label.sm{font-size:11.5px;color:var(--text-muted);display:block;margin-bottom:2p
 .sl output{color:var(--text);font-size:13px;white-space:nowrap}
 .sl .dot{width:18px;height:18px;border-radius:50%;border:0;background:transparent;cursor:pointer;padding:0;margin-left:4px;vertical-align:middle}
 .sl .dot.on{background:var(--accent)}
+.slV{display:flex;align-items:center;gap:2px}
+.sl .num{width:4.6em;padding:2px 6px;text-align:right;font:500 13px Inter,sans-serif;font-variant-numeric:tabular-nums;color:var(--text);background:transparent;border:1px solid transparent;border-radius:6px;-moz-appearance:textfield}
+.sl .num::-webkit-inner-spin-button{opacity:0}
+.sl .num:hover,.sl .num:focus{border-color:var(--border-strong);background:var(--surface-2)}
+.slV .un{color:var(--text-muted);font-size:12px}
+.pg{border-top:1px solid var(--border);padding:8px 0}
+.pg summary{gap:10px;min-height:28px;color:var(--text)}
+.pgT{font:600 14px Fredoka,sans-serif}
+.pgN{color:var(--text-muted);font-size:11.5px}
+.pg .cols{margin-top:6px}
 td.n,th.n{text-align:right;white-space:nowrap}
 td input[type=number]{width:5.2em}
 td input.w{width:9em}
@@ -292,7 +302,7 @@ input.sw:checked::before{transform:translateX(14px);background:var(--accent)}
   <input type="file" id="openFileIn" accept=".json,application/json" hidden>
 </div></div>
 <header class="top">
-  <h1>Nebulosa <span class="versao" id="versao" title="Versão do editor">v0.5.1</span> <span class="tagline">motor de rostos do Astral Boy</span></h1>
+  <h1>Nebulosa <span class="versao" id="versao" title="Versão do editor">v0.6.0</span> <span class="tagline">motor de rostos do Astral Boy</span></h1>
   <nav class="tabs" role="tablist" aria-label="Modos">
     <button class="tab" role="tab" data-m="criar" aria-selected="true">Criar</button>
     <button class="tab" role="tab" data-m="especie" aria-selected="false">Espécie</button>
@@ -433,7 +443,7 @@ input.sw:checked::before{transform:translateX(14px);background:var(--accent)}
       </div>
       <div class="grp">
         <h2 id="poseTitle">Pose</h2>
-        <p class="h">Tamanhos multiplicam (+0,20 = 20% maior). O resto soma. O ponto roxo marca o que foi alterado; clique nele para zerar.</p>
+        <p class="h">Tamanhos multiplicam (+20% = 20% maior), o resto soma. O ponto amarelo marca o que mudou. Clique duas vezes num controle para voltar ao zero. Segure <kbd>\</kbd> para comparar com o rosto neutro.</p>
         <div class="two" id="poseFormas" style="margin-bottom:12px"></div>
         <div class="cols" id="poseSliders"></div>
         <div class="row-btns" style="margin-top:10px"><button class="btn ghost sm" id="zeroPose">Zerar pose</button></div>
@@ -1241,24 +1251,41 @@ function buildPreviews(){
 function renderPoseEditor(){
  const p=SP.poses[st.editPose];if(!p)return;
  $('#poseTitle').textContent='Pose: '+p.nome;
- {const fo=p.formas||{},opt=(tipo,sel)=>'<option value="">Procedural (rig)</option>'+Object.entries(SP.formas||{}).filter(([,f])=>f.tipo===tipo).map(([id,f])=>`<option value="${esc(id)}"${id===sel?' selected':''}>${esc(f.nome)}</option>`).join('');$('#poseFormas').innerHTML=SLOTS.map(sl=>`<div><label class="sm" for="pf-${sl}">Forma da ${sl==='olho'?'olho':SLOT_NOME[sl]}</label><select id="pf-${sl}" data-slot="${sl}">${opt(sl,fo[sl])}</select></div>`).join('')}
- $('#poseSliders').innerHTML=Object.entries(RIG).map(([k,R])=>{const v=p.d[k]||0,stp=Math.abs(R.r[1]-R.r[0])>10?1:.01;return`<label class="sl" for="pd-${k}"><span class="t">${esc(R.n)}<span><output id="po-${k}">${fmtD(v,R)}</output><button class="dot${v?' on':''}" data-z="${k}" aria-label="Zerar ${esc(R.n)}" type="button"></button></span></span><input type="range" id="pd-${k}" data-k="${k}" min="${R.r[0]}" max="${R.r[1]}" step="${stp}" value="${v}"></label>`}).join('');
+ {const fo=p.formas||{},opt=(tipo,sel)=>'<option value="">Procedural (rig)</option>'+Object.entries(SP.formas||{}).filter(([,f])=>f.tipo===tipo).map(([id,f])=>`<option value="${esc(id)}"${id===sel?' selected':''}>${esc(f.nome)}</option>`).join('');$('#poseFormas').innerHTML=SLOTS.map(sl=>`<div><label class="sm" for="pf-${sl}">Forma ${sl==='olho'?'do olho':'da '+SLOT_NOME[sl]}</label><select id="pf-${sl}" data-slot="${sl}">${opt(sl,fo[sl])}</select></div>`).join('')}
+ const nAlt=ks=>ks.filter(k=>p.d[k]).length;
+ $('#poseSliders').innerHTML=POSE_GRUPOS.map(([g,ks])=>`<details class="pg" data-g="${g}"${poseFechados.has(g)?'':' open'}><summary><span class="pgT">${g}</span><span class="pgN">${nAlt(ks)?nAlt(ks)+(nAlt(ks)>1?' mudanças':' mudança'):''}</span></summary><div class="cols">${ks.map(k=>{const R=RIG[k],v=p.d[k]||0,stp=Math.abs(R.r[1]-R.r[0])>10?1:.01,nome=esc(R.n.replace(/^[^:]+: (.)/,(m,c)=>c.toUpperCase()));return`<div class="sl"><span class="t"><label for="pd-${k}">${nome}</label><span class="slV"><input class="num" type="number" id="pn-${k}" data-n="${k}" step="${R.k==='mul'?1:stp}" min="${dispD(R.r[0],R)}" max="${dispD(R.r[1],R)}" value="${dispD(v,R)}" aria-label="${nome}, valor${R.k==='mul'?' em %':''}">${R.k==='mul'?'<span class="un">%</span>':''}<button class="dot${v?' on':''}" data-z="${k}" aria-label="Zerar ${nome}" title="Zerar" type="button"></button></span></span><input type="range" id="pd-${k}" data-k="${k}" min="${R.r[0]}" max="${R.r[1]}" step="${stp}" value="${v}"></div>`}).join('')}</div></details>`).join('');
 }
-const fmtD=(v,R)=>R.k==='mul'?(v>=0?'+':'')+Math.round(v*100)+'%':(v>0?'+':'')+(+v).toFixed(Math.abs(R.r[1])>10?0:2);
+const POSE_GRUPOS=[['Olhos',['eyeW','eyeH','eyeGap','eyeY','eyeRound','eyeTilt','open','happy']],['Pupilas',['pupil','slit','gazeX','gazeY']],['Boca',['mouthW','mouthOpen','mouthSmile','mouthY']],['Contorno',['amp','freq','spike','flow']],['Bochechas',['blush']],['Terceiro olho',['third']]];
+const poseFechados=new Set();
+// valor mostrado no campo: tamanhos em %, o resto no número do rig
+const dispD=(v,R)=>R.k==='mul'?Math.round(v*100):+(+v).toFixed(Math.abs(R.r[1])>10?0:2);
+function setPoseVal(k,v){
+ const R=RIG[k],p=SP.poses[st.editPose];v=clamp(v,Math.min(...R.r),Math.max(...R.r));
+ if(Math.abs(v)<1e-9){delete p.d[k];v=0}else p.d[k]=v;
+ const sl=$('#pd-'+k);if(sl){sl.value=v;$('#pn-'+k).value=dispD(v,R);sl.closest('.sl').querySelector('.dot').classList.toggle('on',!!v);
+  const g=POSE_GRUPOS.find(([,ks])=>ks.includes(k)),n=g[1].filter(x=>p.d[x]).length;sl.closest('.pg').querySelector('.pgN').textContent=n?n+(n>1?' mudanças':' mudança'):''}
+ const T=main.target(st.ph);if(main.S[k]){main.S[k].x=T[k];main.S[k].v=0}
+ for(const pv of previews){const t2=pv.f.target(pv.ph);if(pv.f.S[k]){pv.f.S[k].x=t2[k];pv.f.S[k].v=0}}
+ if(k==='gazeX'||k==='gazeY')editT=time;
+}
 let poseSnapDone=false;
 $('#poseSliders').addEventListener('pointerdown',()=>{poseSnapDone=false});
 $('#poseSliders').addEventListener('input',e=>{
  const k=e.target.dataset.k;if(!k)return;
  if(!poseSnapDone){snapshotSp();poseSnapDone=true}
- const v=+e.target.value,p=SP.poses[st.editPose];
- if(Math.abs(v)<1e-9)delete p.d[k];else p.d[k]=v;
- $('#po-'+k).textContent=fmtD(v,RIG[k]);e.target.closest('.sl').querySelector('.dot').classList.toggle('on',!!v);
- const T=main.target(st.ph);if(main.S[k]){main.S[k].x=T[k];main.S[k].v=0}
- for(const pv of previews){const t2=pv.f.target(pv.ph);if(pv.f.S[k]){pv.f.S[k].x=t2[k];pv.f.S[k].v=0}}
- if(k==='gazeX'||k==='gazeY')editT=time;
+ setPoseVal(k,+e.target.value);
 });
-$('#poseSliders').addEventListener('change',()=>{poseSnapDone=false});
-$('#poseSliders').addEventListener('click',e=>{const z=e.target.dataset.z;if(!z)return;snapshotSp();delete SP.poses[st.editPose].d[z];renderPoseEditor()});
+$('#poseSliders').addEventListener('change',e=>{poseSnapDone=false;const k=e.target.dataset.n;if(!k)return;
+ const n=parseFloat(String(e.target.value).replace(',','.'));if(!isFinite(n)){e.target.value=dispD(SP.poses[st.editPose].d[k]||0,RIG[k]);return}
+ snapshotSp();setPoseVal(k,RIG[k].k==='mul'?n/100:n)});
+$('#poseSliders').addEventListener('dblclick',e=>{const k=e.target.dataset.k;if(!k)return;if(SP.poses[st.editPose].d[k])snapshotSp();setPoseVal(k,0)});
+$('#poseSliders').addEventListener('toggle',e=>{const g=e.target.dataset&&e.target.dataset.g;if(!g)return;e.target.open?poseFechados.delete(g):poseFechados.add(g)},true);
+$('#poseSliders').addEventListener('click',e=>{const z=e.target.dataset.z;if(!z)return;snapshotSp();setPoseVal(z,0)});
+// segurar "\" mostra o rosto neutro (antes); soltar volta para a pose (depois)
+let poseAntes=false;
+const fimAntes=()=>{if(!poseAntes)return;poseAntes=false;main.pose=st.editPose;$('#poseTitle').textContent='Pose: '+SP.poses[st.editPose].nome};
+addEventListener('keydown',e=>{if(e.key!=='\\'||st.mode!=='poses'||e.target.matches('input,select,textarea')||e.ctrlKey||e.metaKey)return;e.preventDefault();if(poseAntes)return;poseAntes=true;main.pose='neutro';$('#poseTitle').textContent='Antes: rosto neutro'});
+addEventListener('keyup',e=>{if(e.key==='\\')fimAntes()});addEventListener('blur',fimAntes);
 $('#zeroPose').addEventListener('click',()=>{snapshotSp();SP.poses[st.editPose].d={};renderPoseEditor()});
 
 /* ================= SIMULADOR ================= */
@@ -1340,7 +1367,7 @@ function frame(now){
   {const n=3;for(let i=0;i<n;i++)stepPhysics(dt/n,main.values(),st.ph)}
   if(cv.width)drawDevice(ctx,cv.width,main.values(),st.ph,time,main.bm(time),idleOn?Math.sin(time*TAU*.22*st.ph.pers.tempo)*2:0);
   if(st.mode==='formas'&&SHAPES[fSel]&&SHAPES[fSel].fx.length)edDraw();
-  if(st.mode==='poses')for(const p of previews){p.f.pose=st.editPose;p.f.step(dt,time,p.ph,null,false);const d=devicePixelRatio||1,w=Math.round(p.cv.clientWidth*d);if(w&&p.cv.width!==w){p.cv.width=p.cv.height=w}if(p.cv.width)drawFace(p.cv.getContext('2d'),p.cv.width,p.f.values(),p.ph,time,1,0,p.f.morph)}
+  if(st.mode==='poses')for(const p of previews){p.f.pose=poseAntes?'neutro':st.editPose;p.f.step(dt,time,p.ph,null,false);const d=devicePixelRatio||1,w=Math.round(p.cv.clientWidth*d);if(w&&p.cv.width!==w){p.cv.width=p.cv.height=w}if(p.cv.width)drawFace(p.cv.getContext('2d'),p.cv.width,p.f.values(),p.ph,time,1,0,p.f.morph)}
  }
  requestAnimationFrame(frame);
 }
