@@ -64,6 +64,16 @@ Mapa detalhado de funções: `HANDOFF.md`, seção "Mapa do código". Camadas do
 
 **Layout: modo Foco (minimalista e modular), único modo. Não existe modo Bancada.** Trilho de ícones de 48 px à esquerda (espaços) · rosto no centro, nunca coberto · faixa reservada de 300 px à direita para os módulos (aberto, pílula ou escondido) · doca flutuante embaixo (sortear, pose, antes/depois, Teste) · status de salvo e Salvar/Abrir no canto de cima. Abaixo de 1100 px: trilho vira barra no topo e módulos abrem como gaveta de baixo. Regras completas: PDF, seção "Regras de qualidade do modo Foco".
 
+**Como construir (frontend moderno, sem framework e sem build)** — detalhe no PDF, seção "Construção do frontend":
+- CSS em camadas: `@layer base, tokens, layout, componentes, estados, utilidades`. Regra nova entra na camada certa; nada de `!important`.
+- Layout com CSS Grid de áreas nomeadas (`trilho`, `palco`, `modulos`, `doca`); tela estreita = outro mapa de áreas.
+- `@container` nos módulos; `:focus-visible`; `inert` em módulo escondido; `color-mix()` para hover a partir dos tokens.
+- Nativos antes de inventar: `popover` para menus e dicas, `<details>`/`<summary>` para grupos recolhíveis, `<input type="range">` estilizado + campo numérico.
+- Ícones num sprite SVG embutido (`<symbol>` + `<use>`), traço 1,5 px.
+- Biblioteca com `content-visibility: auto` e miniaturas em cache no IndexedDB; um único laço `requestAnimationFrame`; `ResizeObserver` no palco.
+- Pointer Events na tela de desenho e na linha do tempo (mouse, caneta e toque); `@media (pointer: coarse)` aumenta os alvos para 44 px.
+- Uma lista única de atalhos que alimenta o teclado e o painel `?`.
+
 ## 4. Sistema visual (tokens) → ver `docs/DESIGN.md`
 
 **A identidade visual oficial está em `docs/DESIGN.md` ("o céu onde os bichinhos nascem"). Ele vence qualquer outro documento em cor, tipo, forma, movimento e texto.** Leia inteiro antes de mexer no visual.
