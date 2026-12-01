@@ -4,7 +4,7 @@ Briefing completo para um agente de código. Leia tudo antes de tocar em qualque
 
 - **Dono:** Raphael (LAMA). Fala português, pouco código: explique em linguagem simples.
 - **Arquivo alvo:** `editor/index.html` (um arquivo só, HTML + CSS + JS, ~1.400 linhas, sem build).
-- **Fonte da verdade do design:** `docs/UX-EDITOR.pdf` (plano de UX com 4 wireframes). Leia o PDF inteiro, inclusive as imagens.
+- **Fonte da verdade do design:** `docs/UX-EDITOR.pdf` (estrutura, fluxo e wireframes) e `docs/DESIGN.md` (identidade visual: cor, tipo, movimento, texto). Leia os dois inteiros.
 - **Versão de partida:** `v0.2.0` (commit `8452816`). A tentativa anterior (`aeeef95`) foi revertida. Veja o porquê na seção 2.
 
 ---
@@ -64,30 +64,36 @@ Mapa detalhado de funções: `HANDOFF.md`, seção "Mapa do código". Camadas do
 
 **Layout: modo Foco (minimalista e modular), único modo. Não existe modo Bancada.** Trilho de ícones de 48 px à esquerda (espaços) · rosto no centro, nunca coberto · faixa reservada de 300 px à direita para os módulos (aberto, pílula ou escondido) · doca flutuante embaixo (sortear, pose, antes/depois, Teste) · status de salvo e Salvar/Abrir no canto de cima. Abaixo de 1100 px: trilho vira barra no topo e módulos abrem como gaveta de baixo. Regras completas: PDF, seção "Regras de qualidade do modo Foco".
 
-## 4. Sistema visual (tokens)
+## 4. Sistema visual (tokens) → ver `docs/DESIGN.md`
 
-Copie estes valores. Defina no `:root` e **mantenha apelidos para os nomes antigos**:
+**A identidade visual oficial está em `docs/DESIGN.md` ("o céu onde os bichinhos nascem"). Ele vence qualquer outro documento em cor, tipo, forma, movimento e texto.** Leia inteiro antes de mexer no visual.
+
+Os nomes das variáveis continuam os mesmos da fase 2; mudam os valores e entram três novos (`--border-strong`, `--on-accent`, `--egg`):
 
 ```css
 :root{
   color-scheme:dark;
-  --bg:#0E0E12; --surface:#17171D; --surface-2:#20202A; --border:#2C2C38;
-  --text:#ECECF1; --text-muted:#8A8A99;
-  --accent:#8B7CFF; --danger:#FF5C6C; --success:#4ADE80; --warn:#FFD36E;
-  --r-comum:#9CA3AF; --r-incomum:#4ADE80; --r-raro:#60A5FA; --r-epico:#C084FC; --r-lendario:#FBBF24;
-  --radius-field:6px; --radius-panel:10px; --space:4px;
-  --dur-fast:120ms; --dur-panel:200ms; --ease:cubic-bezier(.2,.8,.2,1);
+  --bg:#120F2E; --surface:#1C1842; --surface-2:#262156;
+  --border:#3A3478; --border-strong:#7069C4;
+  --text:#F1EEFF; --text-muted:#A9A3D6;
+  --accent:#FFD36E; --on-accent:#1A1533;
+  --danger:#FF6B7A; --success:#6EE7A8; --warn:#FFD36E; --egg:#F4F4F8;
+  --r-comum:#B4B0CF; --r-incomum:#6EE7A8; --r-raro:#6FB7FF; --r-epico:#D59CFF; --r-lendario:#FFD36E;
+  --radius-field:6px; --radius-module:12px; --space:4px;
+  --dur-fast:120ms; --dur-panel:200ms; --dur-birth:320ms; --ease:cubic-bezier(.2,.8,.2,1);
   /* apelidos para o código existente */
   --panel:var(--surface); --line:var(--border); --ink:var(--text); --mute:var(--text-muted);
-  --acc:var(--warn); --acc2:var(--accent); --bad:var(--danger);
+  --acc:var(--accent); --acc2:var(--accent); --bad:var(--danger);
 }
 ```
 
-- **Regra 60-30-10:** 60% fundo, 30% superfícies, 10% acento. O rosto é a coisa mais colorida da tela.
-- **Botões:** primário cheio em `--accent` (no máximo um por área); secundário só com borda; ícone com `title` + atalho; perigo em texto `--danger`, longe dos outros, e com "Desfazer" em vez de "tem certeza?".
-- **Estados:** todo controle tem hover (`--surface-2`), foco visível (anel 2 px `--accent`), ativo, desabilitado (40%) e "alterado" (ponto `--accent`).
-- **Movimento:** 120 ms em hover, 200 ms em painel, nada anima no rosto além do motor. Respeite `@media (prefers-reduced-motion: reduce)`.
-- **Tendências a seguir:** ferramenta criativa escura e calma (estilo Figma, Linear, Rive), bordas no lugar de sombras, sem glassmorphism, sem degradê na interface, sem emoji nos botões.
+Resumo das regras (detalhe no `DESIGN.md`):
+- **Uma ousadia só: o palco** (tela redonda do toy em tamanho real com anel branco-ovo). O resto é discreto.
+- **Regra da estrela:** no máximo um elemento amarelo cheio por área visível. Texto sobre amarelo usa `--on-accent`.
+- **Tipo:** Fredoka para títulos de espaço/módulo, nome do bicho e botão primário; Inter 13 px com `tabular-nums` para controles; mono **só** no código do DNA (tire o mono dos números dos sliders).
+- **Proibido:** rótulos em CAIXA ALTA, metadados juntados com "·", "→" em botão, degradê, vidro fosco, sombra cinza em cartão, emoji em botão, animação de entrada ao carregar.
+- **Movimento:** um momento coreografado (o nascimento ao sortear, 320 ms); o resto só responde a ação, com `opacity`/`transform`; `prefers-reduced-motion` desliga tudo.
+- **Contraste:** texto ≥ 4,5:1, borda de controle ≥ 3:1 (use `--border-strong` em campos, pílulas e botões secundários).
 
 ## 5. Fases (faça nesta ordem)
 
@@ -114,6 +120,12 @@ Cada fase: implementar → testar (seção 6) → `git commit` → atualizar `CH
 - **Biblioteca otimizada:** categorias (Olhos, Pupilas, Bocas, Bochechas, Contornos, Terceiro olho, Efeitos); busca por nome e tag; favoritas/recentes/minhas/na geração; miniaturas desenhadas uma vez e guardadas em cache; lista que só desenha o que aparece; formas com desenho idêntico agrupadas como versões (sem apagar nenhuma do save).
 - **Janela de efeitos** (módulo à direita): efeitos em camadas, reordenáveis, liga/desliga, 3 controles visíveis + "avançado", "aplicar em" forma/elemento/rosto, presets e prévia ao vivo. Use o `FX_DEFS` existente; efeitos novos do catálogo só se couberem sem mudar o save (senão, anote para a fase 6).
 - **Aceite:** abrir Formas é instantâneo; todas as ferramentas funcionam com atalho; nenhuma forma do save sumiu.
+
+### Passo de design → `0.5.1` (logo depois de terminar a fase 3)
+- Aplicar o `docs/DESIGN.md` em tudo que já existe: trocar os valores do `:root` pelos da seção 4, criar `--border-strong`, `--on-accent` e `--egg`, tirar o mono dos números, trocar rótulos em caixa alta por frase normal em Fredoka, separar metadados juntados com "·", ajustar raios por hierarquia e montar o palco com anel branco-ovo.
+- Atualizar o `verificar.mjs`: falhar se houver hex solto fora do `:root`, texto em `text-transform: uppercase`, ou mais de um botão com fundo `--accent` por área.
+- **Ponto de checagem:** mostrar prints antes/depois de todas as telas e esperar o "ok".
+- A partir daqui, toda fase segue o `DESIGN.md` desde o início.
 
 ### Fase 4: Poses em grupos → `0.6.0`
 - Sliders em grupos recolhíveis (Olhos, Pupilas, Boca, Contorno, Bochechas, Terceiro olho), número editável, duplo clique volta ao padrão, segurar `\` mostra antes/depois. Manter a prévia de 4 rostos.
@@ -181,7 +193,8 @@ O Raphael acompanha em tempo real. O agente tem **autonomia dentro de cada fase*
 |---|---|---|
 | **Fase 0** | Resultado do `verificar.mjs`, os 3 DNAs escolhidos e o que aproveitar das tentativas anteriores | Confirma que a rede de segurança funciona antes de mexer no editor |
 | **Fase 2** | Prints de todas as abas com o visual novo, lado a lado com os de antes | É a decisão estética principal; errar aqui contamina o resto |
-| **Fase 3** | Prints da aba Formas comparados ao wireframe "Espaço Formas" do PDF | Primeira mudança grande de layout |
+| **Fase 3** | Prints da aba Formas comparados ao wireframe "Formas" do PDF | Primeira mudança grande de layout |
+| **Passo 0.5.1** | Prints antes/depois com a identidade do `DESIGN.md` | Decisão estética final |
 | **Fase 5** | Prints do modo Foco comparados ao wireframe minimalista | Mudança de arquitetura (de 7 abas para 4 espaços) |
 | **Antes da fase 6** | Plano do save v2 e da migração | Muda o formato dos dados |
 | **Fase 6** | Vídeo curto ou sequência de prints de 2 clipes de emoção tocando | O coração expressivo do bicho |
