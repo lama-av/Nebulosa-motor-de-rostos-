@@ -62,7 +62,7 @@ Mapa detalhado de funções: `HANDOFF.md`, seção "Mapa do código". Camadas do
 | Poses | **Animação** (sliders em grupos) |
 | Simulador + Galeria + botões da coluna | **Gaveta Teste** embaixo, abre em qualquer espaço (tecla T) |
 
-**Layout: modo Foco (minimalista e modular), único modo. Não existe modo Bancada.** Trilho de ícones de 48 px à esquerda (espaços) · rosto no centro, nunca coberto · faixa reservada de 300 px à direita para os módulos (aberto, pílula ou escondido) · doca flutuante embaixo (sortear, pose, antes/depois, Teste) · status de salvo e Salvar/Abrir no canto de cima. Abaixo de 1100 px: trilho vira barra no topo e módulos abrem como gaveta de baixo. Regras completas: PDF, seção "Regras de qualidade do modo Foco".
+**Layout: modo Foco (minimalista e modular), único modo. Não existe modo Bancada.** Trilho de ícones de 48 px à esquerda (espaços) · rosto no centro, nunca coberto · faixa reservada de 300 px à direita para os módulos (aberto, pílula ou escondido) · doca flutuante embaixo (sortear, pose, antes/depois, Teste) · status de salvo e Salvar/Abrir no canto de cima. Três larguras só (`--vp-narrow` 375, `--vp-medium` 768, `--vp-wide` 1280): abaixo de 768 px e no tablet em pé, trilho vira barra no topo e módulos abrem como gaveta de baixo. Ver PDF, seção "Tablet e celular". Regras completas: PDF, seção "Regras de qualidade do modo Foco".
 
 **Como construir (frontend moderno, sem framework e sem build)** — detalhe no PDF, seção "Construção do frontend":
 - CSS em camadas: `@layer base, tokens, layout, componentes, estados, utilidades`. Regra nova entra na camada certa; nada de `!important`.
@@ -133,7 +133,7 @@ Cada fase: implementar → testar (seção 6) → `git commit` → atualizar `CH
 
 ### Passo de design → `0.5.1` (logo depois de terminar a fase 3)
 - Aplicar o `docs/DESIGN.md` em tudo que já existe: trocar os valores do `:root` pelos da seção 4, criar `--border-strong`, `--on-accent` e `--egg`, tirar o mono dos números, trocar rótulos em caixa alta por frase normal em Fredoka, separar metadados juntados com "·", ajustar raios por hierarquia e montar o palco com anel branco-ovo.
-- Atualizar o `verificar.mjs`: falhar se houver hex solto fora do `:root`, texto em `text-transform: uppercase`, ou mais de um botão com fundo `--accent` por área.
+- Atualizar o `verificar.mjs`: falhar se houver hex solto fora do `:root`, texto em `text-transform: uppercase`, ou mais de um botão com fundo `--accent` por área; e abrir também em **375×812 com toque** falhando se a página rolar de lado (`scrollWidth > clientWidth`).
 - **Ponto de checagem:** mostrar prints antes/depois de todas as telas e esperar o "ok".
 - A partir daqui, toda fase segue o `DESIGN.md` desde o início.
 
@@ -145,7 +145,18 @@ Cada fase: implementar → testar (seção 6) → `git commit` → atualizar `CH
 - Galeria só gera lote ao clicar em "Gerar 48". Tecla F esconde tudo (Tab continua navegando).
 - **Aceite:** o rosto nunca fica coberto; nada duplicado; comparar com o wireframe minimalista do PDF.
 
-### Fase 6: emoções e animação → `0.8.0` (ponto de checagem antes de começar)
+### Fase 5b: tablet e celular → `0.8.0`
+Aparelho alvo: **XPPen Magic Drawing Pad** (12,2", 2160×1440, 3:2, Android, caneta EMR com pressão) no **Chrome**. Siga o PDF, seção "Tablet e celular", e o wireframe "Tablet deitado e em pé".
+- **Medir primeiro:** criar `tools/medir-tela.html` que mostra `innerWidth`, `innerHeight`, `devicePixelRatio`, `matchMedia('(pointer: coarse)')` e `matchMedia('(hover: hover)')`. O Raphael abre no tablet (deitado e em pé) e te passa os números; anote no HANDOFF. Até lá, teste com 1440×960 e 1080×720 (e os mesmos em pé).
+- **Três larguras só:** `--vp-narrow: 375px; --vp-medium: 768px; --vp-wide: 1280px`. Narrow = `@media (max-width: 767.98px)`. Deitado/em pé pelo `orientation`, não por largura nova. `html`, `body` e a casca do app com `width:100%` e sem `max-width`.
+- **Caneta e dedo (Pointer Events):** caneta (`pointerType === 'pen'`) edita na tela de desenho e na linha do tempo; dois dedos dão zoom/pan; toques de dedo ignorados enquanto a caneta está ativa (rejeição da palma); toque com dois dedos = desfazer. Ler `pressure` e guardar disponível. `touch-action: none` **só** na área de desenho; `overscroll-behavior: none` no app.
+- **Sem depender de hover:** dica com toque longo; ações de linha num botão "⋯" sempre visível; hover extra só dentro de `@media (hover: hover)`. Doca mostra Desfazer/Refazer quando `(pointer: coarse)`.
+- **Alvos de 44×44 px** em tudo com `(pointer: coarse)`; bolinha do slider 18 px; texto nunca abaixo de 12 px.
+- Altura com `100dvh`; meta viewport `width=device-width, initial-scale=1, viewport-fit=cover`. Salvar/abrir save testado no Android (vai para Downloads).
+- **Testes automáticos novos no `verificar.mjs`** (Playwright com `hasTouch: true` e `isMobile: true`): 375×812, 768×1024, tablet deitado e em pé com os números medidos. Falhar se `scrollWidth > clientWidth`, se algum controle visível tiver menos de 44×44 px, se algum texto ficar abaixo de 12 px, se o palco ficar coberto, ou se tocar em cada espaço/módulo não abrir. Tirar prints de todos.
+- **Ponto de checagem no aparelho de verdade:** o Raphael abre no XPPen (Live Server do VS Code pelo Wi-Fi, ou `chrome://inspect` pelo USB) e testa com a caneta. Só fecha a versão depois do "ok" dele.
+
+### Fase 6: emoções e animação → `0.9.0` (ponto de checagem antes de começar)
 - **Antes de codar, mostre ao Raphael o plano do formato novo do save (v2) e espere "ok".**
 - Emoção vira **clipe** com linha do tempo (wireframe "Emoções" do PDF): faixas por elemento (olhos, pupilas, boca, bochechas, contorno, rosto, efeitos); quadros-chave de forma (morph entre formas da biblioteca), posição, escala, giro, **cor** e parâmetros de efeito; curvas linear/suave/elástica/degrau; espera e loop; personalidade modula por cima.
 - **Cor sempre chapada:** a cor muda no tempo, a forma nunca ganha degradê.
@@ -153,7 +164,7 @@ Cada fase: implementar → testar (seção 6) → `git commit` → atualizar `CH
 - **Animação de repouso dos assets:** cada forma e efeito pode ter um ciclo próprio (respirar, piscar, zZz); miniatura anima no hover; contador de faixas/efeitos ativos fica amarelo acima do orçamento de 30 quadros por segundo.
 - **Save v2:** campos `emocoes` e efeitos por forma; migração automática em que cada pose antiga vira um clipe de 1 quadro; teste no `verificar.mjs` abrindo o save antigo (`saves/especie-padrao-2026-11-30.json`) e conferindo que tudo aparece. Tempos em ms inteiros, cores em hex. **DNA e sorteio `G1` não mudam.**
 
-### Fase 7: extras → `0.9.0` (só se as anteriores estiverem aprovadas)
+### Fase 7: extras → `0.10.0` (só se as anteriores estiverem aprovadas)
 - Galeria Céu, paleta de comandos (`Ctrl+K`), painel de atalhos (`?`), histórico de desfazer, travar genes. Detalhes no PDF.
 
 ## 6. Teste de cada fase (checklist)
@@ -164,7 +175,7 @@ Cada fase: implementar → testar (seção 6) → `git commit` → atualizar `CH
 - [ ] Todas as abas/espaços abrem e os controles mexem no rosto.
 - [ ] `grep` de variáveis: nenhuma indefinida. Nenhuma regra CSS duplicada.
 - [ ] Navegação só por teclado funciona; foco visível.
-- [ ] Testado em 1440 px e 1024 px de largura.
+- [ ] Testado em 1440 px e 1024 px de largura e, a partir da 0.5.1, em 375 px com toque (sem rolar de lado). Depois da 5b, também nos tamanhos do tablet.
 
 ## 7. Versionamento e commits
 
@@ -206,6 +217,7 @@ O Raphael acompanha em tempo real. O agente tem **autonomia dentro de cada fase*
 | **Fase 3** | Prints da aba Formas comparados ao wireframe "Formas" do PDF | Primeira mudança grande de layout |
 | **Passo 0.5.1** | Prints antes/depois com a identidade do `DESIGN.md` | Decisão estética final |
 | **Fase 5** | Prints do modo Foco comparados ao wireframe minimalista | Mudança de arquitetura (de 7 abas para 4 espaços) |
+| **Fase 5b** | Teste no XPPen com a caneta, mais prints de celular e tablet | O Raphael vai usar no tablet |
 | **Antes da fase 6** | Plano do save v2 e da migração | Muda o formato dos dados |
 | **Fase 6** | Vídeo curto ou sequência de prints de 2 clipes de emoção tocando | O coração expressivo do bicho |
 
@@ -235,7 +247,7 @@ O Raphael vai estar dormindo. **Ninguém vai responder perguntas.** Objetivo: am
 ### Montar os testes automáticos primeiro (fase 0)
 Crie `tools/verificar.mjs` usando Playwright (`npm i -D playwright` e `npx playwright install chromium`; o `package.json` e o `node_modules/` ficam só para ferramentas, e `node_modules/` vai no `.gitignore`). O script deve:
 
-1. Abrir `editor/index.html` num Chromium sem janela (headless), em 1440×900 e 1024×768.
+1. Abrir `editor/index.html` num Chromium sem janela (headless), em 1440×900 e 1024×768, e (a partir da 0.5.1) também em **375×812 com toque** (celular). Na fase 5b entram os tamanhos do tablet.
 2. **Falhar se houver qualquer erro no console** da página.
 3. **Teste de determinismo:** para 3 DNAs fixos (anote quais na fase 0), gerar o rosto e salvar o `toDataURL()` do canvas do rosto em `tests/golden/rostos-v0.2.0.json` **antes de mudar qualquer coisa**. Nas rodadas seguintes, comparar: se algum rosto mudou, o teste falha. Se o canvas tiver animação (piscar, física), congele antes de capturar (pause o loop ou espere um estado fixo) e documente como fez.
 4. **Variáveis CSS:** listar todo `var(--x)` usado e falhar se algum não estiver definido no `:root`.

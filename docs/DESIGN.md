@@ -71,7 +71,9 @@ Frase normal em tudo (nada de CAIXA ALTA). Linhas de ajuda com no máximo ~60 ca
 - **Grade de 4 px.** Padding de módulo 16; entre controles 12; entre grupos 20.
 - **Raios por hierarquia:** campo 6 · módulo 12 · pílula, chip e doca totalmente redondos · palco = círculo.
 - **Profundidade por borda, não por sombra.** Módulo = `--surface` + 1 px `--border`. Ativo = 1 px `--accent`.
-- **Alvos de clique:** 28 px no mouse, 32 px em chips, 44 px com caneta ou toque.
+- **Alvos de clique:** 28 px no mouse, 32 px em chips, **44×44 px com caneta ou toque** (`@media (pointer: coarse)`). Texto nunca abaixo de 12 px para caber.
+- **Larguras:** só três tokens, `--vp-narrow` 375, `--vp-medium` 768, `--vp-wide` 1280. Tablet alvo: XPPen Magic Drawing Pad no Chrome (ver PDF, seção "Tablet e celular").
+- **Hover é extra:** dica, prévia e ações secundárias também funcionam por toque longo ou botão visível; o que só aparece no hover fica dentro de `@media (hover: hover)`.
 
 ## 6. O palco (a peça memorável)
 
