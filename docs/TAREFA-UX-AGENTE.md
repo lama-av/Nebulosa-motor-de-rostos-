@@ -54,15 +54,17 @@ Mapa detalhado de funções: `HANDOFF.md`, seção "Mapa do código". Camadas do
 
 **Arquitetura de interface que queremos chegar (PDF, seção "Princípios e nova arquitetura"):**
 
-| Hoje (7 abas) | Depois (4 espaços + 1 gaveta) |
+| Aba de hoje | Para onde vai (navegação "o rosto é o menu") |
 |---|---|
-| Criar + Corpo | **Personagem** |
-| Espécie | **Espécie** (raridade só aqui) |
-| Formas | **Formas** (lista com busca + editor ao lado) |
-| Poses | **Animação** (sliders em grupos) |
-| Simulador + Galeria + botões da coluna | **Gaveta Teste** embaixo, abre em qualquer espaço (tecla T) |
+| Criar | O palco e a linha "Este bicho tem" de cada módulo |
+| Espécie | A parte "Na espécie" de cada módulo + Personalidade na lista de partes |
+| Formas | "Editar desenho" abre o editor de formas em tela cheia; "Voltar ao rosto" ou Esc volta |
+| Poses | Gaveta de emoção embaixo |
+| Corpo | Tocar no anel do case, ou "Case e cor" na lista |
+| Simulador | "Testar" na doca |
+| Galeria | "Céu" no topo troca o palco pela Galeria Céu |
 
-**Layout: modo Foco (minimalista e modular), único modo. Não existe modo Bancada.** Trilho de ícones de 48 px à esquerda (espaços) · rosto no centro, nunca coberto · faixa reservada de 300 px à direita para os módulos (aberto, pílula ou escondido) · doca flutuante embaixo (sortear, pose, antes/depois, Teste) · status de salvo e Salvar/Abrir no canto de cima. Três larguras só (`--vp-narrow` 375, `--vp-medium` 768, `--vp-wide` 1280): abaixo de 768 px e no tablet em pé, trilho vira barra no topo e módulos abrem como gaveta de baixo. Ver PDF, seção "Tablet e celular". Regras completas: PDF, seção "Regras de qualidade do modo Foco".
+**Layout: modo Foco (minimalista e modular), único modo. Não existe modo Bancada nem abas.** Lista de **Partes** à esquerda (Rosto: Olhos, Pupilas, Boca, Bochechas · Corpo: Case e cor · Jeito de ser: Personalidade), que recolhe para ícones · rosto no centro, nunca coberto · faixa reservada de 300 px à direita para os módulos (aberto, pílula ou escondido) · doca flutuante embaixo (sortear, pose, antes/depois, Teste) · status de salvo e Salvar/Abrir no canto de cima. Três larguras só (`--vp-narrow` 375, `--vp-medium` 768, `--vp-wide` 1280): abaixo de 768 px e no tablet em pé, a lista de partes vira chips no topo e os módulos abrem como gaveta de baixo. Ver PDF, seção "Tablet e celular". Regras completas: PDF, seção "Regras de qualidade do modo Foco".
 
 **Como construir (frontend moderno, sem framework e sem build)** — detalhe no PDF, seção "Construção do frontend":
 - CSS em camadas: `@layer base, tokens, layout, componentes, estados, utilidades`. Regra nova entra na camada certa; nada de `!important`.
@@ -140,10 +142,19 @@ Cada fase: implementar → testar (seção 6) → `git commit` → atualizar `CH
 ### Fase 4: Poses em grupos → `0.6.0`
 - Sliders em grupos recolhíveis (Olhos, Pupilas, Boca, Contorno, Bochechas, Terceiro olho), número editável, duplo clique volta ao padrão, segurar `\` mostra antes/depois. Manter a prévia de 4 rostos.
 
-### Fase 5: modo Foco → `0.7.0`
-- Trocar as 7 abas por 4 espaços no trilho (Personagem, Espécie, Formas, Animação) + gaveta Teste (Simulador + Galeria). Controles viram módulos recolhíveis em pílula; doca embaixo.
-- Galeria só gera lote ao clicar em "Gerar 48". Tecla F esconde tudo (Tab continua navegando).
-- **Aceite:** o rosto nunca fica coberto; nada duplicado; comparar com o wireframe minimalista do PDF.
+### Fase 5: modo Foco com o rosto como menu → `0.7.0`
+Siga o PDF, seção **"Navegação: o rosto é o menu"** e o wireframe dela. Não existem abas nem espaços.
+- **Topo:** "Nebulosa", seletor "Editar | Céu", status de salvo, Abrir/Salvar.
+- **Partes (esquerda):** grupos Rosto (Olhos, Pupilas, Boca, Bochechas), Corpo (Case e cor), Jeito de ser (Personalidade). É a navegação por teclado e leitor de tela (`role="listbox"` ou lista de botões com `aria-pressed`). Recolhe para ícones com dica. No celular e no tablet em pé vira chips em cima da gaveta.
+- **Palco clicável:** cada parte do rosto e o anel do case são alvos de toque. Hover/caneta pairando mostra contorno tracejado (só em `@media (hover: hover)`); tocar seleciona; tocar no fundo tira a seleção e mostra o resumo do bicho. A parte selecionada fica marcada no palco e na lista ao mesmo tempo. Implementar com regiões de acerto calculadas a partir das formas já desenhadas (sem mexer no motor: só ler posições e tamanhos que o fenótipo já expõe).
+- **Módulo da parte (direita):** título da parte; **"Este bicho tem"** (só leitura, vem do fenótipo sorteado); **"Na espécie"** (formas possíveis, pesos, faixas: é o que se edita, reaproveitando os controles da aba Espécie); botões "Trocar forma", "Editar desenho", "Efeitos". Personalidade e Case e cor seguem o mesmo molde.
+- **Editar desenho:** abre o editor de formas da fase 3 em tela cheia, com "Voltar ao rosto"; Esc volta para a mesma parte.
+- **Gaveta de emoção (embaixo):** chip da emoção atual (começa em "Neutro") e o texto "Escolha uma emoção para gravar mudanças nela". Até a fase 6, escolher emoção só troca a pose de prévia. Na fase 6 ela vira a linha do tempo e mostra "Gravando em Bravo" quando edições vão para o clipe.
+- **Doca:** "Sortear" e "Testar" (estímulos do Simulador). Desfazer/Refazer quando não houver teclado.
+- **Céu:** troca o palco pela Galeria (lote só ao clicar em "Gerar 48"); "Abrir no editor" volta para Editar com aquele bicho.
+- Lembrar a última parte, a emoção e Editar/Céu ao reabrir (`localStorage`, dentro de `try/catch`).
+- Atalhos: `1` a `4` escolhem Olhos, Pupilas, Boca, Bochechas; `G` alterna Editar/Céu; `F` esconde tudo (Tab continua navegando).
+- **Aceite:** dá para chegar em qualquer controle das 7 abas antigas sem aba nenhuma; o rosto nunca fica coberto; nada duplicado; prints comparados com o wireframe da Navegação.
 
 ### Fase 5b: tablet e celular → `0.8.0`
 Aparelho alvo: **XPPen Magic Drawing Pad** (12,2", 2160×1440, 3:2, Android, caneta EMR com pressão) no **Chrome**. Siga o PDF, seção "Tablet e celular", e o wireframe "Tablet deitado e em pé".
@@ -216,7 +227,7 @@ O Raphael acompanha em tempo real. O agente tem **autonomia dentro de cada fase*
 | **Fase 2** | Prints de todas as abas com o visual novo, lado a lado com os de antes | É a decisão estética principal; errar aqui contamina o resto |
 | **Fase 3** | Prints da aba Formas comparados ao wireframe "Formas" do PDF | Primeira mudança grande de layout |
 | **Passo 0.5.1** | Prints antes/depois com a identidade do `DESIGN.md` | Decisão estética final |
-| **Fase 5** | Prints do modo Foco comparados ao wireframe minimalista | Mudança de arquitetura (de 7 abas para 4 espaços) |
+| **Fase 5** | Prints do modo Foco comparados ao wireframe "Navegação: o rosto é o menu" | Mudança de arquitetura (de 7 abas para 4 espaços) |
 | **Fase 5b** | Teste no XPPen com a caneta, mais prints de celular e tablet | O Raphael vai usar no tablet |
 | **Antes da fase 6** | Plano do save v2 e da migração | Muda o formato dos dados |
 | **Fase 6** | Vídeo curto ou sequência de prints de 2 clipes de emoção tocando | O coração expressivo do bicho |
