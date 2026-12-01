@@ -2,6 +2,24 @@
 
 Formato: [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/). Versões do motor em semver.
 
+## [0.5.1] — 2026-11-30
+
+Passo de design: aplica o `docs/DESIGN.md` ("o céu onde os bichinhos nascem") em tudo que já existe.
+
+### Alterado
+- Cores novas: céu índigo, poeira nas superfícies e a estrela amarela só na ação principal, na seleção e no foco. Tokens novos `--border-strong`, `--on-accent` e `--egg`; os nomes antigos continuam como apelidos.
+- CSS organizado em camadas (`@layer base, tokens, layout, componentes, estados, utilidades`), sem `!important` e sem nenhuma cor hex fora do `:root`. Tons de hover e seleção são misturas dos tokens (`color-mix`).
+- Tipografia: Fredoka em títulos, chips de pose e botão principal; Inter 13 px com números tabulares no resto; fonte mono só no código do DNA.
+- Raios por hierarquia: campo 6, módulo 12, pílulas e chips redondos.
+- Nenhum "·" juntando informação: título da tela de Formas com nome, tipo e nível em chip separados; linhas da biblioteca, ficha, arquivo e dicas reescritos ("Selecionar (V)").
+- Botões "Rosto anterior" e "Próximo rosto" sem setas.
+- Cores da tela de desenho de formas e das miniaturas vêm dos tokens.
+
+### Adicionado
+- O palco: na vista "Só o rosto" (agora a vista inicial), a tela redonda do toy com a moldura preta e anel de 10 px branco-ovo.
+- O nascimento: ao sortear um DNA, o rosto surge do centro (320 ms); desligado quando o sistema pede menos movimento.
+- `verificar.mjs`: reprova cor hex fora do `:root`, caixa alta, "·" juntando informação, seta em botão, mais de um botão amarelo por área e mono fora do DNA; abre também em 375×812 com toque e reprova o que sair da tela de lado; prints nos três tamanhos.
+
 ## [0.5.0] — 2026-11-30
 
 Fase 3 da modernização da interface: Formas vira um editor de verdade (wireframe "Formas" do PDF).

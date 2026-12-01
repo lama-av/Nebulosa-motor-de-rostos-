@@ -28,7 +28,7 @@ const DNAS = [
   { codigo: 'AB-86B0-7A17-K', arquetipo: 'ranzinza', edicao: 'resina', cobre: 'ciclope; fundo claro; efeito no olho e na boca' },
   { codigo: 'AB-B072-B51C-4', arquetipo: 'curioso', edicao: 'resina', cobre: 'terceiro olho (lendário); efeito na boca e na bochecha' },
 ];
-const TAMANHOS = [{ w: 1440, h: 900 }, { w: 1024, h: 768 }];
+const TAMANHOS = [{ w: 1440, h: 900 }, { w: 1024, h: 768 }, { w: 375, h: 812, toque: true }];
 
 const args = process.argv.slice(2);
 const valorArg = nome => { const i = args.indexOf(nome); return i >= 0 ? args[i + 1] : null; };
@@ -119,7 +119,7 @@ function vigiar(page, rotulo) {
   page.on('dialog', d => (d.type() === 'beforeunload' ? d.accept() : d.dismiss()).catch(() => {}));
 }
 async function abrirEditor(browser, base, tam, rotulo) {
-  const ctx = await browser.newContext({ viewport: { width: tam.w, height: tam.h }, deviceScaleFactor: 1, acceptDownloads: true });
+  const ctx = await browser.newContext({ viewport: { width: tam.w, height: tam.h }, deviceScaleFactor: 1, acceptDownloads: true, ...(tam.toque ? { isMobile: true, hasTouch: true } : {}) });
   await ctx.addInitScript(sementeFixa);
   const page = await ctx.newPage();
   vigiar(page, rotulo);
@@ -180,6 +180,59 @@ function checarCssDuplicado(html) {
   for (const r of regras) { const k = `${r.contexto} ⟶ ${r.seletor}`; vistos.set(k, (vistos.get(k) || 0) + 1); }
   const dup = [...vistos].filter(([, n]) => n > 1).map(([k, n]) => `${k} (${n}×)`);
   registrar('Regras CSS sem duplicata', dup.length === 0, [`${regras.length} regras`, ...dup.map(d => `DUPLICADA: ${d}`)]);
+}
+
+/* 2b. Hex solto fora do :root (DESIGN.md: só os tokens; cor nova = token novo) */
+function checarHexSolto(html) {
+  const blocos = [...html.matchAll(/<style[^>]*>([\s\S]*?)<\/style>/gi)].map(m => m[1].replace(/\/\*[\s\S]*?\*\//g, ''));
+  const achados = [];
+  for (const css of blocos) {
+    const semRoot = css.replace(/:root\s*\{[^}]*\}/g, '');
+    for (const m of semRoot.matchAll(/[^{};]*\{[^{}]*#[0-9a-fA-F]{3,8}\b[^{}]*\}/g)) achados.push(m[0].trim().replace(/\s+/g, ' ').slice(0, 90));
+  }
+  const corpo = html.replace(/<style[\s\S]*?<\/style>/gi, '').replace(/<script[\s\S]*?<\/script>/gi, '');
+  for (const m of corpo.matchAll(/style="([^"]*#[0-9a-fA-F]{3,8}\b[^"]*)"/g)) achados.push(`style="${m[1].slice(0, 60)}"`);
+  registrar('Sem cor hex solta fora do :root', achados.length === 0, achados.length ? achados.slice(0, 10).map(a => `HEX SOLTO: ${a}`) : ['todas as cores do CSS vêm dos tokens']);
+}
+
+/* auditoria de identidade em cada aba (DESIGN.md): caixa alta, "·", seta em botão, amarelo cheio por área, mono fora do DNA */
+function auditarDesign() {
+  const problemas = [], visto = new Set(), anota = t => { if (!visto.has(t)) { visto.add(t); problemas.push(t); } };
+  const visivel = el => el.getClientRects().length > 0 && getComputedStyle(el).visibility !== 'hidden' && !el.closest('[hidden]');
+  const nome = el => `${el.tagName.toLowerCase()}${el.id ? '#' + el.id : ''} "${(el.textContent || '').trim().replace(/\s+/g, ' ').slice(0, 30)}"`;
+  const hexRgb = h => { h = h.replace('#', ''); if (h.length === 3) h = [...h].map(c => c + c).join(''); const n = parseInt(h, 16); return `rgb(${n >> 16 & 255}, ${n >> 8 & 255}, ${n & 255})`; };
+  const amarelo = hexRgb(getComputedStyle(document.documentElement).getPropertyValue('--accent').trim());
+  const porArea = new Map();
+  for (const el of document.querySelectorAll('body *')) {
+    if (el.closest('script,style,canvas,svg,option') || !visivel(el)) continue;
+    const st = getComputedStyle(el);
+    const texto = [...el.childNodes].filter(n => n.nodeType === 3).map(n => n.textContent).join('').trim();
+    if (texto && st.textTransform === 'uppercase') anota(`caixa alta: ${nome(el)}`);
+    if (texto && /\s·\s/.test(texto)) anota(`"·" juntando informação: ${nome(el)}`);
+    if (texto && /mono|menlo|consolas|courier/i.test(st.fontFamily) && !el.closest('#code,#stCode,.code,textarea')) anota(`mono fora do DNA: ${nome(el)}`);
+    if (el.matches('button,a,[role=button]')) {
+      if (/[→←]/.test(el.textContent)) anota(`seta em botão: ${nome(el)}`);
+      if (st.backgroundColor === amarelo) {
+        const area = el.closest('.grp,.mod,.barra,.top,.stage,.fCanvas,.toast,.ctxBar') || document.body;
+        const lista = porArea.get(area) || []; lista.push(el); porArea.set(area, lista);
+      }
+    }
+  }
+  for (const [area, lista] of porArea) if (lista.length > 1) anota(`${lista.length} botões amarelos cheios na mesma área (${nome(area).slice(0, 40)}): ${lista.map(b => `"${b.textContent.trim().slice(0, 20)}"`).join(', ')}`);
+  return problemas;
+}
+
+/* algo saiu da tela de lado? (o body tem overflow-x:clip, então olho elemento por elemento, fora de áreas que rolam de propósito) */
+function auditarLargura() {
+  const W = document.documentElement.clientWidth, fora = [];
+  const rolaDentro = el => { for (let p = el.parentElement; p && p !== document.body; p = p.parentElement) { const o = getComputedStyle(p).overflowX; if (o !== 'visible') return true; } return false; };
+  if (document.documentElement.scrollWidth > W) fora.push(`a página tem ${document.documentElement.scrollWidth} px de largura para ${W} px de tela`);
+  for (const el of document.querySelectorAll('body *')) {
+    if (el.closest('[hidden],script,style') || !el.getClientRects().length || getComputedStyle(el).position === 'fixed') continue;
+    const r = el.getBoundingClientRect();
+    if (r.width && (r.right > W + 1 || r.left < -1) && !rolaDentro(el)) { fora.push(`${el.tagName.toLowerCase()}${el.id ? '#' + el.id : ''}${el.className && typeof el.className === 'string' ? '.' + el.className.split(' ')[0] : ''} vai até ${Math.round(r.right)} px`); if (fora.length > 4) break; }
+  }
+  return fora;
 }
 
 /* =====================================================================
@@ -461,7 +514,7 @@ async function checarAbas(browser, base, tam) {
     if (!abas.length) { registrar(nome, false, ['nenhum elemento com role="tab" encontrado']); return; }
     if (!SEM_PRINTS) await fsp.mkdir(PASTA_PRINTS, { recursive: true });
     const det = []; let ok = true;
-    const medirContraste = tam === TAMANHOS[0], contraste = [];
+    const medirContraste = tam === TAMANHOS[0], contraste = [], design = [];
     if (medirContraste) await checarFoco(page);
     for (const [n, aba] of abas.entries()) {
       const errosAntes = errosPagina.length;
@@ -489,8 +542,10 @@ async function checarAbas(browser, base, tam) {
       else if (!e.painelVisivel) problemas.push('painel não ficou visível');
       if (e.idsRepetidos.length) problemas.push(`ids repetidos: ${e.idsRepetidos.join(', ')}`);
       if (errosPagina.length > errosAntes) problemas.push(`${errosPagina.length - errosAntes} erro(s) no console`);
-      if (e.rolaDeLado) problemas.push('a página rola de lado');
-      if (aba.m === 'formas' && e.altura > tam.h + 1) problemas.push('Formas tem que caber na tela sem rolar a página');
+      const fora = await page.evaluate(auditarLargura);
+      if (fora.length) problemas.push(`sai da tela de lado: ${fora.join('; ')}`);
+      if (aba.m === 'formas' && !tam.toque && e.altura > tam.h + 1) problemas.push('Formas tem que caber na tela sem rolar a página');
+      if (medirContraste) for (const p of await page.evaluate(auditarDesign)) design.push(`${aba.nome}: ${p}`);
       if (problemas.length) ok = false;
       det.push(`${aba.nome}: ${problemas.length ? problemas.join('; ') : 'ok'} · altura da página ${e.altura} px`);
       if (medirContraste) for (const r of await page.evaluate(auditarContraste)) contraste.push(`${aba.nome}: ${r}`);
@@ -502,6 +557,7 @@ async function checarAbas(browser, base, tam) {
     else if (/não salvas/.test(fim)) { ok = false; det.push(`depois de só olhar as abas, o indicador diz "${fim}": alguma aba está mudando a espécie`); }
     else det.push(`indicador depois de passar por todas as abas: "${fim}"`);
     registrar(nome, ok, det);
+    if (medirContraste) registrar('Identidade (DESIGN.md): sem caixa alta, sem "·", sem seta em botão, um amarelo por área, mono só no DNA', design.length === 0, design.length ? design.slice(0, 20) : ['todas as abas seguem as regras']);
     if (medirContraste) registrar('Contraste do texto (4,5:1; grande 3:1)', contraste.length === 0, contraste.length ? contraste.slice(0, 25).concat(contraste.length > 25 ? [`... e mais ${contraste.length - 25}`] : []) : ['todo texto visível de todas as abas passa']);
     // versão na tela = versão do CHANGELOG
     if (tam === TAMANHOS[0]) {
@@ -520,6 +576,7 @@ console.log(`Verificando ${path.relative(RAIZ, EDITOR) || EDITOR} · versão ${V
 const html = await fsp.readFile(EDITOR, 'utf8');
 checarVariaveisCss(html);
 checarCssDuplicado(html);
+checarHexSolto(html);
 
 const servidor = await abrirServidor();
 const base = `http://127.0.0.1:${servidor.address().port}`;

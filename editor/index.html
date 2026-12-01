@@ -7,266 +7,292 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
 <style>
-/* Nebulosa · sistema visual (fase 2, docs/TAREFA-UX-AGENTE.md seção 4)
-   Ferramenta criativa escura e calma (Figma, Linear, Rive): 60% fundo, 30% superfícies, 10% acento.
-   O rosto é a coisa mais colorida da tela. Bordas no lugar de sombras; sem degradê, sem vidro, sem emoji.
-   Tipos: Fredoka nos títulos, abas e chips; Inter na interface; mono no DNA e nos números. */
+/* Nebulosa · identidade "o céu onde os bichinhos nascem" (docs/DESIGN.md, que vence em aparência)
+   Céu índigo (60%), poeira nas superfícies (30%), a estrela amarela só na ação (10%): no máximo um amarelo cheio por área.
+   A única ousadia é o palco: a tela redonda do toy com anel branco-ovo. Bordas no lugar de sombras; sem degradê, sem vidro.
+   Tipos: Fredoka em títulos, chips de pose e botão principal; Inter (tabular) no resto; mono só no código do DNA.
+   Camadas: a de baixo perde para a de cima, sempre. Cada regra mora na camada certa; nada de !important. */
+@layer base, tokens, layout, componentes, estados, utilidades;
+
+@layer tokens{
 :root{
  color-scheme:dark;
- --bg:#0E0E12;--surface:#17171D;--surface-2:#20202A;--border:#2C2C38;
- --text:#ECECF1;--text-muted:#8A8A99;
- --accent:#8B7CFF;--danger:#FF5C6C;--success:#4ADE80;--warn:#FFD36E;
- --r-comum:#9CA3AF;--r-incomum:#4ADE80;--r-raro:#60A5FA;--r-epico:#C084FC;--r-lendario:#FBBF24;
- --radius-field:6px;--radius-panel:10px;--space:4px;
- --dur-fast:120ms;--dur-panel:200ms;--ease:cubic-bezier(.2,.8,.2,1);
- /* derivados */
- --accent-hover:#9D90FF;--accent-soft:rgba(139,124,255,.15);--danger-soft:rgba(255,92,108,.12);--on-accent:#0E0E12;--border-strong:#3D3D4D;
+ --bg:#120F2E;--surface:#1C1842;--surface-2:#262156;
+ --border:#3A3478;--border-strong:#7069C4;
+ --text:#F1EEFF;--text-muted:#A9A3D6;
+ --accent:#FFD36E;--on-accent:#1A1533;
+ --danger:#FF6B7A;--success:#6EE7A8;--warn:#FFD36E;--egg:#F4F4F8;
+ --r-comum:#B4B0CF;--r-incomum:#6EE7A8;--r-raro:#6FB7FF;--r-epico:#D59CFF;--r-lendario:#FFD36E;
+ --tela:#000;            /* a tela física do toy */
+ --case:#c9c6d6;         /* cor do case do arquétipo (o JavaScript troca) */
+ --radius-field:6px;--radius-module:12px;--space:4px;
+ --dur-fast:120ms;--dur-panel:200ms;--dur-birth:320ms;--ease:cubic-bezier(.2,.8,.2,1);
+ --vp-narrow:375px;--vp-medium:768px;--vp-wide:1280px;
+ /* derivados: misturas dos tokens, nenhuma cor nova */
+ --accent-soft:color-mix(in srgb,var(--accent) 15%,transparent);
+ --accent-hover:color-mix(in srgb,var(--accent) 86%,var(--text));
+ --danger-soft:color-mix(in srgb,var(--danger) 14%,transparent);
  --mono:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
  /* apelidos para o código existente */
  --panel:var(--surface);--line:var(--border);--ink:var(--text);--mute:var(--text-muted);
- --acc:var(--warn);--acc2:var(--accent);--bad:var(--danger);
- --case:#c9c6d6;
-}
+ --acc:var(--accent);--acc2:var(--accent);--bad:var(--danger);
+}}
+
+@layer base{
 *{box-sizing:border-box;min-width:0}
 html,body{margin:0}
-body{background:var(--bg);color:var(--text);font:400 14px/1.5 Inter,system-ui,sans-serif;overflow-x:clip;-webkit-font-smoothing:antialiased}
-h1,h2,h3,.pose,.chip,.tab,.tier{font-family:Fredoka,Inter,sans-serif}
-button,select,input,textarea,.card,.zone,.mat{transition:background-color var(--dur-fast) var(--ease),border-color var(--dur-fast) var(--ease),color var(--dur-fast) var(--ease),opacity var(--dur-fast) var(--ease)}
+body{background:var(--bg);color:var(--text);font:400 13px/1.45 Inter,system-ui,sans-serif;font-variant-numeric:tabular-nums;overflow-x:clip;-webkit-font-smoothing:antialiased}
+h1,h2,h3{font-family:Fredoka,Inter,sans-serif;font-weight:600;margin:0}
+button,select,input,textarea{font-family:inherit;color:inherit;transition:background-color var(--dur-fast) var(--ease),border-color var(--dur-fast) var(--ease),color var(--dur-fast) var(--ease),opacity var(--dur-fast) var(--ease)}
 :focus-visible{outline:2px solid var(--accent);outline-offset:2px}
-.top{display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap;max-width:1280px;margin:0 auto;padding:16px max(4vw,16px) 0}
-h1{display:flex;align-items:baseline;flex-wrap:wrap;gap:4px 10px;font-weight:600;font-size:20px;line-height:1.2;letter-spacing:-.01em;margin:0}
-.tagline{font:400 13px Inter,sans-serif;color:var(--text-muted);letter-spacing:0}
-.tabs{display:flex;gap:4px;flex-wrap:wrap}
-.tab{min-height:36px;padding:0 14px;border-radius:var(--radius-field);border:1px solid var(--border);background:transparent;color:var(--text-muted);font-weight:600;font-size:15px;cursor:pointer}
-.tab:hover{background:var(--surface-2);color:var(--text)}
-.tab[aria-selected=true]{background:var(--accent-soft);border-color:var(--accent);color:var(--text)}
-.app{display:grid;grid-template-columns:minmax(0,420px) minmax(0,1fr);gap:clamp(20px,3vw,36px);max-width:1280px;margin:0 auto;padding:16px max(4vw,16px) 48px}
-.stage{position:sticky;top:56px;align-self:start}
+select,input[type=text],input[type=number],input[type=search]{font-size:13px;color:var(--text);background:var(--surface-2);border:1px solid var(--border-strong);border-radius:var(--radius-field);min-height:36px;padding:0 10px;width:100%}
+input[type=number]{min-height:32px;padding:0 6px}
+input[type=range]{width:100%;height:24px;accent-color:var(--accent);margin:0;cursor:pointer}
+textarea{width:100%;height:150px;font:12px/1.45 var(--mono);color:var(--text);background:var(--bg);border:1px solid var(--border-strong);border-radius:var(--radius-field);padding:10px;resize:vertical}
+table{border-collapse:collapse;width:100%;font-size:13px}
+th,td{text-align:left;padding:5px 6px;border-bottom:1px solid var(--border);vertical-align:middle}
+th{color:var(--text-muted);font-weight:500;font-size:11.5px;white-space:nowrap}
+details summary{cursor:pointer;color:var(--accent);font-size:13px;font-weight:500;min-height:32px;display:flex;align-items:center;border-radius:var(--radius-field)}
+kbd{font:500 11.5px Inter,sans-serif}
+}
+
+@layer layout{
 /* barra de salvar (fase 1): sempre visível no topo */
 .barra{position:sticky;top:0;z-index:10;background:var(--bg);border-bottom:1px solid var(--border)}
 .barraIn{display:flex;align-items:center;justify-content:flex-end;gap:8px;min-height:44px;max-width:1280px;margin:0 auto;padding:4px max(4vw,16px)}
-.salvo{display:flex;align-items:center;gap:7px;font-size:13px;color:var(--text-muted);margin-right:4px}
-.salvo i{width:8px;height:8px;border-radius:50%;background:var(--success);flex:none}
-.salvo.sujo{color:var(--text)}.salvo.sujo i{background:var(--warn)}
-.salvo.erro{color:var(--danger)}.salvo.erro i{background:var(--danger)}
-.versao{font:400 12px var(--mono);color:var(--text-muted);letter-spacing:0}
+.top{display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap;max-width:1280px;margin:0 auto;padding:16px max(4vw,16px) 0}
+.tabs{display:flex;gap:4px;flex-wrap:wrap}
+.app{display:grid;grid-template-columns:minmax(0,432px) minmax(0,1fr);gap:clamp(20px,3vw,36px);max-width:1280px;margin:0 auto;padding:16px max(4vw,16px) 48px}
+.stage{position:sticky;top:56px;align-self:start}
 .device{width:min(100%,var(--dw,360px));margin:0 auto;aspect-ratio:var(--ar,.62)}
 .device.real{width:var(--realw)}
 .device canvas{display:block;width:100%;height:100%;cursor:pointer;touch-action:none}
-.status{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;color:var(--text-muted);font-size:13px;margin:12px 2px 8px}
-.status b{color:var(--text);font-weight:600}
-#stCode{font-family:var(--mono)}
+/* palco: a tela redonda do toy (moldura preta incluída) recortada do canvas, com anel de 10 px em --egg */
+.device.palco{width:min(100%,var(--palco,432px));aspect-ratio:1;border-radius:50%;border:10px solid var(--egg);background:var(--tela);overflow:hidden;position:relative}
+.device.palco canvas{position:absolute;width:139.1667%;height:139.1667%;left:-19.5833%;top:-19.5833%}
+.device.palco.real{width:calc(var(--palcoReal) + 20px)}
+.stageBtns{display:grid;grid-template-columns:1fr 1fr;gap:8px;max-width:340px;margin:12px auto 0}
+.panel{display:grid;gap:12px;align-content:start}
 .poses,.row-btns{display:flex;flex-wrap:wrap;gap:6px}
 .row-btns .btn.danger{margin-left:auto}
-.pose{min-height:32px;padding:0 12px;border-radius:999px;border:1px solid var(--border);background:var(--surface);color:var(--text);font-weight:600;font-size:14px;cursor:pointer}
-.pose:hover{background:var(--surface-2)}
-.pose.on{background:var(--accent-soft);border-color:var(--accent)}
-.pose kbd{font:400 11px var(--mono);color:var(--text-muted);margin-left:5px}
-.seg{display:grid;grid-template-columns:1fr 1fr;gap:2px;background:var(--surface);border:1px solid var(--border);border-radius:var(--radius-field);padding:2px;margin:12px auto 0;max-width:340px}
-.seg button{min-height:32px;border:0;border-radius:4px;background:transparent;color:var(--text-muted);font:600 13px Inter,sans-serif;cursor:pointer}
-.seg button:hover{background:var(--surface-2);color:var(--text)}
-.seg button[aria-pressed=true]{background:var(--surface-2);color:var(--text);box-shadow:inset 0 0 0 1px var(--accent)}
+.two{display:grid;grid-template-columns:repeat(auto-fit,minmax(11em,1fr));gap:8px}
+.cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr));gap:4px 20px}
+.codeRow{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:8px;margin:12px 0 4px}
+.ficha{display:grid;grid-template-columns:auto minmax(0,1fr);gap:16px;align-items:start}
 .mats{display:grid;grid-template-columns:repeat(auto-fit,minmax(9.5em,1fr));gap:8px}
-.mat{min-height:48px;border:1px solid var(--border);border-radius:var(--radius-field);background:transparent;color:var(--text);font:600 13px Inter,sans-serif;cursor:pointer;text-align:left;padding:8px 12px}
-.mat:hover{background:var(--surface-2)}
-.mat small{display:block;color:var(--text-muted);font-weight:400;font-size:12px}
-.mat[aria-pressed=true]{border-color:var(--accent);box-shadow:inset 0 0 0 1px var(--accent)}
-.chk{display:flex;align-items:center;gap:8px;font-size:13px;min-height:32px}
-.chk input{accent-color:var(--accent);width:16px;height:16px}
-.cpick{display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:13px;min-height:40px}
-.cpick input{width:48px;height:32px;border:1px solid var(--border);border-radius:var(--radius-field);background:var(--surface-2);padding:2px;cursor:pointer}
-.fxItem{border:1px solid var(--border);border-radius:var(--radius-panel);padding:8px 12px;margin-top:8px;background:var(--bg)}
-.fxItem header{display:flex;justify-content:space-between;align-items:center;gap:6px;font-weight:600;font-size:13px}
-.fxItem header .fxDel{min-height:28px;border:1px solid transparent;border-radius:var(--radius-field);background:transparent;color:var(--danger);cursor:pointer;font:600 12px Inter,sans-serif;padding:0 8px}
-.fxItem header .fxDel:hover{background:var(--danger-soft)}
-.shapes{display:grid;grid-template-columns:repeat(auto-fill,minmax(84px,1fr));gap:8px}
-.shapes button{border:1px solid var(--border);background:var(--bg);border-radius:var(--radius-panel);padding:8px 6px;color:var(--text-muted);font:400 12px Inter,sans-serif;cursor:pointer;display:grid;gap:4px;justify-items:center}
-.shapes button:hover{border-color:var(--border-strong)}
-.shapes button[aria-pressed=true]{border-color:var(--accent);box-shadow:inset 0 0 0 1px var(--accent);color:var(--text)}
-.shapes canvas{width:56px;height:56px}
-.shapes small{font-size:11px;color:var(--text-muted);text-align:center;line-height:1.2}
-.shapes.sys button{border-style:dashed}
+.stim{display:grid;grid-template-columns:repeat(auto-fit,minmax(9em,1fr));gap:8px}
+.prev{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
+.thumbs{display:grid;grid-template-columns:repeat(auto-fill,minmax(76px,1fr));gap:12px}
+.dist{display:grid;gap:6px}
+.dist .r{display:grid;grid-template-columns:6.5em minmax(0,1fr) 4.2em 4.2em;gap:8px;align-items:center}
+.bar{display:grid;grid-template-columns:7.5em minmax(0,1fr);gap:12px;align-items:center;margin:6px 0}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}
+.scroll{overflow-x:auto}
+.favs{display:flex;gap:12px;overflow-x:auto;padding-bottom:4px}
 /* espaço Formas (fase 3): biblioteca | tela com barra de ferramentas | rosto e módulos; a página não rola */
 .app.modoFormas{max-width:none;grid-template-columns:minmax(240px,300px) minmax(0,1fr) minmax(260px,320px);grid-template-rows:auto minmax(0,1fr);gap:12px;height:calc(100dvh - 124px);min-height:560px;padding-bottom:12px}
 body:has(.app.modoFormas) .top,body:has(.app.modoFormas) .barraIn{max-width:none}
 .app.modoFormas>.panel,.app.modoFormas [data-mode=formas],.app.modoFormas .fWork{display:contents}
-.app.modoFormas .editing{display:none}
 .app.modoFormas .stage{grid-column:3;grid-row:1;position:static}
-.app.modoFormas .stage>:not(.device):not(.status):not(.poses){display:none!important}
-.app.modoFormas .device{width:170px!important}
-.app.modoFormas .status{margin:6px 2px 4px}
-.app.modoFormas .poses{gap:4px}
-.app.modoFormas .pose{padding:0 9px;font-size:12px}
-.app.modoFormas .pose kbd{display:none}
-.fLib{grid-column:1;grid-row:1/3;display:flex;flex-direction:column;gap:10px;min-height:0;padding:12px}
+.fLib{grid-column:1;grid-row:1/3;display:flex;flex-direction:column;gap:12px;min-height:0}
 .fCanvas{grid-column:2;grid-row:1/3;display:flex;flex-direction:column;gap:8px;min-height:0}
 .fSide{grid-column:3;grid-row:2;display:grid;gap:12px;align-content:start;overflow:auto;min-height:0}
-.modT{font-size:15px;font-weight:600;margin:0}
-.mod{padding:12px 14px}.mod .modT{margin-bottom:8px}
-.fBusca{display:flex;align-items:center;gap:8px}
-input[type=search]{font:400 14px Inter,sans-serif;color:var(--text);background:var(--surface-2);border:1px solid var(--border);border-radius:var(--radius-field);min-height:32px;padding:0 10px;width:100%}
-input[type=search]:hover{border-color:var(--border-strong)}
-.fCount{font:400 12px var(--mono);color:var(--text-muted);white-space:nowrap}
-.chipRow{display:flex;flex-wrap:wrap;gap:4px}
-.chipBtn{min-height:32px;padding:0 10px;border-radius:999px;border:1px solid var(--border);background:transparent;color:var(--text-muted);font:600 12px Inter,sans-serif;cursor:pointer}
-.chipBtn:hover{background:var(--surface-2);color:var(--text)}
-.chipBtn[aria-pressed=true]{background:var(--accent-soft);border-color:var(--accent);color:var(--text)}
 .fList{flex:1;min-height:0;overflow:auto;display:grid;align-content:start;gap:2px;margin:0 -6px;padding:2px 6px}
+.edStage{flex:1;min-height:0;display:flex;gap:8px}
+.editorWrap{flex:1;min-width:0;min-height:0;display:grid;place-items:center;container-type:size}
+.edActions{justify-content:center}
+.propGrid{display:grid;gap:12px}
+.fBusca,.fNova,.fUsar,.fxNovo{display:flex;align-items:center;gap:8px}
+.chipRow{display:flex;flex-wrap:wrap;gap:4px}
+@media(max-width:1280px){.app.modoFormas{grid-template-columns:236px minmax(0,1fr) 268px}}
+@media(max-width:900px){.app.modoFormas{grid-template-columns:minmax(0,1fr);grid-template-rows:auto;height:auto}.app.modoFormas .stage,.fLib,.fCanvas,.fSide{grid-column:1;grid-row:auto}.fLib{max-height:70vh}.edStage{min-height:360px}}
+@media(max-width:860px){.app{grid-template-columns:minmax(0,1fr)}.stage{top:44px;z-index:3;background:var(--bg);padding:8px 0 10px}.device{--dw:min(40vw,190px);--palco:min(64vw,260px)}.poses{justify-content:center}.prev{grid-template-columns:repeat(2,minmax(0,1fr))}.ficha{grid-template-columns:minmax(0,1fr)}}
+}
+
+@layer componentes{
+h1{display:flex;align-items:baseline;flex-wrap:wrap;gap:4px 10px;font-size:17px;line-height:1.25;letter-spacing:-.01em}
+.tagline{font:400 13px Inter,sans-serif;color:var(--text-muted);letter-spacing:0}
+.versao{font:500 11.5px Inter,sans-serif;color:var(--text-muted);letter-spacing:0}
+.tab{min-height:36px;padding:0 14px;border-radius:999px;border:1px solid var(--border-strong);background:transparent;color:var(--text-muted);font:600 14px Fredoka,Inter,sans-serif;cursor:pointer}
+.salvo{display:flex;align-items:center;gap:7px;font-size:13px;color:var(--text-muted);margin-right:4px}
+.salvo i{width:8px;height:8px;border-radius:50%;background:var(--success);flex:none}
+.salvo.sujo{color:var(--text)}.salvo.sujo i{background:var(--warn)}
+.salvo.erro{color:var(--danger)}.salvo.erro i{background:var(--danger)}
+@keyframes nascer{from{opacity:0;transform:scale(.85)}to{opacity:1;transform:none}}
+.device.nascendo{animation:nascer var(--dur-birth) var(--ease)}
+.status{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;color:var(--text-muted);font-size:13px;margin:12px 2px 8px}
+.status b{color:var(--text);font-weight:500}
+#stCode,#code,.code{font-family:var(--mono);font-variant-numeric:normal}
+#code{letter-spacing:.03em}
+.code{font-weight:600;font-size:17px;letter-spacing:.04em}
+.pose{min-height:32px;padding:0 12px;border-radius:999px;border:1px solid var(--border-strong);background:transparent;color:var(--text);font:600 14px Fredoka,Inter,sans-serif;cursor:pointer}
+.pose kbd{color:var(--text-muted);margin-left:5px}
+.seg{display:grid;grid-template-columns:1fr 1fr;gap:2px;background:var(--surface);border:1px solid var(--border);border-radius:999px;padding:2px;margin:12px auto 0;max-width:340px}
+.seg button{min-height:32px;border:0;border-radius:999px;background:transparent;color:var(--text-muted);font:500 13px Inter,sans-serif;cursor:pointer}
+.mat{min-height:48px;border:1px solid var(--border-strong);border-radius:var(--radius-field);background:transparent;color:var(--text);font:500 13px Inter,sans-serif;cursor:pointer;text-align:left;padding:8px 12px}
+.mat small{display:block;color:var(--text-muted);font-weight:400;font-size:11.5px}
+.chk{display:flex;align-items:center;gap:8px;font-size:13px;min-height:32px}
+.chk input,.mini input,.lock,.ctxItem input[type=checkbox]{accent-color:var(--accent);width:16px;height:16px;margin:0}
+.cpick{display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:13px;min-height:40px}
+.cpick input{width:48px;height:32px;border:1px solid var(--border-strong);border-radius:var(--radius-field);background:var(--surface-2);padding:2px;cursor:pointer}
+.cheekRow{display:grid;grid-template-columns:auto minmax(0,1fr);gap:8px;margin-top:12px}
+.mini{display:flex;gap:4px 12px;flex-wrap:wrap;margin-top:12px;font-size:13px;color:var(--text-muted)}
+.mini label{display:flex;align-items:center;gap:6px;min-height:32px;cursor:pointer}
+.editing{font-size:13px;color:var(--text-muted);background:transparent;border:1px solid var(--border);border-radius:var(--radius-module);padding:8px 12px}
+.editing b{color:var(--accent);font-weight:500}
+.grp{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius-module);padding:16px}
+.grp h2,.modT{font-size:14px;line-height:1.3;margin:0 0 4px}
+.grp h3{font-size:13px;margin:12px 0 4px}
+.grp.fLib{padding:12px}
+.mod{padding:12px 16px}.mod .modT{margin-bottom:8px}
+.h{color:var(--text-muted);font-size:11.5px;line-height:1.4;margin:0 0 12px;max-width:60ch}
+label.sm{font-size:11.5px;color:var(--text-muted);display:block;margin-bottom:2px}
+.err{color:var(--danger);font-size:13px;min-height:18px}
+/* botões: primário cheio na estrela (no máximo um por área), secundário com borda, liga/desliga, perigo em vermelho */
+.btn{min-height:36px;padding:0 14px;border-radius:var(--radius-field);border:1px solid var(--accent);background:var(--accent);color:var(--on-accent);font:600 14px Fredoka,Inter,sans-serif;cursor:pointer;white-space:nowrap}
+.btn.ghost,.btn[aria-pressed]{background:transparent;color:var(--text);border-color:var(--border-strong);font:500 13px Inter,sans-serif}
+.btn.danger{background:transparent;border-color:transparent;color:var(--danger);font:500 13px Inter,sans-serif}
+.btn.sm{min-height:32px;padding:0 10px}
+.btn kbd{margin-left:4px;opacity:.75}
+.tier{display:inline-block;font:600 12px Fredoka,Inter,sans-serif;padding:2px 10px;border-radius:999px;background:color-mix(in srgb,var(--r-comum) 16%,transparent);color:var(--r-comum)}
+.tier.incomum{background:color-mix(in srgb,var(--r-incomum) 16%,transparent);color:var(--r-incomum)}.tier.raro{background:color-mix(in srgb,var(--r-raro) 16%,transparent);color:var(--r-raro)}.tier.epico{background:color-mix(in srgb,var(--r-epico) 16%,transparent);color:var(--r-epico)}.tier.lendario{background:color-mix(in srgb,var(--r-lendario) 16%,transparent);color:var(--r-lendario)}
+.chip{font:500 12px Fredoka,Inter,sans-serif;padding:3px 10px;border-radius:999px;background:var(--surface-2);color:var(--text-muted)}
+.chip.r{background:color-mix(in srgb,var(--r-lendario) 16%,transparent);color:var(--r-lendario)}
+.swatch{display:inline-block;width:16px;height:16px;border-radius:50%;vertical-align:-3px;margin-right:6px;border:1px solid color-mix(in srgb,var(--text) 25%,transparent)}
+.bar{font-size:13px}
+.bar .tr{height:8px;border-radius:999px;background:var(--surface-2);position:relative;overflow:hidden}
+.bar .tr i{position:absolute;inset:0 auto 0 0;background:var(--border-strong);border-radius:999px}
+.bar .ends{display:flex;justify-content:space-between;color:var(--text-muted);font-size:11.5px;grid-column:2}
+.sl{display:block;margin:4px 0}
+.sl .t{display:flex;justify-content:space-between;gap:8px;font-size:13px;align-items:center}
+.sl output{color:var(--text);font-size:13px;white-space:nowrap}
+.sl .dot{width:18px;height:18px;border-radius:50%;border:0;background:transparent;cursor:pointer;padding:0;margin-left:4px;vertical-align:middle}
+.sl .dot.on{background:var(--accent)}
+td.n,th.n{text-align:right;white-space:nowrap}
+td input[type=number]{width:5.2em}
+td input.w{width:9em}
+.prev figure{margin:0;text-align:center}
+.prev canvas,.thumbs canvas{width:100%;aspect-ratio:1;border-radius:50%;display:block;background:var(--tela)}
+.prev figcaption{font-size:11.5px;color:var(--text-muted);margin-top:4px}
+.thumbs button{border:0;background:none;padding:0;cursor:pointer;color:var(--text-muted);font-size:11.5px;border-radius:var(--radius-field)}
+.thumbs .lab{display:block;margin-top:3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.dist .r{font-size:13px}
+.dist .tr{height:12px;background:var(--surface-2);border-radius:999px;position:relative}
+.dist .tr i{position:absolute;inset:0 auto 0 0;border-radius:999px;background:var(--border-strong)}
+.dist .tr b{position:absolute;top:-3px;bottom:-3px;width:2px;background:var(--warn)}
+.log{list-style:none;margin:0;padding:0;max-height:220px;overflow:auto;font-size:13px}
+.log li{padding:5px 0;border-bottom:1px solid var(--border);display:flex;gap:12px}
+.log time{color:var(--text-muted);white-space:nowrap}
+.state{display:flex;flex-wrap:wrap;gap:6px 16px;font-size:13px;color:var(--text-muted);margin:12px 0}
+.state b{color:var(--text)}
+.favs button{flex:none;width:70px;border:0;background:none;padding:0;cursor:pointer;color:var(--text-muted);font-size:11.5px;border-radius:var(--radius-field)}
+.favs canvas{width:70px;height:70px;border-radius:50%;display:block}
+.fxItem{border:1px solid var(--border);border-radius:var(--radius-module);padding:8px 12px;margin-top:8px;background:var(--bg)}
+.fxItem header{display:flex;justify-content:space-between;align-items:center;gap:6px;font-weight:500;font-size:13px}
+.fxItem header .fxNome{flex:1;min-width:0}
+.fxItem header .fxDel{min-height:28px;border:1px solid transparent;border-radius:var(--radius-field);background:transparent;color:var(--danger);cursor:pointer;font:500 12px Inter,sans-serif;padding:0 8px}
+.shapes{display:grid;grid-template-columns:repeat(auto-fill,minmax(84px,1fr));gap:8px}
+.shapes button{border:1px solid var(--border);background:var(--bg);border-radius:var(--radius-module);padding:8px 6px;color:var(--text-muted);font:400 12px Inter,sans-serif;cursor:pointer;display:grid;gap:4px;justify-items:center}
+.shapes canvas{width:56px;height:56px}
+.shapes small{font-size:11.5px;color:var(--text-muted);text-align:center;line-height:1.2}
+.shapes.sys button{border-style:dashed}
+/* Formas */
+.fCount{font-size:11.5px;color:var(--text-muted);white-space:nowrap}
+input[type=search]{min-height:32px}
+.chipBtn{min-height:32px;padding:0 10px;border-radius:999px;border:1px solid var(--border-strong);background:transparent;color:var(--text-muted);font:600 12px Fredoka,Inter,sans-serif;cursor:pointer}
 .fRow{display:flex;align-items:center;gap:6px;min-height:36px;padding:2px 2px 2px 0;border-radius:var(--radius-field);border:1px solid transparent;cursor:pointer}
-.fRow:hover{background:var(--surface-2)}
-.fRow.on{background:var(--surface-2);border-color:var(--accent)}
 .fRow.ver{padding-left:14px}
 .fVersVazio{width:22px;flex:none}
 .fThumb{width:28px;height:28px;flex:none;object-fit:contain}
 .fRowTxt{flex:1;min-width:0;display:grid;line-height:1.25}
 .fNm{font-size:13px;color:var(--text);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.fRowTxt small{font-size:11px;color:var(--text-muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.fMeta{display:flex;gap:8px;font-size:11.5px;color:var(--text-muted);white-space:nowrap;overflow:hidden}
+.fMeta>span{flex:none}
 .tierTxt{font-weight:600}.tierTxt.comum{color:var(--r-comum)}.tierTxt.incomum{color:var(--r-incomum)}.tierTxt.raro{color:var(--r-raro)}.tierTxt.epico{color:var(--r-epico)}.tierTxt.lendario{color:var(--r-lendario)}
 input.fRen{min-height:0;height:22px;padding:0 4px;font-size:13px;border-color:var(--accent)}
-.fVers{width:22px;min-height:28px;padding:0;flex:none;border:0;border-radius:var(--radius-field);background:transparent;color:var(--text-muted);font:600 12px Inter,sans-serif;cursor:pointer}
-.fVers:hover{color:var(--text);background:var(--surface)}
+.fVers{width:22px;min-height:28px;padding:0;flex:none;border:0;border-radius:var(--radius-field);background:transparent;color:var(--text-muted);font:500 12px Inter,sans-serif;cursor:pointer}
 .fFav{width:28px;height:28px;flex:none;display:grid;place-items:center;border:0;border-radius:var(--radius-field);background:transparent;color:var(--text-muted);cursor:pointer}
 .fFav svg{width:15px;height:15px;fill:none;stroke:currentColor;stroke-width:1.5;stroke-linejoin:round}
-.fFav:hover{color:var(--text)}
-.fFav[aria-pressed=true]{color:var(--warn)}.fFav[aria-pressed=true] svg{fill:currentColor}
 .swWrap{display:flex;align-items:center;min-height:28px;padding:0 4px;flex:none;cursor:pointer}
 input.sw{appearance:none;-webkit-appearance:none;width:32px;height:18px;margin:0;flex:none;border-radius:999px;background:var(--surface-2);border:1px solid var(--border-strong);position:relative;cursor:pointer}
 input.sw::before{content:'';position:absolute;top:2px;left:2px;width:12px;height:12px;border-radius:50%;background:var(--text-muted);transition:transform var(--dur-fast) var(--ease)}
-input.sw:checked{background:var(--accent);border-color:var(--accent)}
-input.sw:checked::before{transform:translateX(14px);background:var(--on-accent)}
-input.sw:disabled{opacity:.4;cursor:default}
 .fVazio{margin:8px 4px;display:grid;gap:8px;justify-items:start}
-.fNova{display:flex;gap:6px}.fNova select{flex:1;min-height:32px;font-size:13px}.fNova .btn{flex:none}
+.fNova select,.fUsar select,.fxNovo select{flex:1;min-height:32px}
+.fNova .btn{flex:none}
 .fInfo{margin:0}
-.ctxBar{display:flex;align-items:center;flex-wrap:wrap;gap:6px 14px;min-height:44px;padding:6px 8px 6px 10px;background:var(--surface);border:1px solid var(--border);border-radius:var(--radius-panel);font-size:13px;color:var(--text-muted)}
+.ctxBar{display:flex;align-items:center;flex-wrap:wrap;gap:6px 14px;min-height:44px;padding:6px 8px 6px 12px;background:var(--surface);border:1px solid var(--border);border-radius:999px;font-size:13px;color:var(--text-muted)}
 .ctxItem{display:flex;align-items:center;gap:6px;min-height:28px;font-size:13px;color:var(--text-muted)}
-.ctxItem select{width:auto;min-height:28px;padding:0 6px;font-size:13px}
-.ctxItem input[type=checkbox]{accent-color:var(--accent);width:16px;height:16px;margin:0}
-.ctxInfo{font:400 12px var(--mono)}
+.ctxItem select{width:auto;min-height:28px;padding:0 6px}
+.ctxInfo{font-size:11.5px}
 .ctxZoom{margin-left:auto;display:flex;gap:4px}
-.edStage{flex:1;min-height:0;display:flex;gap:8px}
-.toolbar{display:flex;flex-direction:column;gap:4px;padding:4px;align-self:flex-start;background:var(--surface);border:1px solid var(--border);border-radius:var(--radius-panel)}
+.toolbar{display:flex;flex-direction:column;gap:4px;padding:4px;align-self:flex-start;background:var(--surface);border:1px solid var(--border);border-radius:var(--radius-module)}
 .tool{width:36px;height:32px;display:grid;place-items:center;border:1px solid transparent;border-radius:var(--radius-field);background:transparent;color:var(--text-muted);cursor:pointer}
-.tool svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
-.tool:not(:disabled):hover{background:var(--surface-2);color:var(--text)}
-.tool[aria-pressed=true]{background:var(--accent-soft);border-color:var(--accent);color:var(--text)}
-.tool:disabled{opacity:.4;cursor:default}
-.editorWrap{flex:1;min-width:0;min-height:0;display:grid;place-items:center;container-type:size}
-#fEd{width:min(100cqw,100cqh);height:min(100cqw,100cqh);display:block;background:var(--bg);border:1px solid var(--border);border-radius:var(--radius-panel);touch-action:none;cursor:default}
-.edFoot{display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:8px 14px;min-height:32px;font-size:13px;color:var(--text)}
-#fSysAct{display:flex;align-items:center;gap:10px}#fSysAct[hidden]{display:none}
-.edActions{justify-content:center}
-.edDica{text-align:center;margin:0}
-.propGrid{display:grid;gap:10px}
+.tool svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round}
+#fEd{width:min(100cqw,100cqh);height:min(100cqw,100cqh);display:block;background:var(--bg);border:1px solid var(--border);border-radius:var(--radius-module);touch-action:none;cursor:default}
+.edFoot{display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:8px 12px;min-height:32px;font-size:13px;color:var(--text)}
+#fTitle{display:flex;align-items:center;flex-wrap:wrap;justify-content:center;gap:4px 10px}
+.edNome{font:600 14px Fredoka,Inter,sans-serif}
+.edTipo{color:var(--text-muted)}
+#fSysAct{display:flex;align-items:center;gap:12px}
+.edDica{text-align:center;margin:0 auto}
 .propLinha{display:flex;align-items:center;justify-content:space-between;gap:8px;min-height:28px;font-size:13px;cursor:pointer}
-.fUsar{display:flex;gap:6px}.fUsar select{min-height:32px;font-size:13px}
 .fDelBtn{max-width:100%;overflow:hidden;text-overflow:ellipsis}
-.fxNovo{display:flex;gap:6px;margin-top:8px}.fxNovo select{min-height:32px;font-size:13px}
-.presetRow{display:flex;flex-wrap:wrap;align-items:center;gap:4px;margin-top:8px;font-size:12px;color:var(--text-muted)}
+.fxNovo{margin-top:8px}
+.presetRow{display:flex;flex-wrap:wrap;align-items:center;gap:4px;margin-top:8px;font-size:11.5px;color:var(--text-muted)}
 .mod .row-btns{margin-top:8px;align-items:center}
-.fxItem header .fxNome{flex:1;min-width:0}
-.icoBtn{width:28px;height:28px;flex:none;border:1px solid var(--border);border-radius:var(--radius-field);background:transparent;color:var(--text);cursor:pointer;font:600 13px Inter,sans-serif}
-.icoBtn:not(:disabled):hover{background:var(--surface-2)}
-.icoBtn:disabled{opacity:.4;cursor:default}
+.icoBtn{width:28px;height:28px;flex:none;border:1px solid var(--border-strong);border-radius:var(--radius-field);background:transparent;color:var(--text);cursor:pointer;font:500 13px Inter,sans-serif}
 .fxMais summary{font-size:12px;min-height:28px}
-.toast{position:fixed;left:16px;bottom:16px;z-index:50;display:flex;align-items:center;gap:12px;padding:8px 8px 8px 14px;background:var(--surface-2);border:1px solid var(--border-strong);border-radius:var(--radius-panel);font-size:13px;color:var(--text)}
-@media(max-width:1280px){.app.modoFormas{grid-template-columns:236px minmax(0,1fr) 268px}.ctxBar{gap:6px 10px}}
-@media(max-width:900px){.app.modoFormas{grid-template-columns:minmax(0,1fr);grid-template-rows:auto;height:auto}.app.modoFormas .stage,.fLib,.fCanvas,.fSide{grid-column:1;grid-row:auto}.fLib{max-height:70vh}.edStage{min-height:360px}}
-.cheekRow{display:grid;grid-template-columns:auto minmax(0,1fr);gap:8px;margin-top:12px}
-.mini{display:flex;gap:4px 12px;flex-wrap:wrap;margin-top:10px;font-size:13px;color:var(--text-muted)}
-.mini label{display:flex;align-items:center;gap:6px;min-height:32px;cursor:pointer}
-.mini input{accent-color:var(--accent);width:16px;height:16px}
-.panel{display:grid;gap:12px;align-content:start}
-.editing{font-size:13px;color:var(--text-muted);background:transparent;border:1px solid var(--border);border-radius:var(--radius-field);padding:8px 12px}
-.editing b{color:var(--accent);font-weight:600}
-.grp{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius-panel);padding:16px}
-.grp h2{font-size:15px;font-weight:600;margin:0 0 4px}
-.grp h3{font-size:13px;font-weight:600;margin:12px 0 4px}
-.h{color:var(--text-muted);font-size:12px;margin:0 0 10px}
-.two{display:grid;grid-template-columns:repeat(auto-fit,minmax(11em,1fr));gap:8px}
-.cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr));gap:4px 18px}
-label.sm{font-size:12px;color:var(--text-muted);display:block;margin-bottom:2px}
-select,input[type=text],input[type=number]{font:400 14px Inter,sans-serif;color:var(--text);background:var(--surface-2);border:1px solid var(--border);border-radius:var(--radius-field);min-height:36px;padding:0 10px;width:100%}
-select:hover,input[type=text]:hover,input[type=number]:hover,textarea:hover{border-color:var(--border-strong)}
-input[type=number]{min-height:32px;font:400 13px var(--mono);padding:0 6px;font-variant-numeric:tabular-nums}
-#code{font-family:var(--mono);letter-spacing:.03em}
-.codeRow{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:8px;margin:10px 0 4px}
-.err{color:var(--danger);font-size:13px;min-height:18px}
-/* botões: primário cheio (no máximo um por área), secundário só com borda, liga/desliga, perigo em vermelho */
-.btn{min-height:36px;padding:0 14px;border-radius:var(--radius-field);border:1px solid var(--accent);background:var(--accent);color:var(--on-accent);font:600 14px Inter,sans-serif;cursor:pointer;white-space:nowrap}
-.btn:not(:disabled):hover{background:var(--accent-hover);border-color:var(--accent-hover)}
-.btn.ghost,.btn[aria-pressed]{background:transparent;color:var(--text);border-color:var(--border)}
-.btn.ghost:not(:disabled):hover,.btn[aria-pressed]:not(:disabled):hover{background:var(--surface-2);border-color:var(--border-strong)}
+.toast{position:fixed;left:16px;bottom:16px;z-index:50;display:flex;align-items:center;gap:12px;padding:8px 8px 8px 14px;background:var(--surface-2);border:1px solid var(--border-strong);border-radius:var(--radius-module);font-size:13px;color:var(--text)}
+}
+
+@layer estados{
+.tab:hover,.pose:hover,.mat:hover,.chipBtn:hover,.fRow:hover{background:var(--surface-2);color:var(--text)}
+.tab[aria-selected=true],.pose.on,.chipBtn[aria-pressed=true],.tool[aria-pressed=true]{background:var(--accent-soft);border-color:var(--accent);color:var(--text)}
+.seg button:hover{background:var(--surface-2);color:var(--text)}
+.seg button[aria-pressed=true]{background:var(--surface-2);color:var(--text);box-shadow:inset 0 0 0 1px var(--accent)}
+.mat[aria-pressed=true],.shapes button[aria-pressed=true]{border-color:var(--accent);box-shadow:inset 0 0 0 1px var(--accent);color:var(--text)}
+.shapes button:hover{border-color:var(--border-strong)}
+.fRow.on{background:var(--surface-2);border-color:var(--accent)}
+select:hover,input[type=text]:hover,input[type=number]:hover,input[type=search]:hover,textarea:hover{border-color:var(--text-muted)}
+.btn:not(.ghost):not(.danger):not([aria-pressed]):not(:disabled):hover{background:var(--accent-hover);border-color:var(--accent-hover)}
+.btn.ghost:not(:disabled):hover,.btn[aria-pressed]:not(:disabled):hover,.icoBtn:not(:disabled):hover{background:var(--surface-2);border-color:var(--text-muted)}
 .btn[aria-pressed=true],.btn[aria-pressed=true]:not(:disabled):hover{background:var(--accent-soft);border-color:var(--accent)}
-.btn.danger,.btn.danger:not(:disabled):hover{background:transparent;border-color:transparent;color:var(--danger)}
-.btn.danger:not(:disabled):hover{background:var(--danger-soft)}
-.btn.sm{min-height:32px;padding:0 10px;font-size:13px}
-.btn:disabled{opacity:.4;cursor:default}
-.btn kbd{font:600 11px var(--mono);margin-left:4px}
-.ficha{display:grid;grid-template-columns:auto minmax(0,1fr);gap:16px;align-items:start}
-.code{font:600 18px var(--mono);letter-spacing:.04em}
-.tier{display:inline-block;font-weight:600;font-size:13px;padding:2px 10px;border-radius:999px;background:rgba(156,163,175,.14);color:var(--r-comum)}
-.tier.incomum{background:rgba(74,222,128,.14);color:var(--r-incomum)}.tier.raro{background:rgba(96,165,250,.14);color:var(--r-raro)}.tier.epico{background:rgba(192,132,252,.16);color:var(--r-epico)}.tier.lendario{background:rgba(251,191,36,.14);color:var(--r-lendario)}
-.chips{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}
-.chip{font-size:12px;font-weight:500;padding:3px 10px;border-radius:999px;background:var(--surface-2);color:var(--text-muted)}
-.chip.r{background:rgba(251,191,36,.14);color:var(--r-lendario)}
-.swatch{display:inline-block;width:16px;height:16px;border-radius:50%;vertical-align:-3px;margin-right:6px;border:1px solid rgba(255,255,255,.2)}
-.bar{display:grid;grid-template-columns:7.5em minmax(0,1fr);gap:10px;align-items:center;font-size:13px;margin:6px 0}
-.bar .tr{height:8px;border-radius:4px;background:var(--surface-2);position:relative;overflow:hidden}
-.bar .tr i{position:absolute;inset:0 auto 0 0;background:var(--accent);border-radius:4px}
-.bar .ends{display:flex;justify-content:space-between;color:var(--text-muted);font-size:11px;grid-column:2}
-.sl{display:block;margin:4px 0}
-.sl .t{display:flex;justify-content:space-between;gap:8px;font-size:13px;align-items:center}
-.sl output{color:var(--accent);font:400 12px var(--mono);font-variant-numeric:tabular-nums;white-space:nowrap}
-.sl .dot{width:18px;height:18px;border-radius:50%;border:0;background:transparent;cursor:pointer;padding:0;margin-left:4px;vertical-align:middle}
-.sl .dot.on{background:var(--accent)}
-input[type=range]{width:100%;height:24px;accent-color:var(--accent);margin:0;cursor:pointer}
-.scroll{overflow-x:auto}
-table{border-collapse:collapse;width:100%;font-size:13px}
-th,td{text-align:left;padding:5px 6px;border-bottom:1px solid var(--border);vertical-align:middle}
-th{color:var(--text-muted);font-weight:600;font-size:12px;white-space:nowrap}
-td.n,th.n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
-td input[type=number]{width:5.2em}
-td input.w{width:9em}
-.prev{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
-.prev figure{margin:0;text-align:center}
-.prev canvas,.thumbs canvas{width:100%;aspect-ratio:1;border-radius:50%;display:block;background:#000}
-.prev figcaption{font-size:12px;color:var(--text-muted);margin-top:4px}
-.thumbs{display:grid;grid-template-columns:repeat(auto-fill,minmax(76px,1fr));gap:10px}
-.thumbs button{border:0;background:none;padding:0;cursor:pointer;color:var(--text-muted);font-size:11px;font-family:inherit;border-radius:var(--radius-field)}
+.btn.danger:not(:disabled):hover,.fxItem header .fxDel:hover{background:var(--danger-soft)}
+.btn:disabled,.tool:disabled,.icoBtn:disabled,input.sw:disabled{opacity:.4;cursor:default}
+.tool:not(:disabled):hover{background:var(--surface-2);color:var(--text)}
+.fVers:hover{color:var(--text);background:var(--surface)}
+.fFav:hover{color:var(--text)}
+.fFav[aria-pressed=true]{color:var(--warn)}.fFav[aria-pressed=true] svg{fill:currentColor}
+input.sw:checked{background:var(--accent-soft);border-color:var(--accent)}
+input.sw:checked::before{transform:translateX(14px);background:var(--accent)}
 .thumbs button:hover canvas{outline:2px solid var(--accent)}
-.thumbs .lab{display:block;margin-top:3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.dist{display:grid;gap:6px}
-.dist .r{display:grid;grid-template-columns:6.5em minmax(0,1fr) 4.2em 4.2em;gap:8px;align-items:center;font-size:13px}
-.dist .tr{height:12px;background:var(--surface-2);border-radius:4px;position:relative}
-.dist .tr i{position:absolute;inset:0 auto 0 0;border-radius:4px;background:var(--accent)}
-.dist .tr b{position:absolute;top:-3px;bottom:-3px;width:2px;background:var(--warn)}
-.log{list-style:none;margin:0;padding:0;max-height:220px;overflow:auto;font-size:13px}
-.log li{padding:5px 0;border-bottom:1px solid var(--border);display:flex;gap:10px}
-.log time{color:var(--text-muted);font:400 12px var(--mono);font-variant-numeric:tabular-nums;white-space:nowrap}
-.stim{display:grid;grid-template-columns:repeat(auto-fit,minmax(9em,1fr));gap:8px}
-.state{display:flex;flex-wrap:wrap;gap:6px 16px;font-size:13px;color:var(--text-muted);margin:10px 0}
-.state b{color:var(--text)}
-textarea{width:100%;height:150px;font:12px/1.45 var(--mono);color:var(--text);background:var(--bg);border:1px solid var(--border);border-radius:var(--radius-field);padding:10px;resize:vertical}
-details summary{cursor:pointer;color:var(--accent);font-size:13px;font-weight:600;min-height:32px;display:flex;align-items:center;border-radius:var(--radius-field)}
-.lock{accent-color:var(--accent);width:16px;height:16px}
-.favs{display:flex;gap:10px;overflow-x:auto;padding-bottom:4px}
-.favs button{flex:none;width:70px;border:0;background:none;padding:0;cursor:pointer;color:var(--text-muted);font-size:11px;font-family:inherit;border-radius:var(--radius-field)}
-.favs canvas{width:70px;height:70px;border-radius:50%;display:block}
-[hidden]{display:none!important}
-@media(max-width:860px){.app{grid-template-columns:minmax(0,1fr)}.stage{top:44px;z-index:3;background:var(--bg);padding:8px 0 10px}.device{--dw:min(40vw,190px)}.poses{justify-content:center}.pose{padding:0 10px;font-size:13px}.pose kbd{display:none}.mini{justify-content:center}.prev{grid-template-columns:repeat(2,minmax(0,1fr))}.ficha{grid-template-columns:minmax(0,1fr)}}
-@media(prefers-reduced-motion:reduce){*,*::before,*::after{transition:none!important;animation:none!important}}
+/* modo Formas: a coluna do rosto mostra só o palco, o estado e as poses */
+.app.modoFormas .editing{display:none}
+.app.modoFormas .stage>:not(.device):not(.status):not(.poses){display:none}
+.app.modoFormas .device,.app.modoFormas .device.palco{width:170px}
+.app.modoFormas .status{margin:6px 2px 4px}
+.app.modoFormas .poses{gap:4px}
+.app.modoFormas .pose{padding:0 9px;font-size:12px}
+.app.modoFormas .pose kbd{display:none}
+@media(max-width:1280px){.ctxBar{gap:6px 10px}}
+@media(max-width:860px){.pose{padding:0 10px;font-size:13px}.pose kbd{display:none}.mini{justify-content:center}}
+}
+
+@layer utilidades{
+[hidden]{display:none}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{transition:none;animation:none}}
+}
 </style>
 </head>
 <body>
 <div class="barra"><div class="barraIn">
   <span class="salvo" id="salvo" role="status" aria-live="polite"><i aria-hidden="true"></i><span id="salvoTxt">Sem mudanças</span></span>
-  <button class="btn ghost sm" id="openFile" title="Abrir save · Ctrl+O">Abrir save</button>
-  <button class="btn sm" id="saveFile" title="Salvar save · Ctrl+S">Salvar save</button>
+  <button class="btn ghost sm" id="openFile" title="Abrir save (Ctrl+O)">Abrir save</button>
+  <button class="btn sm" id="saveFile" title="Salvar save (Ctrl+S)">Salvar save</button>
   <input type="file" id="openFileIn" accept=".json,application/json" hidden>
 </div></div>
 <header class="top">
-  <h1>Nebulosa <span class="versao" id="versao" title="Versão do editor">v0.5.0</span> <span class="tagline">motor de rostos do Astral Boy</span></h1>
+  <h1>Nebulosa <span class="versao" id="versao" title="Versão do editor">v0.5.1</span> <span class="tagline">motor de rostos do Astral Boy</span></h1>
   <nav class="tabs" role="tablist" aria-label="Modos">
     <button class="tab" role="tab" data-m="criar" aria-selected="true">Criar</button>
     <button class="tab" role="tab" data-m="especie" aria-selected="false">Espécie</button>
@@ -280,8 +306,8 @@ details summary{cursor:pointer;color:var(--accent);font-size:13px;font-weight:60
 <div class="app">
   <section class="stage">
     <div class="device" id="device"><canvas id="cv" aria-label="Astral Boy no chaveiro, com o rosto animado"></canvas></div>
-    <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;max-width:340px;margin:12px auto 0"><button class="btn ghost" id="shakeBtn">Chacoalhar!</button><button class="btn ghost" id="gravBtn" aria-pressed="false">Gravidade: desligada</button></div>
-    <div class="seg" role="group" aria-label="Visualização"><button data-v="tela" aria-pressed="false">Só o rosto</button><button data-v="chaveiro" aria-pressed="true">Com o corpo</button></div>
+    <div class="stageBtns"><button class="btn ghost" id="shakeBtn">Chacoalhar!</button><button class="btn ghost" id="gravBtn" aria-pressed="false">Gravidade: desligada</button></div>
+    <div class="seg" role="group" aria-label="Visualização"><button data-v="tela" aria-pressed="true">Só o rosto</button><button data-v="chaveiro" aria-pressed="false">Com o corpo</button></div>
     <div class="status"><span>Pose: <b id="poseName">Neutro</b></span><span id="stCode"></span></div>
     <div class="poses" id="poses"></div>
     <div class="cheekRow"><button class="btn" id="caseCheekBtn" aria-pressed="true" style="grid-column:1/-1">Bochechas do case: ligadas</button>
@@ -420,7 +446,7 @@ details summary{cursor:pointer;color:var(--accent);font-size:13px;font-weight:60
       <section class="grp fLib" aria-labelledby="fLibT">
         <h2 class="modT" id="fLibT">Biblioteca</h2>
         <div><label class="sm" for="fBusca">Buscar forma</label>
-        <div class="fBusca"><input type="search" id="fBusca" placeholder="nome ou nível · tecla /" autocomplete="off" spellcheck="false"><span class="fCount" id="fCount" aria-live="polite"></span></div></div>
+        <div class="fBusca"><input type="search" id="fBusca" placeholder="nome ou nível (tecla /)" autocomplete="off" spellcheck="false"><span class="fCount" id="fCount" aria-live="polite"></span></div></div>
         <div class="chipRow" id="fTipo" role="group" aria-label="Categoria"><button class="chipBtn" data-t="olho" aria-pressed="true">Olhos</button><button class="chipBtn" data-t="pupila" aria-pressed="false">Pupilas</button><button class="chipBtn" data-t="boca" aria-pressed="false">Bocas</button><button class="chipBtn" data-t="bochecha" aria-pressed="false">Bochechas</button></div>
         <div class="chipRow" id="fFiltro" role="group" aria-label="Mostrar"><button class="chipBtn" data-f="todas" aria-pressed="true">Todas</button><button class="chipBtn" data-f="fav" aria-pressed="false">Favoritas</button><button class="chipBtn" data-f="rec" aria-pressed="false">Recentes</button><button class="chipBtn" data-f="minhas" aria-pressed="false">Minhas</button><button class="chipBtn" data-f="gen" aria-pressed="false">Na geração</button></div>
         <div class="fList" id="fList" role="listbox" aria-label="Formas" tabindex="0"></div>
@@ -429,7 +455,7 @@ details summary{cursor:pointer;color:var(--accent);font-size:13px;font-weight:60
       </section>
       <section class="fCanvas" aria-label="Editor bézier">
         <div class="ctxBar">
-          <button class="btn ghost sm" id="fSimetria" aria-pressed="false" title="Simetria: espelha a edição no eixo do meio · S">Simetria</button>
+          <button class="btn ghost sm" id="fSimetria" aria-pressed="false" title="Simetria: espelha a edição no eixo do meio (S)">Simetria</button>
           <label class="ctxItem" for="fGrade">Grade <select id="fGrade"><option value="4">4</option><option value="8">8</option><option value="16">16</option></select></label>
           <label class="ctxItem" title="Os pontos grudam na grade"><input type="checkbox" id="fEncaixe"> Encaixar</label>
           <span class="ctxItem ctxInfo" id="fPts"></span>
@@ -437,12 +463,12 @@ details summary{cursor:pointer;color:var(--accent);font-size:13px;font-weight:60
         </div>
         <div class="edStage">
           <div class="toolbar" role="toolbar" aria-label="Ferramentas" aria-orientation="vertical">
-            <button class="tool" data-tool="sel" aria-pressed="true" title="Selecionar · V" aria-label="Selecionar (V)"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M5 3l10.5 6.2-4.6 1.1 2.7 4.7-1.9 1.1-2.7-4.7L5.6 14.6z"/></svg></button>
-            <button class="tool" data-tool="pen" aria-pressed="false" title="Caneta · P" aria-label="Caneta (P)"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3.5 16.5l3-.7 8.6-8.6-2.3-2.3-8.6 8.6zM11.6 6.1l2.3 2.3"/></svg></button>
-            <button class="tool" data-tool="add" aria-pressed="false" title="Adicionar ponto · +" aria-label="Adicionar ponto (+)"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3 15c3-6 8-8 11-8"/><circle cx="7.5" cy="11.2" r="2"/><path d="M14.5 2.5v6M11.5 5.5h6"/></svg></button>
-            <button class="tool" data-tool="del" aria-pressed="false" title="Remover ponto · −" aria-label="Remover ponto (−)"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3 15c3-6 8-8 11-8"/><circle cx="7.5" cy="11.2" r="2"/><path d="M11.5 5.5h6"/></svg></button>
-            <button class="tool" data-tool="conv" aria-pressed="false" title="Converter ponto (quina ↔ curva) · C" aria-label="Converter ponto (C)"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M2.5 15.5C5 8 15 8 17.5 15.5"/><rect x="8.3" y="7.3" width="3.4" height="3.4"/></svg></button>
-            <button class="tool" data-tool="rot" aria-pressed="false" title="Girar e escalar · R" aria-label="Girar e escalar (R)"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M16 10a6 6 0 1 1-6-6h3"/><path d="M11 1.8l2.2 2.2L11 6.2"/></svg></button>
+            <button class="tool" data-tool="sel" aria-pressed="true" title="Selecionar (V)" aria-label="Selecionar (V)"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M5 3l10.5 6.2-4.6 1.1 2.7 4.7-1.9 1.1-2.7-4.7L5.6 14.6z"/></svg></button>
+            <button class="tool" data-tool="pen" aria-pressed="false" title="Caneta (P)" aria-label="Caneta (P)"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3.5 16.5l3-.7 8.6-8.6-2.3-2.3-8.6 8.6zM11.6 6.1l2.3 2.3"/></svg></button>
+            <button class="tool" data-tool="add" aria-pressed="false" title="Adicionar ponto (+)" aria-label="Adicionar ponto (+)"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3 15c3-6 8-8 11-8"/><circle cx="7.5" cy="11.2" r="2"/><path d="M14.5 2.5v6M11.5 5.5h6"/></svg></button>
+            <button class="tool" data-tool="del" aria-pressed="false" title="Remover ponto (−)" aria-label="Remover ponto (−)"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3 15c3-6 8-8 11-8"/><circle cx="7.5" cy="11.2" r="2"/><path d="M11.5 5.5h6"/></svg></button>
+            <button class="tool" data-tool="conv" aria-pressed="false" title="Converter ponto entre quina e curva (C)" aria-label="Converter ponto (C)"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M2.5 15.5C5 8 15 8 17.5 15.5"/><rect x="8.3" y="7.3" width="3.4" height="3.4"/></svg></button>
+            <button class="tool" data-tool="rot" aria-pressed="false" title="Girar e escalar (R)" aria-label="Girar e escalar (R)"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M16 10a6 6 0 1 1-6-6h3"/><path d="M11 1.8l2.2 2.2L11 6.2"/></svg></button>
           </div>
           <div class="editorWrap"><canvas id="fEd" tabindex="0" aria-label="Tela de desenho da forma"></canvas></div>
         </div>
@@ -574,7 +600,7 @@ details summary{cursor:pointer;color:var(--accent);font-size:13px;font-weight:60
         </div>
         <div class="h" id="arqInfo" style="margin:8px 0 4px"></div>
         <div class="state" style="margin:4px 0"><span>Vendo: <b id="arqNow">nenhum</b></span></div>
-        <div class="row-btns" style="margin-bottom:8px"><button class="btn ghost sm" id="arqPrevF">← Anterior</button><button class="btn ghost sm" id="arqNextF">Próximo →</button><button class="btn ghost sm" id="arqOpen">Abrir no Criar</button></div>
+        <div class="row-btns" style="margin-bottom:8px"><button class="btn ghost sm" id="arqPrevF">Rosto anterior</button><button class="btn ghost sm" id="arqNextF">Próximo rosto</button><button class="btn ghost sm" id="arqOpen">Abrir no Criar</button></div>
         <div class="thumbs" id="arqThumbs"></div>
         <div class="row-btns" style="margin-top:10px;align-items:center"><button class="btn ghost sm" id="arqPrev">Página anterior</button><span class="h" id="arqPage" style="margin:0"></span><button class="btn ghost sm" id="arqNext">Próxima página</button></div>
         <div class="row-btns" style="margin-top:10px"><button class="btn ghost sm" id="arqCopy">Copiar arquivo (JSON)</button><button class="btn ghost sm" id="arqImp">Importar</button><button class="btn danger sm" id="arqClear">Apagar arquivo</button></div>
@@ -905,7 +931,7 @@ function cheeks(c,v,ph,P=NOPHYS,M=null){const cm=M&&M.bochecha&&M.bochecha.w>.00
 /* chaveiro: unidades do rosto (412 = display de ~37 mm), centro do display em (0,0) */
 const BEZ=34;
 const BODY0={margem:120,pescoco:210,ponta:36,curva:1,base:0,arg:'#a3a0b0',argW:44,argR:190,material:'fosco',cor:'#c9c6d6',ccCor:'#f050c0',ccCor2:'#f050c0',ccR:1,ccX:1.35,ccY:.95,code:''};
-let BODY={...BODY0},view='chaveiro',vistaAntesFormas=null;
+let BODY={...BODY0},view='tela',vistaAntesFormas=null;
 const MATERIAIS=[{id:'fosco',n:'Fosco',ed:'PETG'},{id:'seda',n:'Seda (brilho)',ed:'PETG'},{id:'marmore',n:'Marmorizado',ed:'PETG'},{id:'translucido',n:'Translúcido',ed:'Resina'},{id:'fume',n:'Fumê',ed:'Resina'},{id:'glitter',n:'Glitter',ed:'Resina'}];
 function G(){const RB=206+BEZ+BODY.margem,LOOP_Y=-RB-BODY.pescoco,RL=BODY.ponta;return{RB,LOOP_Y,RL,BF:1-.22*BODY.base,EXP:2+1.4*BODY.base,RING:BODY.argR,RW:BODY.argW,RING_Y:LOOP_Y-BODY.argR+RL*.35}}
 function viewBox(){const g=G(),p=56;if(view==='chaveiro'){const hx=Math.max(g.RB,g.RING+g.RW/2)+14+p;return{x0:-hx,x1:hx,y0:g.RING_Y-g.RING-g.RW/2-10-p,y1:g.RB*g.BF+14+p}}const r=206+BEZ+30+8+p;return{x0:-r,x1:r,y0:-r,y1:r}}
@@ -1006,7 +1032,7 @@ function stepPhysics(dt,v,ph){
  if(free){let d=PC.CR.th-PC.CL.th;while(d>Math.PI)d-=TAU;while(d<-Math.PI)d+=TAU;const minS=2*rr*.85/dd;if(Math.abs(d)<minS){const push=(minS-Math.abs(d))/2*Math.sign(d||1);PC.CR.th+=push;PC.CL.th-=push;const wv=(PC.CR.w-PC.CL.w);if(wv*Math.sign(d||1)<0){PC.CR.w-=wv*.8;PC.CL.w+=wv*.8}}}
  for(const [n,th0] of [['CL',Math.PI-a0],['CR',a0]]){const q=PC[n];PH[n].x=dd*(Math.cos(q.th)-Math.cos(th0));PH[n].y=dd*(Math.sin(q.th)-Math.sin(th0))}
 }
-function setView(vw){view=vw;const V=viewBox(),W=V.x1-V.x0,H=V.y1-V.y0,d=$('#device');d.style.setProperty('--ar',W/H);d.style.setProperty('--realw',(W*37/412/10).toFixed(2)+'cm');d.style.setProperty('--dw',vw==='chaveiro'?(W/H>.75?'420px':'340px'):'412px');$$('.seg button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.v===vw))}
+function setView(vw){view=vw;const V=viewBox(),W=V.x1-V.x0,H=V.y1-V.y0,d=$('#device');d.style.setProperty('--ar',W/H);d.style.setProperty('--realw',(W*37/412/10).toFixed(2)+'cm');d.style.setProperty('--dw',vw==='chaveiro'?(W/H>.75?'420px':'340px'):'412px');d.style.setProperty('--palcoReal',(2*(206+BEZ)*37/412/10).toFixed(2)+'cm');d.classList.toggle('palco',vw==='tela');$$('.seg button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.v===vw))}
 
 /* ================= ANIMADOR ================= */
 class Face{
@@ -1047,7 +1073,7 @@ function rebuild(){
  st.g=currentGenome();st.ph=phenotype(st.g,st.arch,st.ed,SP);
  document.documentElement.style.setProperty('--case',SP.arquetipos[st.arch].cs);
  const modified=st.explore||Object.values(st.locks).some(Boolean);
- $('#stCode').textContent=st.explore?'explorando fora do DNA':fmtCode(st.hex)+(modified?' · modificado':'');
+ $('#stCode').textContent=st.explore?'explorando fora do DNA':fmtCode(st.hex)+(modified?' (modificado)':'');
  renderFicha();renderGenome();
  if(st.mode==='especie')$('#spJson').value=JSON.stringify(SP,null,1);
  if(st.mode==='sim')renderSim();
@@ -1113,8 +1139,11 @@ function roll(){
  const locks=st.locks,vals=st.lockVals;
  if(Object.values(locks).some(Boolean)){const g=currentGenome();for(const k in locks)if(locks[k])vals[k]=g[k]}
  const mac=randomMac();st.hex=codeFromMac(mac,st.ed);st.explore=null;$('#code').value=fmtCode(st.hex);$('#codeErr').textContent='';
- rebuild();arqSave([{hex:st.hex,arch:st.arch,ed:st.ed,tier:st.ph.tier,L:LUCK}]);
+ rebuild();arqSave([{hex:st.hex,arch:st.arch,ed:st.ed,tier:st.ph.tier,L:LUCK}]);nascer();
 }
+/* o nascimento: o único momento coreografado (DESIGN.md seção 7); com "reduzir movimento" o CSS desliga */
+function nascer(){const d=$('#device');d.classList.remove('nascendo');if(matchMedia('(prefers-reduced-motion: reduce)').matches)return;void d.offsetWidth;d.classList.add('nascendo')}
+$('#device').addEventListener('animationend',e=>{if(e.animationName==='nascer')e.currentTarget.classList.remove('nascendo')});
 $('#apply').addEventListener('click',applyInput);
 $('#code').addEventListener('keydown',e=>{if(e.key==='Enter')applyInput()});
 $('#roll').addEventListener('click',roll);
@@ -1125,7 +1154,7 @@ function renderFicha(){
  const ph=st.ph,A=SP.arquetipos[st.arch];
  $('#fCode').textContent=st.explore?'fora do DNA':fmtCode(st.hex);
  const t=$('#fTier');t.textContent=TIER_NOME[ph.tier];t.className='tier '+ph.tier;
- $('#fArch').textContent=A.nome+' · '+(st.ed==='petg'?'PETG':'Resina');
+ $('#fArch').textContent=A.nome+', edição '+(st.ed==='petg'?'PETG':'Resina');
  $('#fFav').innerHTML=`<span class="swatch" style="background:${ph.col.fav}"></span>Cor favorita ${ph.col.fav.toUpperCase()}`;
  const chips=SP.raridades.filter(r=>ph.rare[r.id]).map(r=>`<span class="chip r">${esc(r.nome)}</span>`);
  const c=ph.cat;for(const sl of SLOTS){const id=ph[SLOT_PH[sl]];if(id&&SP.formas[id])chips.unshift(`<span class="chip r">${SLOT_NOME[sl]} autoral: ${esc(SP.formas[id].nome)}</span>`)}chips.push(`<span class="chip">olho ${c.eyeShape}</span>`,`<span class="chip">pupila ${c.pupilShape}</span>`,`<span class="chip">contorno ${c.contour}</span>`,`<span class="chip">boca ${c.mouthShape}</span>`,`<span class="chip">bochecha da tela ${c.cheekShape}, ${c.cheekColor}</span>`,`<span class="chip">bochecha do case ${c.caseCheek}</span>`,`<span class="chip">rosto ${ph.col.claro?'claro':'escuro'}</span>`);
@@ -1274,13 +1303,13 @@ function shapesFor(sp,h){if(sp===SP)return SHAPES;let m=ARQ.shapeMaps.get(h);if(
 function arqFilter(){const t=$('#arqTier').value,a=$('#arqArch').value,e=$('#arqEd').value;ARQ.view=ARQ.list.filter(r=>(!t||r.tier===t)&&(!a||r.arch===a)&&(!e||r.ed===e))}
 async function arqRender(){if(!$('#arqThumbs'))return;arqFilter();const V=ARQ.view,np=Math.max(1,Math.ceil(V.length/PAGE));ARQ.page=clamp(ARQ.page,0,np-1);
  const vers=new Set(ARQ.list.map(r=>r.sp)).size,kb=Math.round(JSON.stringify(ARQ.list).length/1024);
- $('#arqInfo').textContent=`${ARQ.list.length.toLocaleString('pt-BR')} DNAs guardados · ${vers} ${vers===1?'versão':'versões'} da espécie · cerca de ${kb} KB (só números)${ARQ.db?'':' · sem armazenamento permanente neste navegador'}`;
- $('#arqPage').textContent=V.length?`Página ${ARQ.page+1} de ${np} · ${V.length.toLocaleString('pt-BR')} no filtro`:'Nada no filtro';
+ $('#arqInfo').textContent=`${ARQ.list.length.toLocaleString('pt-BR')} DNAs guardados em ${vers} ${vers===1?'versão':'versões'} da espécie, cerca de ${kb} KB (só números).${ARQ.db?'':' Este navegador não guarda o arquivo de forma permanente.'}`;
+ $('#arqPage').textContent=V.length?`Página ${ARQ.page+1} de ${np}, ${V.length.toLocaleString('pt-BR')} no filtro`:'Nada no filtro';
  const slice=V.slice(ARQ.page*PAGE,(ARQ.page+1)*PAGE),epoca=$('#arqModo').value==='epoca';
  $('#arqThumbs').innerHTML=slice.map((r,i)=>`<button data-i="${ARQ.page*PAGE+i}" aria-pressed="${ARQ.page*PAGE+i===ARQ.cur}" title="${esc(fmtCode(r.hex))}"><canvas></canvas><span class="lab">${TIER_NOME[r.tier]||''}</span></button>`).join('')||'<p class="h">Gere DNAs no Criar ou na Galeria e eles aparecem aqui.</p>';
  const cvs=$$('#arqThumbs canvas');
  for(let i=0;i<slice.length;i++){const r=slice[i];const sp=epoca?(await arqSp(r.sp))||SP:SP,ph=phenotype(genome(r.hex,sp),r.arch,r.ed,sp,r.L||1);const cv=cvs[i];if(!cv||!cv.isConnected)return;const d=devicePixelRatio||1,s=cv.clientWidth||76;cv.width=cv.height=Math.round(s*d);drawFace(cv.getContext('2d'),cv.width,ph.base,ph,0,1,0,staticMorph(ph,shapesFor(sp,epoca?r.sp:'atual')))}}
-function arqGo(i){const V=ARQ.view;if(!V.length)return;ARQ.cur=clamp(i,0,V.length-1);const r=V[ARQ.cur];const pg=Math.floor(ARQ.cur/PAGE);openDna(r.hex,r.arch,r.ed,true);$('#arqNow').textContent=`${fmtCode(r.hex)} · ${SP.arquetipos[r.arch]?SP.arquetipos[r.arch].nome:r.arch} · ${r.ed==='petg'?'PETG':'Resina'} · ${TIER_NOME[r.tier]||''} (${ARQ.cur+1} de ${V.length})`;if(pg!==ARQ.page){ARQ.page=pg;arqRender()}else $$('#arqThumbs button').forEach(b=>b.setAttribute('aria-pressed',+b.dataset.i===ARQ.cur))}
+function arqGo(i){const V=ARQ.view;if(!V.length)return;ARQ.cur=clamp(i,0,V.length-1);const r=V[ARQ.cur];const pg=Math.floor(ARQ.cur/PAGE);openDna(r.hex,r.arch,r.ed,true);$('#arqNow').textContent=`${fmtCode(r.hex)}: ${SP.arquetipos[r.arch]?SP.arquetipos[r.arch].nome:r.arch}, ${r.ed==='petg'?'PETG':'Resina'}, ${TIER_NOME[r.tier]||''} (${ARQ.cur+1} de ${V.length})`;if(pg!==ARQ.page){ARQ.page=pg;arqRender()}else $$('#arqThumbs button').forEach(b=>b.setAttribute('aria-pressed',+b.dataset.i===ARQ.cur))}
 function runGallery(n){
  const keys=Object.keys(SP.arquetipos),all=$('#galAll').checked;
  gal.list=Array.from({length:n},()=>{const hex=codeFromMac(randomMac(),st.ed),arch=all?keys[Math.floor(Math.random()*keys.length)]:st.arch;return{hex,arch,ph:phenotype(genome(hex,SP),arch,st.ed,SP)}});
@@ -1352,7 +1381,7 @@ $('#qGen').addEventListener('click',()=>{genBody();syncBodyUI()});
 $('#qMore').addEventListener('click',()=>setMode('corpo'));
 syncBodyUI();
 $('#bReset').addEventListener('click',()=>{BODY={...BODY0};renderBody();setView(view)});
-setView('chaveiro');
+setView('tela'); // o palco é a vista inicial (DESIGN.md seção 6)
 $('#phys').addEventListener('change',e=>{PHYS_ON=e.target.checked});
 $('#gravBtn').addEventListener('click',e=>{GRAV_ON=!GRAV_ON;e.target.setAttribute('aria-pressed',GRAV_ON);e.target.textContent='Gravidade: '+(GRAV_ON?'ligada':'desligada');e.target.classList.toggle('ghost',!GRAV_ON)});
 function shakeReact(){shake();if(st.mode==='sim'){$('#sShake').click();return}const P=st.ph.pers,angry=P.exag>1.25||st.arch==='ranzinza';clearTimeout(reactTimer);setPose('assustado',true);reactTimer=setTimeout(()=>{if(angry){setPose('bravo',true);reactTimer=setTimeout(()=>setPose('neutro',true),1000)}else setPose('neutro',true)},1700)}
@@ -1381,7 +1410,7 @@ arqLoad().then(()=>{if(st.mode==='galeria')arqRender()});
 $('#code').value=fmtCode(st.hex);
 /* formas do sistema: as variações que o DNA gera por fórmula, mostradas na biblioteca */
 function normFit(P){let m=0;for(let i=0;i<P.length;i++)m=Math.max(m,Math.abs(P[i]));return P.map(v=>v/(m||1))}
-function sysShapes(tipo){const F=id=>SP.forma.find(x=>x.id===id),ch=(f,i)=>`${f.petg[i]}% PETG · ${f.resina[i]}% Resina`,out=[];
+function sysShapes(tipo){const F=id=>SP.forma.find(x=>x.id===id),ch=(f,i)=>`${f.petg[i]}% no PETG e ${f.resina[i]}% na Resina`,out=[];
  if(tipo==='olho'){const f=F('eyeShape');f.opcoes.forEach((n,i)=>out.push({gene:'eyeShape',idx:i,nome:'Olho '+n,ch:ch(f,i),pts:normFit(eyePoints({eyeW:1,eyeH:1.2,amp:0,freq:8,spike:0,flow:0,phase:0,happy:0},1,1,f.valores[i],0))}));
   const c=F('contour');c.opcoes.forEach((n,i)=>{const C=CT[i];out.push({gene:'contour',idx:i,nome:'Contorno '+n,ch:ch(c,i),pts:normFit(eyePoints({eyeW:1,eyeH:1.2,amp:(C.a[0]+C.a[1])/2,freq:Math.round((C.f[0]+C.f[1])/2),spike:C.s,flow:0,phase:C.drop?Math.PI:0,happy:0},1,1,2,0))})})}
  if(tipo==='pupila'){const f=F('pupilShape');f.opcoes.forEach((n,i)=>{const P=[];for(let k=0;k<NPTS;k++){const th=-Math.PI/2+k/NPTS*TAU;P.push(Math.cos(th)*f.valores[i],Math.sin(th))}out.push({gene:'pupilShape',idx:i,nome:'Pupila '+n,ch:ch(f,i),pts:P})})}
@@ -1389,11 +1418,14 @@ function sysShapes(tipo){const F=id=>SP.forma.find(x=>x.id===id),ch=(f,i)=>`${f.
  if(tipo==='bochecha'){const f=F('cheekShape'),ax=[[1,1],[1.1,.92],[.92,1.08]];f.opcoes.forEach((n,i)=>{const P=[];for(let k=0;k<NPTS;k++){const th=-Math.PI/2+k/NPTS*TAU;P.push(Math.cos(th)*ax[i][0],Math.sin(th)*ax[i][1])}out.push({gene:'cheekShape',idx:i,nome:'Bochecha '+n,ch:ch(f,i),pts:normFit(P)})})}
  return out}
 function anchorsFromPts(P,n=24){const N=P.length/2,step=N/n,A=[];for(let k=0;k<n;k++){const i=Math.round(k*step)%N;A.push([P[2*i],P[2*i+1]])}return A.map((p,k)=>{const pr=A[(k-1+n)%n],nx=A[(k+1)%n],dx=(nx[0]-pr[0])/6,dy=(nx[1]-pr[1])/6;return{x:+p[0].toFixed(3),y:+p[1].toFixed(3),i:[+(-dx).toFixed(3),+(-dy).toFixed(3)],o:[+dx.toFixed(3),+dy.toFixed(3)],c:0}})}
-function thumbPts(cv,P){const d=devicePixelRatio||1,W=cv.clientWidth||56;cv.width=cv.height=Math.round(W*d);const c=cv.getContext('2d');c.setTransform(d,0,0,d,0,0);const T=v=>(v/1.3*.5+.5)*W;c.beginPath();for(let i=0;i<P.length;i+=2)i?c.lineTo(T(P[i]),T(P[i+1])):c.moveTo(T(P[i]),T(P[i+1]));c.closePath();c.fillStyle='#8A8A99';c.fill()}
+function thumbPts(cv,P){const d=devicePixelRatio||1,W=cv.clientWidth||56;cv.width=cv.height=Math.round(W*d);const c=cv.getContext('2d');c.setTransform(d,0,0,d,0,0);const T=v=>(v/1.3*.5+.5)*W;c.beginPath();for(let i=0;i<P.length;i+=2)i?c.lineTo(T(P[i]),T(P[i+1])):c.moveTo(T(P[i]),T(P[i+1]));c.closePath();c.fillStyle=tk().mute;c.fill()}
 let fSel=null,fTipo='olho',fAnchor=-1,fDrag=null;const ER=1.45;
 /* ---------- estado do espaço Formas (fase 3). Preferências ficam fora do save, em chaves próprias do localStorage ---------- */
 const lsGet=(k,d)=>{try{const v=JSON.parse(localStorage.getItem(k)||'null');return v==null?d:v}catch(_){return d}},lsSet=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(_){}};
 let fTool='sel',fMulti=new Set(),penPts=null,fFiltro='todas',fSysSel=null;const fAbertos=new Set();
+/* cores dos desenhos da interface (tela de formas, miniaturas) lidas dos tokens do CSS: nenhum hex solto no JavaScript da interface */
+let TK=null;
+function tk(){if(!TK){const s=getComputedStyle(document.documentElement),g=n=>s.getPropertyValue(n).trim();TK={bg:g('--bg'),text:g('--text'),mute:g('--text-muted'),border:g('--border'),forte:g('--border-strong'),accent:g('--accent'),warn:g('--warn'),danger:g('--danger')}}return TK}
 let fFavs=new Set(lsGet('nebulosaFormasFav',[])),fRecentes=lsGet('nebulosaFormasRecentes',[]);
 const ED_PREFS={grade:8,encaixe:false,...lsGet('nebulosaEditorPrefs',{})};
 const r3e=n=>Math.round(n*1000)/1000,edSnap=v=>ED_PREFS.encaixe?Math.round(v*ED_PREFS.grade)/ED_PREFS.grade:v;
@@ -1418,10 +1450,10 @@ function shapeIds(){return Object.keys(SP.formas||{}).filter(id=>SP.formas[id].t
 function pathA(c,A,T,U=T){c.beginPath();c.moveTo(T(A[0].x),U(A[0].y));for(let s=0;s<A.length;s++){const a=A[s],b=A[(s+1)%A.length];c.bezierCurveTo(T(a.x+a.o[0]),U(a.y+a.o[1]),T(b.x+b.i[0]),U(b.y+b.i[1]),T(b.x),U(b.y))}c.closePath()}
 let edZoom=1,edPX=0,edPY=0;
 function edMap(W){const k=W/(2*ER)*edZoom;return{X:x=>W/2+(x-edPX)*k,Y:y=>W/2+(y-edPY)*k,k}}
-function thumbShape(cv,f){const d=devicePixelRatio||1,W=cv.clientWidth||60;cv.width=cv.height=Math.round(W*d);const c=cv.getContext('2d');c.setTransform(d,0,0,d,0,0);const T=x=>(x/1.3*.5+.5)*W;pathA(c,f.a,T);if(f.estilo==='stroke'){c.strokeStyle='#ECECF1';c.lineWidth=Math.max(1.5,f.traco*W*.38);c.lineJoin='round';c.stroke()}else{c.fillStyle='#ECECF1';c.fill()}}
+function thumbShape(cv,f){const d=devicePixelRatio||1,W=cv.clientWidth||60;cv.width=cv.height=Math.round(W*d);const c=cv.getContext('2d');c.setTransform(d,0,0,d,0,0);const T=x=>(x/1.3*.5+.5)*W;pathA(c,f.a,T);if(f.estilo==='stroke'){c.strokeStyle=tk().text;c.lineWidth=Math.max(1.5,f.traco*W*.38);c.lineJoin='round';c.stroke()}else{c.fillStyle=tk().text;c.fill()}}
 /* biblioteca: itens do tipo atual (formas do sistema + desenhadas), com chance de sair e assinatura do desenho */
 function itensForma(){const ids=shapeIds(),pc={};
- const info=(key,gene,on)=>{if(!on)return{txt:'fora da geração',tit:'Fora da geração do DNA'};const G=SP.forma.find(f=>f.id===gene);pc[gene]=pc[gene]||{petg:poolPct(G,'petg'),resina:poolPct(G,'resina')};const a=fmtPct(pc[gene].petg[key]||0),b=fmtPct(pc[gene].resina[key]||0);return{txt:a,tit:`Chance de sair: ${a} PETG · ${b} Resina`}};
+ const info=(key,gene,on)=>{if(!on)return{txt:'fora da geração',tit:'Fora da geração do DNA'};const G=SP.forma.find(f=>f.id===gene);pc[gene]=pc[gene]||{petg:poolPct(G,'petg'),resina:poolPct(G,'resina')};const a=fmtPct(pc[gene].petg[key]||0),b=fmtPct(pc[gene].resina[key]||0);return{txt:a,tit:`Chance de sair: ${a} no PETG e ${b} na Resina`}};
  return[...sysShapes(fTipo).map((x,i)=>{const g=SP.forma.find(f=>f.id===x.gene),on=!(g.ativo&&g.ativo[x.idx]===false);return{kind:'sys',ref:String(i),fk:'sys:'+fTipo+':'+i,name:x.nome,nv:(g.niveis||[])[x.idx]||'comum',on,info:info('s:'+x.idx,x.gene,on),pts:x.pts,tk:'sys|'+fTipo+'|'+i,sig:null}}),
   ...ids.map(id=>{const f=SP.formas[id];return{kind:'draw',ref:id,fk:id,name:f.nome,nv:f.nivel||'incomum',on:!!f.geracao,info:info('d:'+id,SLOT_GENE[fTipo],!!f.geracao),f,tk:id+'|'+hash32(JSON.stringify([f.a,f.estilo,f.traco])),
    sig:f.estilo+'|'+JSON.stringify(f.a.map(a=>[a.x,a.y,a.i[0],a.i[1],a.o[0],a.o[1],a.c?1:0].map(v=>Math.round(v*100))))}})]}
@@ -1440,12 +1472,12 @@ function renderShapeList(){const ids=shapeIds();if(fSel&&!ids.includes(fSel))fSe
  FITENS.clear();THUMB_IO.disconnect();
  const linha=(it,ver,nVers,gk)=>{FITENS.set(it.tk,it);const sel=it.kind==='draw'?it.ref===fSel:fSysSel!=null&&it.ref===String(fSysSel),fav=fFavs.has(it.fk);
   const ab=fAbertos.has(gk);
-  return`<div class="fRow${sel?' on':''}${ver?' ver':''}" role="option" aria-selected="${sel}" data-kind="${it.kind}" data-ref="${esc(it.ref)}">${nVers?`<button class="fVers" data-act="vers" data-g="${esc(gk)}" aria-expanded="${ab}" aria-label="${ab?'Esconder':'Mostrar'} as ${nVers+1} versões de ${esc(it.name)}" title="${nVers+1} formas com o mesmo desenho">${ab?'▾':'▸'}</button>`:'<span class="fVersVazio"></span>'}<img class="fThumb" alt="" data-k="${esc(it.tk)}"><span class="fRowTxt"><span class="fNm" title="${esc(it.name)}">${esc(it.name)}</span><small title="${esc(it.info.tit)}"><span class="tierTxt ${it.nv}">${TIER_NOME[it.nv]}</span> · ${esc(it.info.txt)}${nVers?` · ${nVers+1} versões`:''}${it.kind==='sys'?' · sistema':''}</small></span><button class="fFav" data-act="fav" aria-pressed="${fav}" title="${fav?'Tirar das favoritas':'Favoritar'}" aria-label="Favorita: ${esc(it.name)}">${ICO.estrela}</button><label class="swWrap" title="Entra na geração do DNA"><input type="checkbox" class="sw" data-act="gen" ${it.on?'checked':''} aria-label="${esc(it.name)} entra na geração do DNA"></label></div>`};
+  return`<div class="fRow${sel?' on':''}${ver?' ver':''}" role="option" aria-selected="${sel}" data-kind="${it.kind}" data-ref="${esc(it.ref)}">${nVers?`<button class="fVers" data-act="vers" data-g="${esc(gk)}" aria-expanded="${ab}" aria-label="${ab?'Esconder':'Mostrar'} as ${nVers+1} versões de ${esc(it.name)}" title="${nVers+1} formas com o mesmo desenho">${ab?'▾':'▸'}</button>`:'<span class="fVersVazio"></span>'}<img class="fThumb" alt="" data-k="${esc(it.tk)}"><span class="fRowTxt"><span class="fNm" title="${esc(it.name)}">${esc(it.name)}</span><small class="fMeta" title="${esc(it.info.tit)}"><span class="tierTxt ${it.nv}">${TIER_NOME[it.nv]}</span><span>${esc(it.info.txt)}</span>${nVers?`<span>${nVers+1} versões</span>`:''}${it.kind==='sys'?'<span>sistema</span>':''}</small></span><button class="fFav" data-act="fav" aria-pressed="${fav}" title="${fav?'Tirar das favoritas':'Favoritar'}" aria-label="Favorita: ${esc(it.name)}">${ICO.estrela}</button><label class="swWrap" title="Entra na geração do DNA"><input type="checkbox" class="sw" data-act="gen" ${it.on?'checked':''} aria-label="${esc(it.name)} entra na geração do DNA"></label></div>`};
  let html='';for(const g of agruparFormas(L)){const gk=g.p.tk;if(g.v.some(v=>v.ref===fSel))fAbertos.add(gk);html+=linha(g.p,false,g.v.length,gk);if(fAbertos.has(gk))for(const v of g.v)html+=linha(v,true,0,gk)}
  const box=$('#fList'),topo=box.scrollTop;box.innerHTML=html||'<div class="fVazio"><p class="h" style="margin:0">Nenhuma forma com esse nome ou filtro.</p><button class="btn ghost sm" id="fLimpar">Limpar busca</button></div>';box.scrollTop=topo;
  for(const img of box.querySelectorAll('img.fThumb'))THUMB_IO.observe(img);
  $('#fCount').textContent=`${L.length} de ${todos.length}`;
- const nVers=todos.length-agruparFormas(todos).length;$('#fInfo').textContent=`${Object.keys(SP.formas).length} formas desenhadas na espécie${nVers?` · ${nVers} ${nVers===1?'cópia agrupada':'cópias agrupadas'} como versão aqui`:''}`;
+ const nVers=todos.length-agruparFormas(todos).length;$('#fInfo').textContent=`${Object.keys(SP.formas).length} formas desenhadas na espécie.${nVers?` ${nVers} ${nVers===1?'cópia aparece agrupada':'cópias aparecem agrupadas'} como versão.`:''}`;
  $('#fPose').innerHTML=Object.entries(SP.poses).map(([k,p])=>`<option value="${k}"${k===st.editPose?' selected':''}>${esc(p.nome)}</option>`).join('');
  renderShapeProps();edDraw();PREVIEW_SHAPE=st.mode==='formas'&&fSel?{slot:fTipo,id:fSel}:null}
 /* vista da tela: escala 100% quando a forma cabe (para comparar tamanhos); se não couber, ou com "Ajustar", enquadra a forma */
@@ -1464,37 +1496,40 @@ function renomearLinha(row){const f=SP.formas[row.dataset.ref],nm=row.querySelec
  const inp=document.createElement('input');inp.type='text';inp.className='fRen';inp.value=f.nome;inp.setAttribute('aria-label','Novo nome da forma');nm.replaceWith(inp);inp.focus();inp.select();
  let feito=false;const fim=ok=>{if(feito)return;feito=true;const v=inp.value.trim();if(ok&&v&&v!==f.nome){snapshotSp();f.nome=v;saveSP()}renderShapeList()};
  inp.addEventListener('keydown',e=>{e.stopPropagation();if(e.key==='Enter'){e.preventDefault();fim(true)}else if(e.key==='Escape'){e.preventDefault();fim(false)}});inp.addEventListener('blur',()=>fim(true));inp.addEventListener('click',e=>e.stopPropagation())}
+/* título da tela: cada informação num elemento próprio (nome, tipo e nível em chip), sem "·" (DESIGN.md seção 2) */
+function tituloForma(nome,tipo,nivel){const el=$('#fTitle'),mk=(cls,txt)=>{const s=document.createElement('span');s.className=cls;s.textContent=txt;return s};
+ el.replaceChildren(mk('edNome',nome),mk('edTipo',tipo));if(nivel)el.append(mk('tier '+nivel,TIER_NOME[nivel]))}
 function renderShapeProps(){const f=SP.formas[fSel];const on=!!f;
  $$('.fSide input,.fSide select,.fSide button,.edActions button,.toolbar button:not([data-tool=pen]),#fSimetria').forEach(el=>el.disabled=!on);
  const sysIt=!f&&fSysSel!=null?sysShapes(fTipo)[fSysSel]:null;$('#fSysAct').hidden=!sysIt;
  if(sysIt){const g=SP.forma.find(x=>x.id===sysIt.gene);$('#fSysNivel').value=(g.niveis||[])[sysIt.idx]||'comum'}
- $('#fPts').textContent=f?`${f.a.length} pontos · 96 no toy`:sysIt?'96 pontos (calculada)':'';
- if(!f){$('#fTitle').textContent=sysIt?`${sysIt.nome} · ${TIPO_NOME[fTipo]} · forma do sistema, calculada pelo DNA`:'Nenhuma forma escolhida: desenhe com a Caneta (P) ou use Nova forma.';$('#fSimetria').setAttribute('aria-pressed','false');$('#fxList').innerHTML='';$('#fDel').textContent='Apagar forma';$('#fChance').textContent='';return}
- $('#fTitle').textContent=`${f.nome} · ${TIPO_NOME[f.tipo]||f.tipo} · ${TIER_NOME[f.nivel||'incomum'].toLowerCase()}`;
+ $('#fPts').textContent=f?`${f.a.length} pontos`:sysIt?'Calculada pelo DNA':'';$('#fPts').title='No toy, toda forma vira 96 pontos';
+ if(!f){if(sysIt)tituloForma(sysIt.nome,'forma do sistema, calculada pelo DNA',null);else{$('#fTitle').replaceChildren();$('#fTitle').textContent='Nenhuma forma escolhida. Desenhe com a Caneta (P) ou use Nova forma.'}$('#fSimetria').setAttribute('aria-pressed','false');$('#fxList').innerHTML='';$('#fDel').textContent='Apagar forma';$('#fChance').textContent='';return}
+ tituloForma(f.nome,TIPO_NOME[f.tipo]||f.tipo,f.nivel||'incomum');
  if(document.activeElement!==$('#fNome'))$('#fNome').value=f.nome;$('#fEstilo').value=f.estilo;$('#fTraco').value=f.traco;$('#oTraco').textContent=Math.round(f.traco*100)+'%';$('#fTracoRow').hidden=f.estilo!=='stroke';$('#fPupila').checked=!!f.pupila;$('#fPupilaRow').hidden=f.tipo!=='olho';$('#fMirror').checked=!!f.espelhar;$('#fGen').checked=!!f.geracao;$('#fNivel').value=f.nivel||'incomum';$('#fPeso').value=f.peso??1;
  $('#fSimetria').setAttribute('aria-pressed',!!f.sim);$('#fDel').textContent='Apagar forma '+f.nome;$('#fDel').title='Apagar forma '+f.nome+' (dá para desfazer)';
  renderFx(f);
  {const b=$('#fSym');b.hidden=f.tipo==='boca';b.setAttribute('aria-pressed',!!f.espelhar);b.textContent=(f.tipo==='bochecha'?'Bochechas':f.tipo==='pupila'?'Pupilas':'Olhos')+' espelhados';b.title='O lado direito do rosto é o espelho do esquerdo'}
  $('#fGapRow').hidden=f.tipo!=='olho';$('#fGap').value=f.gap??1;$('#oGap').textContent=Math.round((f.gap??1)*100)+'%';
  for(const [k,,,,d] of PLACE){const val=f[k]??d;$('#fp-'+k).value=val;$('#fpo-'+k).textContent=(+val).toFixed(2)}
- {const G=SP.forma.find(x=>x.id===SLOT_GENE[f.tipo]);$('#fChance').textContent=f.geracao&&G?`Chance de sair: ${fmtPct(poolPct(G,'petg')['d:'+fSel]||0)} PETG · ${fmtPct(poolPct(G,'resina')['d:'+fSel]||0)} Resina. Os pesos por nível ficam na aba Espécie.`:'Fora da geração: só aparece quando uma pose usa esta forma.'}}
-function edDraw(){const cv=edCv,f=SP.formas[fSel];const d=devicePixelRatio||1,W=cv.clientWidth;if(!W)return;if(cv.width!==Math.round(W*d)){cv.width=cv.height=Math.round(W*d)}const c=cv.getContext('2d');c.setTransform(d,0,0,d,0,0);c.clearRect(0,0,W,W);
+ {const G=SP.forma.find(x=>x.id===SLOT_GENE[f.tipo]);$('#fChance').textContent=f.geracao&&G?`Chance de sair: ${fmtPct(poolPct(G,'petg')['d:'+fSel]||0)} no PETG e ${fmtPct(poolPct(G,'resina')['d:'+fSel]||0)} na Resina. Os pesos por nível ficam na aba Espécie.`:'Fora da geração: só aparece quando uma pose usa esta forma.'}}
+function edDraw(){const cv=edCv,f=SP.formas[fSel],K=tk();const d=devicePixelRatio||1,W=cv.clientWidth;if(!W)return;if(cv.width!==Math.round(W*d)){cv.width=cv.height=Math.round(W*d)}const c=cv.getContext('2d');c.setTransform(d,0,0,d,0,0);c.clearRect(0,0,W,W);
  const {X,Y,k}=edMap(W);
- {let st=1/ED_PREFS.grade;while(st*k<8)st*=2;c.lineWidth=1;for(let g=Math.ceil(-3/st)*st;g<=3.0001;g+=st){c.strokeStyle=Math.abs(g)<1e-6?'#2C2C38':'#1B1B23';c.beginPath();c.moveTo(X(g),0);c.lineTo(X(g),W);c.stroke();c.beginPath();c.moveTo(0,Y(g));c.lineTo(W,Y(g));c.stroke()}}
- c.setLineDash([5,5]);c.strokeStyle='#3D3D4D';c.beginPath();c.ellipse(X(0),Y(0),k,k,0,0,TAU);c.stroke();c.setLineDash([]);
- if(f&&f.sim){c.strokeStyle='#FF5C6C';c.setLineDash([8,6]);c.lineWidth=1.5;c.beginPath();c.moveTo(X(0),0);c.lineTo(X(0),W);c.stroke();c.setLineDash([]);c.lineWidth=1}
- if(!f&&fSysSel!=null){const x=sysShapes(fTipo)[fSysSel];if(x){const P=x.pts;c.beginPath();for(let i=0;i<P.length;i+=2)i?c.lineTo(X(P[i]),Y(P[i+1])):c.moveTo(X(P[i]),Y(P[i+1]));c.closePath();c.fillStyle='#8A8A99';c.fill()}}
+ {let st=1/ED_PREFS.grade;while(st*k<8)st*=2;c.lineWidth=1;for(let g=Math.ceil(-3/st)*st;g<=3.0001;g+=st){c.strokeStyle=K.border;c.globalAlpha=Math.abs(g)<1e-6?1:.45;c.beginPath();c.moveTo(X(g),0);c.lineTo(X(g),W);c.stroke();c.beginPath();c.moveTo(0,Y(g));c.lineTo(W,Y(g));c.stroke()}c.globalAlpha=1}
+ c.setLineDash([5,5]);c.strokeStyle=K.forte;c.beginPath();c.ellipse(X(0),Y(0),k,k,0,0,TAU);c.stroke();c.setLineDash([]);
+ if(f&&f.sim){c.strokeStyle=K.danger;c.setLineDash([8,6]);c.lineWidth=1.5;c.beginPath();c.moveTo(X(0),0);c.lineTo(X(0),W);c.stroke();c.setLineDash([]);c.lineWidth=1}
+ if(!f&&fSysSel!=null){const x=sysShapes(fTipo)[fSysSel];if(x){const P=x.pts;c.beginPath();for(let i=0;i<P.length;i+=2)i?c.lineTo(X(P[i]),Y(P[i+1])):c.moveTo(X(P[i]),Y(P[i+1]));c.closePath();c.fillStyle=K.mute;c.fill()}}
  if(f){const A=f.a;
-  pathA(c,A,X,Y);if(f.estilo==='stroke'){c.strokeStyle='#ECECF1';c.lineWidth=Math.max(.5,f.traco*k);c.lineJoin='round';c.stroke()}else{c.fillStyle='#ECECF1';c.fill()}
-  {const S=SHAPES[fSel];if(S&&S.fx&&S.fx.length){const Q=fxPts(S.raw,S.fx,time);c.setLineDash([6,4]);c.strokeStyle='#FFD36E';c.lineWidth=1.5;c.beginPath();for(let i=0;i<Q.length;i+=2)i?c.lineTo(X(Q[i]),Y(Q[i+1])):c.moveTo(X(Q[i]),Y(Q[i+1]));c.closePath();c.stroke();c.setLineDash([])}}
-  if(fTool==='rot'){const b=bboxA(A);c.setLineDash([3,4]);c.strokeStyle='#8B7CFF';c.lineWidth=1;c.strokeRect(X(b.x0),Y(b.y0),X(b.x1)-X(b.x0),Y(b.y1)-Y(b.y0));c.setLineDash([]);c.fillStyle='#8B7CFF';for(const [,hx,hy] of bboxHandles(b))c.fillRect(X(hx)-4,Y(hy)-4,8,8);const mx=X((b.x0+b.x1)/2),ty=Y(b.y0);c.beginPath();c.moveTo(mx,ty);c.lineTo(mx,ty-28);c.stroke();c.beginPath();c.arc(mx,ty-28,6,0,TAU);c.fillStyle='#0E0E12';c.fill();c.lineWidth=2;c.stroke();c.lineWidth=1}
+  pathA(c,A,X,Y);if(f.estilo==='stroke'){c.strokeStyle=K.text;c.lineWidth=Math.max(.5,f.traco*k);c.lineJoin='round';c.stroke()}else{c.fillStyle=K.text;c.fill()}
+  {const S=SHAPES[fSel];if(S&&S.fx&&S.fx.length){const Q=fxPts(S.raw,S.fx,time);c.setLineDash([6,4]);c.strokeStyle=K.warn;c.lineWidth=1.5;c.beginPath();for(let i=0;i<Q.length;i+=2)i?c.lineTo(X(Q[i]),Y(Q[i+1])):c.moveTo(X(Q[i]),Y(Q[i+1]));c.closePath();c.stroke();c.setLineDash([])}}
+  if(fTool==='rot'){const b=bboxA(A);c.setLineDash([3,4]);c.strokeStyle=K.accent;c.lineWidth=1;c.strokeRect(X(b.x0),Y(b.y0),X(b.x1)-X(b.x0),Y(b.y1)-Y(b.y0));c.setLineDash([]);c.fillStyle=K.accent;for(const [,hx,hy] of bboxHandles(b))c.fillRect(X(hx)-4,Y(hy)-4,8,8);const mx=X((b.x0+b.x1)/2),ty=Y(b.y0);c.beginPath();c.moveTo(mx,ty);c.lineTo(mx,ty-28);c.stroke();c.beginPath();c.arc(mx,ty-28,6,0,TAU);c.fillStyle=K.bg;c.fill();c.lineWidth=2;c.stroke();c.lineWidth=1}
   else if(fTool!=='pen'){
-   A.forEach((a,i)=>{const on=i===fAnchor||fMulti.has(i);for(const h of [a.i,a.o]){if(Math.hypot(h[0],h[1])<1e-4)continue;c.strokeStyle=on?'#FFD36E':'#5E5A86';c.lineWidth=1.2;c.beginPath();c.moveTo(X(a.x),Y(a.y));c.lineTo(X(a.x+h[0]),Y(a.y+h[1]));c.stroke();c.fillStyle=c.strokeStyle;c.beginPath();c.arc(X(a.x+h[0]),Y(a.y+h[1]),4.5,0,TAU);c.fill()}});
-   A.forEach((a,i)=>{const on=i===fAnchor||fMulti.has(i);c.fillStyle=on?'#8B7CFF':'#0E0E12';c.strokeStyle='#8B7CFF';c.lineWidth=2;c.beginPath();if(a.c)c.rect(X(a.x)-5,Y(a.y)-5,10,10);else c.arc(X(a.x),Y(a.y),5.5,0,TAU);c.fill();c.stroke()})}}
- if(penPts&&penPts.length){c.strokeStyle='#8B7CFF';c.lineWidth=1.5;c.beginPath();c.moveTo(X(penPts[0].x),Y(penPts[0].y));for(let s=1;s<penPts.length;s++){const a=penPts[s-1],b=penPts[s];c.bezierCurveTo(X(a.x+a.o[0]),Y(a.y+a.o[1]),X(b.x+b.i[0]),Y(b.y+b.i[1]),X(b.x),Y(b.y))}c.stroke();
-  penPts.forEach((p,i)=>{c.fillStyle=i===0?'#8B7CFF':'#0E0E12';c.strokeStyle='#8B7CFF';c.lineWidth=2;c.beginPath();c.arc(X(p.x),Y(p.y),i===0?7:5,0,TAU);c.fill();c.stroke()})}
- if(fDrag&&fDrag.k==='marq'){c.setLineDash([4,3]);c.strokeStyle='#8B7CFF';c.lineWidth=1;c.strokeRect(X(fDrag.x0),Y(fDrag.y0),X(fDrag.x1)-X(fDrag.x0),Y(fDrag.y1)-Y(fDrag.y0));c.setLineDash([])}
- c.fillStyle='#8A8A99';c.font='12px Inter';c.fillText(Math.round(edZoom*100)+'%',10,W-10);
+   A.forEach((a,i)=>{const on=i===fAnchor||fMulti.has(i);for(const h of [a.i,a.o]){if(Math.hypot(h[0],h[1])<1e-4)continue;c.strokeStyle=on?K.accent:K.forte;c.lineWidth=1.2;c.beginPath();c.moveTo(X(a.x),Y(a.y));c.lineTo(X(a.x+h[0]),Y(a.y+h[1]));c.stroke();c.fillStyle=c.strokeStyle;c.beginPath();c.arc(X(a.x+h[0]),Y(a.y+h[1]),4.5,0,TAU);c.fill()}});
+   A.forEach((a,i)=>{const on=i===fAnchor||fMulti.has(i);c.fillStyle=on?K.accent:K.bg;c.strokeStyle=K.accent;c.lineWidth=2;c.beginPath();if(a.c)c.rect(X(a.x)-5,Y(a.y)-5,10,10);else c.arc(X(a.x),Y(a.y),5.5,0,TAU);c.fill();c.stroke()})}}
+ if(penPts&&penPts.length){c.strokeStyle=K.accent;c.lineWidth=1.5;c.beginPath();c.moveTo(X(penPts[0].x),Y(penPts[0].y));for(let s=1;s<penPts.length;s++){const a=penPts[s-1],b=penPts[s];c.bezierCurveTo(X(a.x+a.o[0]),Y(a.y+a.o[1]),X(b.x+b.i[0]),Y(b.y+b.i[1]),X(b.x),Y(b.y))}c.stroke();
+  penPts.forEach((p,i)=>{c.fillStyle=i===0?K.accent:K.bg;c.strokeStyle=K.accent;c.lineWidth=2;c.beginPath();c.arc(X(p.x),Y(p.y),i===0?7:5,0,TAU);c.fill();c.stroke()})}
+ if(fDrag&&fDrag.k==='marq'){c.setLineDash([4,3]);c.strokeStyle=K.accent;c.lineWidth=1;c.strokeRect(X(fDrag.x0),Y(fDrag.y0),X(fDrag.x1)-X(fDrag.x0),Y(fDrag.y1)-Y(fDrag.y0));c.setLineDash([])}
+ c.fillStyle=K.mute;c.font='12px Inter';c.fillText(Math.round(edZoom*100)+'%',10,W-10);
 }
 const edRO=new ResizeObserver(()=>edDraw());edRO.observe(edCv);
 function edPos(e){const r=edCv.getBoundingClientRect(),k=r.width/(2*ER)*edZoom;return[edPX+(e.clientX-r.left-r.width/2)/k,edPY+(e.clientY-r.top-r.height/2)/k,14/k]}
@@ -1650,7 +1685,7 @@ for(const [id,deg] of [['fRot90',90]])$('#'+id).addEventListener('click',()=>xfo
 $('#fSym').addEventListener('click',()=>{const f=SP.formas[fSel];if(!f)return;snapshotSp();f.espelhar=!f.espelhar;rebuildShape(fSel);renderShapeList();saveSP()});
 function nudge(dx,dy){const f=SP.formas[fSel];if(!f)return;snapshotSp();if(fMulti.size>1){f.a=f.a.map((a,i)=>fMulti.has(i)?{...a,x:+(a.x+dx).toFixed(3),y:+(a.y+dy).toFixed(3)}:a);if(f.sim)resym(f)}else if(fAnchor>=0&&f.a[fAnchor]){const a=f.a[fAnchor];a.x=+(a.x+dx).toFixed(3);a.y=+(a.y+dy).toFixed(3)}else f.a=f.a.map(a=>({...a,x:+(a.x+dx).toFixed(3),y:+(a.y+dy).toFixed(3)}));rebuildShape(fSel);edDraw();saveSP()}
 rebuildAllShapes();
-rebuild();renderPoseBtns();main.snap(st.ph);renderFavs();setMode('criar');
+rebuild();renderPoseBtns();main.snap(st.ph);renderFavs();setView(view);setMode('criar');
 requestAnimationFrame(frame);
 }
 </script>
