@@ -542,6 +542,46 @@ async function checarPoses(browser, base) {
   } finally { await ctx.close(); }
 }
 
+async function checarNavegacao(browser, base) {
+  const nome = 'O rosto é o menu: palco, atalhos e memória';
+  const { ctx, page } = await abrirEditor(browser, base, TAMANHOS[0], 'nav');
+  // posição na tela de um ponto do rosto (unidades de 412, centro em 206)
+  const naTela = (fx, fy) => page.evaluate(([fx, fy]) => { const r = document.querySelector('#cv').getBoundingClientRect(), V = viewBox(); return { x: r.left + (fx - 206 - V.x0) / (V.x1 - V.x0) * r.width, y: r.top + (fy - 206 - V.y0) / (V.y1 - V.y0) * r.height }; }, [fx, fy]);
+  const ativa = () => page.evaluate(() => { const b = document.querySelector('.parte[aria-pressed="true"]'); return b ? b.dataset.parte : null; });
+  try {
+    const det = []; let ok = true;
+    const P = await page.evaluate(() => partesNoPalco());
+    const alvos = [['olho', P.olho[0][0] - P.olho[0][2] * 0.6, P.olho[0][1]], ['pupila', P.pupila[0][0], P.pupila[0][1]], ['boca', P.boca[0][0], P.boca[0][1]], ['bochecha', P.bochecha[1][0] - 10, P.bochecha[1][1] - 10], ['resumo', 206, 395]];
+    const errados = [];
+    for (const [k, fx, fy] of alvos) { const p = await naTela(fx, fy); await page.mouse.click(p.x, p.y); await page.waitForTimeout(150); const a = await ativa(); if (a !== k) errados.push(`${k}→${a}`); }
+    if (errados.length) ok = false;
+    det.push(errados.length ? `tocar no palco escolheu errado: ${errados.join(', ')}` : 'tocar no palco: olho, pupila, boca, bochecha e fundo (resumo) certos');
+    await page.locator('body').focus();
+    await page.keyboard.press('3'); const k3 = await ativa();
+    await page.keyboard.press('g'); const ceu = await page.evaluate(() => document.querySelector('#espaco [data-e="ceu"]').getAttribute('aria-pressed') === 'true' && !document.querySelector('[data-mode="galeria"]').hidden);
+    await page.keyboard.press('g'); const volta = await ativa();
+    await page.keyboard.press('f'); const foco = await page.evaluate(() => document.body.classList.contains('foco'));
+    await page.keyboard.press('Escape'); const semFoco = await page.evaluate(() => !document.body.classList.contains('foco'));
+    const atOk = k3 === 'boca' && ceu && volta === 'boca' && foco && semFoco; if (!atOk) ok = false;
+    det.push(`atalhos: 3→${k3}, G→Céu ${ceu ? 'ok' : 'NÃO'}, G de novo→${volta}, F esconde ${foco ? 'ok' : 'NÃO'}, Esc mostra ${semFoco ? 'ok' : 'NÃO'}`);
+    // o rosto nunca fica coberto: o centro do palco é o próprio palco em todo módulo do Editar
+    const cobertos = [];
+    for (const p of ['resumo', 'olho', 'pupila', 'boca', 'bochecha', 'corpo', 'pers', 'especie']) {
+      await page.evaluate(p => irParte(p), p); await page.waitForTimeout(80);
+      const livre = await page.evaluate(() => { const r = document.querySelector('#device').getBoundingClientRect(), el = document.elementFromPoint(r.left + r.width / 2, Math.min(r.top + r.height / 2, innerHeight - 2)); return !!(el && el.closest('#device')); });
+      if (!livre) cobertos.push(p);
+    }
+    if (cobertos.length) ok = false; det.push(cobertos.length ? `rosto coberto em: ${cobertos.join(', ')}` : 'rosto descoberto em todos os módulos');
+    // reabrir lembra a parte e a emoção
+    await page.evaluate(() => { irParte('pers'); document.querySelector('.pose[data-p="feliz"]').click(); });
+    await page.reload({ waitUntil: 'load' }); await page.waitForFunction(() => typeof setMode === 'function'); await page.waitForTimeout(300);
+    const lembra = { parte: await ativa(), emo: await page.textContent('#poseName') };
+    const memOk = lembra.parte === 'pers' && /Feliz/.test(lembra.emo); if (!memOk) ok = false;
+    det.push(`reabrir: parte ${lembra.parte}, emoção ${lembra.emo}${memOk ? '' : ' — ESQUECEU'}`);
+    registrar(nome, ok, det);
+  } finally { await ctx.close(); }
+}
+
 /* =====================================================================
    5. Abas / espaços: cada um abre, sem erro e sem id repetido; prints nos dois tamanhos
    ===================================================================== */
@@ -549,18 +589,23 @@ async function checarAbas(browser, base, tam) {
   const nome = `Abas abrem em ${tam.w}×${tam.h}`;
   const { ctx, page } = await abrirEditor(browser, base, tam, `abas-${tam.w}`);
   try {
-    const abas = await page.$$eval('[role="tab"]', els => els.map((e, i) => ({ i, nome: (e.textContent || '').trim(), m: e.dataset.m || null, controla: e.getAttribute('aria-controls') })));
-    if (!abas.length) { registrar(nome, false, ['nenhum elemento com role="tab" encontrado']); return; }
+    // fase 5: não há abas; cada ponto de navegação ([data-nav], na ordem do número) leva a um módulo
+    const abas = await page.$$eval('[data-nav]', els => els.map(e => ({ ordem: +e.dataset.nav, nome: (e.firstChild && e.firstChild.textContent || e.textContent || '').trim(), m: e.dataset.m || null, controla: e.getAttribute('aria-controls') })).sort((a, b) => a.ordem - b.ordem));
+    if (!abas.length) { registrar(nome, false, ['nenhum ponto de navegação [data-nav] encontrado']); return; }
     if (!SEM_PRINTS) await fsp.mkdir(PASTA_PRINTS, { recursive: true });
     const det = []; let ok = true;
     const medirContraste = tam === TAMANHOS[0], contraste = [], design = [];
     if (medirContraste) await checarFoco(page);
     for (const [n, aba] of abas.entries()) {
       const errosAntes = errosPagina.length;
-      await page.locator('[role="tab"]').nth(aba.i).click();
+      const alvo = page.locator(`[data-nav="${aba.ordem}"]`);
+      // um botão de dentro de um módulo (Editar desenho, Ajustar emoção) só aparece a partir do rosto
+      if (!(await alvo.isVisible())) await page.evaluate(() => voltarRosto());
+      if (!(await alvo.isVisible())) await page.evaluate(() => irParte('olho'));
+      await alvo.click();
       await page.waitForTimeout(600);
-      const e = await page.evaluate(({ i, m, controla }) => {
-        const tab = document.querySelectorAll('[role="tab"]')[i];
+      const e = await page.evaluate(({ ordem, m, controla }) => {
+        const tab = document.querySelector(`[data-nav="${ordem}"]`);
         const painel = controla ? document.getElementById(controla) : (m ? document.querySelector(`[data-mode="${m}"]`) : null);
         const visivel = el => {
           if (!el || el.closest('[hidden]')) return false;
@@ -570,7 +615,7 @@ async function checarAbas(browser, base, tam) {
         const ids = {};
         for (const el of document.querySelectorAll('[id]')) ids[el.id] = (ids[el.id] || 0) + 1;
         return {
-          selecionada: tab.getAttribute('aria-selected') === 'true', temPainel: !!painel, painelVisivel: visivel(painel),
+          selecionada: !tab.hasAttribute('aria-pressed') || tab.getAttribute('aria-pressed') === 'true', temPainel: !!painel, painelVisivel: visivel(painel),
           idsRepetidos: Object.keys(ids).filter(k => ids[k] > 1), altura: document.documentElement.scrollHeight,
           rolaDeLado: document.documentElement.scrollWidth > innerWidth,
         };
@@ -625,6 +670,7 @@ try {
   await etapa('Salvar, recarregar e abrir o save', () => checarSave(browser, base));
   await etapa('Formas: lista, ferramentas e caneta', () => checarFormas(browser, base));
   await etapa('Poses: grupos, número, duplo clique e antes/depois', () => checarPoses(browser, base));
+  await etapa('O rosto é o menu: palco, atalhos e memória', () => checarNavegacao(browser, base));
   for (const tam of TAMANHOS) await etapa(`Abas abrem em ${tam.w}×${tam.h}`, () => checarAbas(browser, base, tam));
   registrar('Console sem erros', errosPagina.length === 0, errosPagina.length ? errosPagina.slice(0, 12) : ['nenhum erro em nenhuma página aberta']);
 } finally {

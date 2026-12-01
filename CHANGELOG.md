@@ -2,6 +2,33 @@
 
 Formato: [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/). Versões do motor em semver.
 
+## [0.7.0] — 2026-12-01
+
+Fase 5 da modernização da interface: o rosto é o menu. Não existem mais abas.
+
+### Adicionado
+- Topo com o seletor Editar e Céu (tecla G).
+- Lista de partes à esquerda: Rosto (Olhos, Pupilas, Boca, Bochechas, teclas 1 a 4), Corpo (Case e cor), Jeito de ser (Personalidade) e Espécie (Resumo do bicho, Regras da espécie).
+- Palco clicável: tocar num olho, pupila, boca, bochecha ou no anel do case escolhe a parte; tocar no fundo volta ao resumo do bicho. Contorno tracejado em amarelo ao passar o mouse e contorno cheio na parte escolhida, sem mudar a cor do rosto. As regiões vêm das posições que o rosto já tem (o motor não mudou).
+- Módulo da parte: "Este bicho tem" (a forma sorteada, com o nível) e "Na espécie" (as formas que podem sair, com nível e chance), com os botões Editar desenho, Trocar forma e Efeitos.
+- Personalidade: as barras do bicho e a tabela de arquétipos da espécie.
+- Gaveta de emoção embaixo do palco, com a emoção atual e "Ajustar emoção" (o antigo editor de poses).
+- Doca com Sortear rosto (tecla N), Testar (o antigo Simulador), Chacoalhar, Desfazer e Refazer.
+- Editar desenho abre o editor de formas na categoria da parte, com "Voltar ao rosto"; Esc volta para a mesma parte.
+- Céu troca o palco pela galeria; abrir um rosto de lá volta ao Editar com aquele bicho.
+- F esconde tudo menos o palco (o Tab continua navegando; Esc mostra de novo).
+- O editor lembra a parte, a emoção e Editar ou Céu ao reabrir.
+- Botão 1:1 no palco alterna entre o tamanho real e ampliado.
+- `verificar.mjs` percorre toda a navegação, toca nas partes do palco, testa os atalhos, confere que o rosto nunca fica coberto e que reabrir lembra onde você parou.
+
+### Alterado
+- Gerar DNA virou "Sortear rosto" na doca, e a tecla dele passou de G para N.
+- As teclas 1 a 9 não escolhem mais emoção; 1 a 4 escolhem a parte.
+- Clicar no rosto não faz mais carinho no modo de edição (agora escolhe a parte); o carinho continua em Testar.
+- O Céu só gera o lote de rostos quando você clica em Gerar 50, 100 ou 1.000 (antes gerava 48 sozinho ao abrir).
+- Textos que falavam em abas ("no Criar", "na aba Formas") agora apontam para os lugares novos.
+- O bloco Corpo repetido no Criar saiu; cor, material e bochechas do case ficam só em Case e cor.
+
 ## [0.6.0] — 2026-12-01
 
 Fase 4 da modernização da interface: Poses em grupos.
