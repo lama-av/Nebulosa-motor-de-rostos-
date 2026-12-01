@@ -2,6 +2,29 @@
 
 Formato: [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/). Versões do motor em semver.
 
+## [0.8.0] — 2026-12-01
+
+Fase 5b: tablet e celular. Aparelho alvo: XPPen Magic Drawing Pad no Chrome.
+
+### Adicionado
+- `tools/medir-tela.html`: mostra largura, altura, densidade, deitado ou em pé, se o toque é grosso, se tem hover e a pressão da caneta. Para abrir no tablet e anotar os números.
+- Caneta e dedo na tela de desenho: caneta e mouse editam; dois dedos dão zoom e pan; um toque rápido com dois dedos desfaz. Depois que a caneta aparece, o dedo sozinho não edita (rejeição da palma). Sem caneta (celular), um dedo edita como o mouse. A pressão da caneta é lida e guardada.
+- Segurar o dedo num controle com dica mostra a dica.
+- Celular e tablet em pé: uma coluna, com as partes em chips entre o palco e a gaveta de emoção.
+- Com caneta ou dedo: todo controle tem 44×44 px, a bolinha do slider tem 18 px e nenhum texto fica abaixo de 12 px.
+- Desfazer e Refazer aparecem na doca só sem teclado (caneta ou dedo).
+- `verificar.mjs` abre também em 768×1024 e no tablet (1440×960, 1080×720, deitado e em pé) com toque, e reprova controle menor que 44×44, texto abaixo de 12 px, palco coberto e o que sair da tela de lado.
+
+### Alterado
+- Só três larguras: `--vp-narrow` 375, `--vp-medium` 768 e `--vp-wide` 1280; deitado ou em pé pelo `orientation`.
+- A página usa a largura toda (sem largura máxima), `viewport-fit=cover`, e não "estica" ao rolar além do fim.
+- O efeito de passar o mouse só existe onde há mouse ou caneta pairando.
+- `touch-action: none` só na tela de desenho.
+- Travas do genoma ficam dentro de um rótulo (alvo maior); as chaves "na geração" ganham borda transparente no toque.
+
+### Pendente
+- Números reais do tablet (deitado e em pé) e o teste de salvar e abrir save no Android: precisam do Raphael com o aparelho.
+
 ## [0.7.0] — 2026-12-01
 
 Fase 5 da modernização da interface: o rosto é o menu. Não existem mais abas.

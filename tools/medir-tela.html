@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Medir a tela</title>
+<style>
+:root{--bg:#120F2E;--surface:#1C1842;--border:#3A3478;--text:#F1EEFF;--muted:#A9A3D6;--accent:#FFD36E}
+html,body{margin:0;background:var(--bg);color:var(--text);font:400 16px/1.5 system-ui,sans-serif}
+main{padding:24px 16px;max-width:560px;margin:0 auto}
+h1{font-size:22px;margin:0 0 8px}
+p{color:var(--muted);margin:0 0 16px}
+dl{display:grid;grid-template-columns:auto 1fr;gap:10px 16px;background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:16px;margin:0 0 16px}
+dt{color:var(--muted)}dd{margin:0;font-weight:600;font-variant-numeric:tabular-nums}
+#caneta{min-height:120px;border:1px dashed var(--accent);border-radius:12px;display:grid;place-items:center;color:var(--muted);touch-action:none;text-align:center;padding:8px}
+</style>
+</head>
+<body>
+<main>
+<h1>Medir a tela</h1>
+<p>Abra no tablet, deitado e depois em pé, e mande os números. Toque na caixa amarela com a caneta para ver a pressão.</p>
+<dl id="n"></dl>
+<div id="caneta">Toque aqui com a caneta ou o dedo</div>
+</main>
+<script>
+const caixa = document.getElementById('caneta');
+let ultimo = 'nenhum toque ainda';
+function medir() {
+  const m = q => matchMedia(q).matches ? 'sim' : 'não';
+  const linhas = [
+    ['Largura (innerWidth)', innerWidth + ' px'],
+    ['Altura (innerHeight)', innerHeight + ' px'],
+    ['Densidade (devicePixelRatio)', devicePixelRatio],
+    ['Posição', matchMedia('(orientation: portrait)').matches ? 'em pé' : 'deitado'],
+    ['Toque grosso (pointer: coarse)', m('(pointer: coarse)')],
+    ['Tem hover (hover: hover)', m('(hover: hover)')],
+    ['Algum ponteiro fino (any-pointer: fine)', m('(any-pointer: fine)')],
+    ['Último toque', ultimo],
+  ];
+  document.getElementById('n').innerHTML = linhas.map(([k, v]) => `<dt>${k}</dt><dd>${v}</dd>`).join('');
+}
+caixa.addEventListener('pointerdown', e => { ultimo = `${e.pointerType}, pressão ${e.pressure.toFixed(2)}`; medir(); });
+caixa.addEventListener('pointermove', e => { if (e.buttons) { ultimo = `${e.pointerType}, pressão ${e.pressure.toFixed(2)}`; medir(); } });
+addEventListener('resize', medir);
+medir();
+</script>
+</body>
+</html>

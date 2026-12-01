@@ -2,7 +2,7 @@
 <html lang="pt-BR">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Nebulosa</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
@@ -28,6 +28,7 @@
  --radius-field:6px;--radius-module:12px;--space:4px;
  --dur-fast:120ms;--dur-panel:200ms;--dur-birth:320ms;--ease:cubic-bezier(.2,.8,.2,1);
  --vp-narrow:375px;--vp-medium:768px;--vp-wide:1280px;
+ --fs-meta:11.5px;
  /* derivados: misturas dos tokens, nenhuma cor nova */
  --accent-soft:color-mix(in srgb,var(--accent) 15%,transparent);
  --accent-hover:color-mix(in srgb,var(--accent) 86%,var(--text));
@@ -40,7 +41,7 @@
 
 @layer base{
 *{box-sizing:border-box;min-width:0}
-html,body{margin:0}
+html,body{margin:0;width:100%;overscroll-behavior:none}
 body{background:var(--bg);color:var(--text);font:400 13px/1.45 Inter,system-ui,sans-serif;font-variant-numeric:tabular-nums;overflow-x:clip;-webkit-font-smoothing:antialiased}
 h1,h2,h3{font-family:Fredoka,Inter,sans-serif;font-weight:600;margin:0}
 button,select,input,textarea{font-family:inherit;color:inherit;transition:background-color var(--dur-fast) var(--ease),border-color var(--dur-fast) var(--ease),color var(--dur-fast) var(--ease),opacity var(--dur-fast) var(--ease)}
@@ -51,25 +52,26 @@ input[type=range]{width:100%;height:24px;accent-color:var(--accent);margin:0;cur
 textarea{width:100%;height:150px;font:12px/1.45 var(--mono);color:var(--text);background:var(--bg);border:1px solid var(--border-strong);border-radius:var(--radius-field);padding:10px;resize:vertical}
 table{border-collapse:collapse;width:100%;font-size:13px}
 th,td{text-align:left;padding:5px 6px;border-bottom:1px solid var(--border);vertical-align:middle}
-th{color:var(--text-muted);font-weight:500;font-size:11.5px;white-space:nowrap}
+th{color:var(--text-muted);font-weight:500;font-size:var(--fs-meta);white-space:nowrap}
+small{font-size:var(--fs-meta)}
 details summary{cursor:pointer;color:var(--accent);font-size:13px;font-weight:500;min-height:32px;display:flex;align-items:center;border-radius:var(--radius-field)}
-kbd{font:500 11.5px Inter,sans-serif}
+kbd{font:500 var(--fs-meta) Inter,sans-serif}
 }
 
 @layer layout{
 /* barra de salvar (fase 1): sempre visível no topo */
 .barra{position:sticky;top:0;z-index:10;background:var(--bg);border-bottom:1px solid var(--border)}
-.barraIn{display:flex;align-items:center;justify-content:flex-end;gap:8px;min-height:44px;max-width:1440px;margin:0 auto;padding:4px max(3vw,16px)}
-.top{display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap;max-width:1440px;margin:0 auto;padding:16px max(3vw,16px) 0}
+.barraIn{display:flex;align-items:center;justify-content:flex-end;gap:8px;min-height:44px;width:100%;padding:4px max(3vw,16px)}
+.top{display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap;width:100%;padding:16px max(3vw,16px) 0}
 /* fase 5: partes | palco | módulo da parte (o rosto é o menu) */
-.app{display:grid;grid-template-columns:minmax(128px,176px) minmax(0,432px) minmax(320px,1fr);gap:clamp(16px,2.4vw,32px);max-width:1440px;margin:0 auto;padding:16px max(3vw,16px) 48px}
+.app{display:grid;grid-template-columns:minmax(128px,176px) minmax(0,432px) minmax(320px,1fr);gap:clamp(16px,2.4vw,32px);width:100%;padding:16px max(3vw,16px) 48px}
 .partes{position:sticky;top:60px;align-self:start;display:flex;flex-direction:column;gap:4px}
 .stage{position:sticky;top:56px;align-self:start}
 .app.ceu{grid-template-columns:minmax(0,1fr)}
 .app.ceu>.partes,.app.ceu>.stage,.app.modoFormas>.partes{display:none}
 .device{width:min(100%,var(--dw,360px));margin:0 auto;aspect-ratio:var(--ar,.62);position:relative}
 .device.real{width:var(--realw)}
-.device canvas,.alvo{display:block;width:100%;height:100%;cursor:pointer;touch-action:none}
+.device canvas,.alvo{display:block;width:100%;height:100%;cursor:pointer;touch-action:manipulation}
 .alvo{position:absolute;inset:0;pointer-events:none;overflow:visible}
 /* palco: a tela redonda do toy (moldura preta incluída) recortada do canvas, com anel de 10 px em --egg */
 .device.palco{width:min(100%,var(--palco,432px));aspect-ratio:1;border-radius:50%;border:10px solid var(--egg);background:var(--tela);overflow:hidden}
@@ -99,8 +101,7 @@ body.foco :is(.barra,.top,.partes,.panel,.gaveta,.doca,.seg,.status,.mini):not(:
 .scroll{overflow-x:auto}
 .favs{display:flex;gap:12px;overflow-x:auto;padding-bottom:4px}
 /* espaço Formas (fase 3): biblioteca | tela com barra de ferramentas | rosto e módulos; a página não rola */
-.app.modoFormas{max-width:none;grid-template-columns:minmax(240px,300px) minmax(0,1fr) minmax(260px,320px);grid-template-rows:auto minmax(0,1fr);gap:12px;height:calc(100dvh - 124px);min-height:560px;padding-bottom:12px}
-body:has(.app.modoFormas) .top,body:has(.app.modoFormas) .barraIn{max-width:none}
+.app.modoFormas{grid-template-columns:minmax(240px,300px) minmax(0,1fr) minmax(260px,320px);grid-template-rows:auto minmax(0,1fr);gap:12px;height:calc(100dvh - 124px);min-height:560px;padding-bottom:12px}
 .app.modoFormas>.panel,.app.modoFormas [data-mode=formas],.app.modoFormas .fWork{display:contents}
 .app.modoFormas .stage{grid-column:3;grid-row:1;position:static}
 .fLib{grid-column:1;grid-row:1/3;display:flex;flex-direction:column;gap:12px;min-height:0}
@@ -114,22 +115,31 @@ body:has(.app.modoFormas) .top,body:has(.app.modoFormas) .barraIn{max-width:none
 .fBusca,.fNova,.fUsar,.fxNovo{display:flex;align-items:center;gap:8px}
 .chipRow{display:flex;flex-wrap:wrap;gap:4px}
 @media(max-width:1280px){.app.modoFormas{grid-template-columns:236px minmax(0,1fr) 268px}}
-@media(max-width:900px){.app.modoFormas{grid-template-columns:minmax(0,1fr);grid-template-rows:auto;height:auto}.app.modoFormas .stage,.fLib,.fCanvas,.fSide{grid-column:1;grid-row:auto}.fLib{max-height:70vh}.edStage{min-height:360px}}
-@media(max-width:1100px){.app{grid-template-columns:minmax(112px,136px) minmax(0,380px) minmax(300px,1fr)}}
-@media(max-width:860px){.app{grid-template-columns:minmax(0,1fr)}.partes{position:static;flex-direction:row;flex-wrap:wrap}.partes .pG{display:none}.stage{position:static;padding:8px 0 10px}.device{--dw:min(40vw,190px);--palco:min(64vw,260px)}.poses{justify-content:center}.prev{grid-template-columns:repeat(2,minmax(0,1fr))}.ficha{grid-template-columns:minmax(0,1fr)}}
+/* três larguras só (--vp-narrow 375, --vp-medium 768, --vp-wide 1280); deitado ou em pé pelo orientation */
+@media(max-width:1279.98px) and (orientation:landscape){.app{grid-template-columns:minmax(112px,136px) minmax(0,380px) minmax(300px,1fr)}}
+/* celular e tablet em pé: uma coluna; as partes viram chips entre o palco e a gaveta */
+@media(max-width:767.98px),(max-width:1279.98px) and (orientation:portrait){
+ .app{display:flex;flex-direction:column;gap:12px}
+ .stage{display:contents}
+ .stage>.device{order:1;--dw:min(60vw,320px);--palco:min(76vw,440px)}
+ .partes{order:2;position:static;flex-direction:row;flex-wrap:wrap;justify-content:center}.partes .pG{display:none}
+ .gaveta{order:3;margin:0}.doca{order:4;margin:0 auto}.stage>.seg,.stage>.status,.stage>.mini{order:5;margin:0 auto}.panel{order:6}
+ .poses{justify-content:center}.prev{grid-template-columns:repeat(2,minmax(0,1fr))}.ficha{grid-template-columns:minmax(0,1fr)}
+ .app.modoFormas{height:auto;min-height:0}.fLib{max-height:70vh}.edStage{min-height:360px}
+}
 }
 
 @layer componentes{
 h1{display:flex;align-items:baseline;flex-wrap:wrap;gap:4px 10px;font-size:17px;line-height:1.25;letter-spacing:-.01em}
 .tagline{font:400 13px Inter,sans-serif;color:var(--text-muted);letter-spacing:0}
-.versao{font:500 11.5px Inter,sans-serif;color:var(--text-muted);letter-spacing:0}
+.versao{font:500 var(--fs-meta) Inter,sans-serif;color:var(--text-muted);letter-spacing:0}
 .pG{font:600 14px Fredoka,sans-serif;color:var(--text-muted);margin:12px 0 2px 10px}
 .pG:first-child{margin-top:0}
 .parte{display:flex;align-items:center;justify-content:space-between;gap:8px;min-height:36px;padding:0 10px;border-radius:999px;border:1px solid transparent;background:transparent;color:var(--text);font:500 13px Inter,sans-serif;cursor:pointer;text-align:left}
 .parte kbd{color:var(--text-muted)}
 .espaco{margin:0;min-width:200px}
 .emoChip{display:inline-flex;align-items:center;min-height:32px;padding:0 12px;border-radius:999px;background:var(--surface-2);font:600 14px Fredoka,sans-serif}
-.gavTxt{color:var(--text-muted);font-size:11.5px}
+.gavTxt{color:var(--text-muted);font-size:var(--fs-meta)}
 .alvo ellipse{fill:none;stroke:var(--accent);stroke-width:2.5;vector-effect:non-scaling-stroke}
 .alvo .hov{stroke-dasharray:6 5}
 dl.tem{display:grid;grid-template-columns:auto minmax(0,1fr);gap:6px 16px;margin:0 0 16px;font-size:13px}
@@ -156,7 +166,7 @@ h3.modT{font:600 14px Fredoka,sans-serif;margin:12px 0 8px}
 .seg{display:grid;grid-template-columns:1fr 1fr;gap:2px;background:var(--surface);border:1px solid var(--border);border-radius:999px;padding:2px;margin:12px auto 0;max-width:340px}
 .seg button{min-height:32px;border:0;border-radius:999px;background:transparent;color:var(--text-muted);font:500 13px Inter,sans-serif;cursor:pointer}
 .mat{min-height:48px;border:1px solid var(--border-strong);border-radius:var(--radius-field);background:transparent;color:var(--text);font:500 13px Inter,sans-serif;cursor:pointer;text-align:left;padding:8px 12px}
-.mat small{display:block;color:var(--text-muted);font-weight:400;font-size:11.5px}
+.mat small{display:block;color:var(--text-muted);font-weight:400;font-size:var(--fs-meta)}
 .chk{display:flex;align-items:center;gap:8px;font-size:13px;min-height:32px}
 .chk input,.mini input,.lock,.ctxItem input[type=checkbox]{accent-color:var(--accent);width:16px;height:16px;margin:0}
 .cpick{display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:13px;min-height:40px}
@@ -171,8 +181,8 @@ h3.modT{font:600 14px Fredoka,sans-serif;margin:12px 0 8px}
 .grp h3{font-size:13px;margin:12px 0 4px}
 .grp.fLib{padding:12px}
 .mod{padding:12px 16px}.mod .modT{margin-bottom:8px}
-.h{color:var(--text-muted);font-size:11.5px;line-height:1.4;margin:0 0 12px;max-width:60ch}
-label.sm{font-size:11.5px;color:var(--text-muted);display:block;margin-bottom:2px}
+.h{color:var(--text-muted);font-size:var(--fs-meta);line-height:1.4;margin:0 0 12px;max-width:60ch}
+label.sm{font-size:var(--fs-meta);color:var(--text-muted);display:block;margin-bottom:2px}
 .err{color:var(--danger);font-size:13px;min-height:18px}
 /* botões: primário cheio na estrela (no máximo um por área), secundário com borda, liga/desliga, perigo em vermelho */
 .btn{min-height:36px;padding:0 14px;border-radius:var(--radius-field);border:1px solid var(--accent);background:var(--accent);color:var(--on-accent);font:600 14px Fredoka,Inter,sans-serif;cursor:pointer;white-space:nowrap}
@@ -188,7 +198,7 @@ label.sm{font-size:11.5px;color:var(--text-muted);display:block;margin-bottom:2p
 .bar{font-size:13px}
 .bar .tr{height:8px;border-radius:999px;background:var(--surface-2);position:relative;overflow:hidden}
 .bar .tr i{position:absolute;inset:0 auto 0 0;background:var(--border-strong);border-radius:999px}
-.bar .ends{display:flex;justify-content:space-between;color:var(--text-muted);font-size:11.5px;grid-column:2}
+.bar .ends{display:flex;justify-content:space-between;color:var(--text-muted);font-size:var(--fs-meta);grid-column:2}
 .sl{display:block;margin:4px 0}
 .sl .t{display:flex;justify-content:space-between;gap:8px;font-size:13px;align-items:center}
 .sl output{color:var(--text);font-size:13px;white-space:nowrap}
@@ -202,15 +212,15 @@ label.sm{font-size:11.5px;color:var(--text-muted);display:block;margin-bottom:2p
 .pg{border-top:1px solid var(--border);padding:8px 0}
 .pg summary{gap:10px;min-height:28px;color:var(--text)}
 .pgT{font:600 14px Fredoka,sans-serif}
-.pgN{color:var(--text-muted);font-size:11.5px}
+.pgN{color:var(--text-muted);font-size:var(--fs-meta)}
 .pg .cols{margin-top:6px}
 td.n,th.n{text-align:right;white-space:nowrap}
 td input[type=number]{width:5.2em}
 td input.w{width:9em}
 .prev figure{margin:0;text-align:center}
 .prev canvas,.thumbs canvas{width:100%;aspect-ratio:1;border-radius:50%;display:block;background:var(--tela)}
-.prev figcaption{font-size:11.5px;color:var(--text-muted);margin-top:4px}
-.thumbs button{border:0;background:none;padding:0;cursor:pointer;color:var(--text-muted);font-size:11.5px;border-radius:var(--radius-field)}
+.prev figcaption{font-size:var(--fs-meta);color:var(--text-muted);margin-top:4px}
+.thumbs button{border:0;background:none;padding:0;cursor:pointer;color:var(--text-muted);font-size:var(--fs-meta);border-radius:var(--radius-field)}
 .thumbs .lab{display:block;margin-top:3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .dist .r{font-size:13px}
 .dist .tr{height:12px;background:var(--surface-2);border-radius:999px;position:relative}
@@ -221,7 +231,7 @@ td input.w{width:9em}
 .log time{color:var(--text-muted);white-space:nowrap}
 .state{display:flex;flex-wrap:wrap;gap:6px 16px;font-size:13px;color:var(--text-muted);margin:12px 0}
 .state b{color:var(--text)}
-.favs button{flex:none;width:70px;border:0;background:none;padding:0;cursor:pointer;color:var(--text-muted);font-size:11.5px;border-radius:var(--radius-field)}
+.favs button{flex:none;width:70px;border:0;background:none;padding:0;cursor:pointer;color:var(--text-muted);font-size:var(--fs-meta);border-radius:var(--radius-field)}
 .favs canvas{width:70px;height:70px;border-radius:50%;display:block}
 .fxItem{border:1px solid var(--border);border-radius:var(--radius-module);padding:8px 12px;margin-top:8px;background:var(--bg)}
 .fxItem header{display:flex;justify-content:space-between;align-items:center;gap:6px;font-weight:500;font-size:13px}
@@ -230,10 +240,10 @@ td input.w{width:9em}
 .shapes{display:grid;grid-template-columns:repeat(auto-fill,minmax(84px,1fr));gap:8px}
 .shapes button{border:1px solid var(--border);background:var(--bg);border-radius:var(--radius-module);padding:8px 6px;color:var(--text-muted);font:400 12px Inter,sans-serif;cursor:pointer;display:grid;gap:4px;justify-items:center}
 .shapes canvas{width:56px;height:56px}
-.shapes small{font-size:11.5px;color:var(--text-muted);text-align:center;line-height:1.2}
+.shapes small{font-size:var(--fs-meta);color:var(--text-muted);text-align:center;line-height:1.2}
 .shapes.sys button{border-style:dashed}
 /* Formas */
-.fCount{font-size:11.5px;color:var(--text-muted);white-space:nowrap}
+.fCount{font-size:var(--fs-meta);color:var(--text-muted);white-space:nowrap}
 input[type=search]{min-height:32px}
 .chipBtn{min-height:32px;padding:0 10px;border-radius:999px;border:1px solid var(--border-strong);background:transparent;color:var(--text-muted);font:600 12px Fredoka,Inter,sans-serif;cursor:pointer}
 .fRow{display:flex;align-items:center;gap:6px;min-height:36px;padding:2px 2px 2px 0;border-radius:var(--radius-field);border:1px solid transparent;cursor:pointer}
@@ -242,7 +252,7 @@ input[type=search]{min-height:32px}
 .fThumb{width:28px;height:28px;flex:none;object-fit:contain}
 .fRowTxt{flex:1;min-width:0;display:grid;line-height:1.25}
 .fNm{font-size:13px;color:var(--text);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.fMeta{display:flex;gap:8px;font-size:11.5px;color:var(--text-muted);white-space:nowrap;overflow:hidden}
+.fMeta{display:flex;gap:8px;font-size:var(--fs-meta);color:var(--text-muted);white-space:nowrap;overflow:hidden}
 .fMeta>span{flex:none}
 .tierTxt{font-weight:600}.tierTxt.comum{color:var(--r-comum)}.tierTxt.incomum{color:var(--r-incomum)}.tierTxt.raro{color:var(--r-raro)}.tierTxt.epico{color:var(--r-epico)}.tierTxt.lendario{color:var(--r-lendario)}
 input.fRen{min-height:0;height:22px;padding:0 4px;font-size:13px;border-color:var(--accent)}
@@ -259,7 +269,7 @@ input.sw::before{content:'';position:absolute;top:2px;left:2px;width:12px;height
 .ctxBar{display:flex;align-items:center;flex-wrap:wrap;gap:6px 14px;min-height:44px;padding:6px 8px 6px 12px;background:var(--surface);border:1px solid var(--border);border-radius:999px;font-size:13px;color:var(--text-muted)}
 .ctxItem{display:flex;align-items:center;gap:6px;min-height:28px;font-size:13px;color:var(--text-muted)}
 .ctxItem select{width:auto;min-height:28px;padding:0 6px}
-.ctxInfo{font-size:11.5px}
+.ctxInfo{font-size:var(--fs-meta)}
 .ctxZoom{margin-left:auto;display:flex;gap:4px}
 .toolbar{display:flex;flex-direction:column;gap:4px;padding:4px;align-self:flex-start;background:var(--surface);border:1px solid var(--border);border-radius:var(--radius-module)}
 .tool{width:36px;height:32px;display:grid;place-items:center;border:1px solid transparent;border-radius:var(--radius-field);background:transparent;color:var(--text-muted);cursor:pointer}
@@ -274,7 +284,7 @@ input.sw::before{content:'';position:absolute;top:2px;left:2px;width:12px;height
 .propLinha{display:flex;align-items:center;justify-content:space-between;gap:8px;min-height:28px;font-size:13px;cursor:pointer}
 .fDelBtn{max-width:100%;overflow:hidden;text-overflow:ellipsis}
 .fxNovo{margin-top:8px}
-.presetRow{display:flex;flex-wrap:wrap;align-items:center;gap:4px;margin-top:8px;font-size:11.5px;color:var(--text-muted)}
+.presetRow{display:flex;flex-wrap:wrap;align-items:center;gap:4px;margin-top:8px;font-size:var(--fs-meta);color:var(--text-muted)}
 .mod .row-btns{margin-top:8px;align-items:center}
 .icoBtn{width:28px;height:28px;flex:none;border:1px solid var(--border-strong);border-radius:var(--radius-field);background:transparent;color:var(--text);cursor:pointer;font:500 13px Inter,sans-serif}
 .fxMais summary{font-size:12px;min-height:28px}
@@ -282,26 +292,30 @@ input.sw::before{content:'';position:absolute;top:2px;left:2px;width:12px;height
 }
 
 @layer estados{
+/* hover é extra: só onde existe mouse ou caneta pairando (DESIGN.md seção 5) */
+@media(hover:hover){
 .parte:hover,.pose:hover,.mat:hover,.chipBtn:hover,.fRow:hover{background:var(--surface-2);color:var(--text)}
-.parte[aria-pressed=true],.pose.on,.chipBtn[aria-pressed=true],.tool[aria-pressed=true]{background:var(--accent-soft);border-color:var(--accent);color:var(--text)}
 .seg button:hover{background:var(--surface-2);color:var(--text)}
-.seg button[aria-pressed=true]{background:var(--surface-2);color:var(--text);box-shadow:inset 0 0 0 1px var(--accent)}
-.mat[aria-pressed=true],.shapes button[aria-pressed=true]{border-color:var(--accent);box-shadow:inset 0 0 0 1px var(--accent);color:var(--text)}
 .shapes button:hover{border-color:var(--border-strong)}
-.fRow.on{background:var(--surface-2);border-color:var(--accent)}
 select:hover,input[type=text]:hover,input[type=number]:hover,input[type=search]:hover,textarea:hover{border-color:var(--text-muted)}
 .btn:not(.ghost):not(.danger):not([aria-pressed]):not(:disabled):hover{background:var(--accent-hover);border-color:var(--accent-hover)}
 .btn.ghost:not(:disabled):hover,.btn[aria-pressed]:not(:disabled):hover,.icoBtn:not(:disabled):hover{background:var(--surface-2);border-color:var(--text-muted)}
-.btn[aria-pressed=true],.btn[aria-pressed=true]:not(:disabled):hover{background:var(--accent-soft);border-color:var(--accent)}
+.btn[aria-pressed=true]:not(:disabled):hover{background:var(--accent-soft);border-color:var(--accent)}
 .btn.danger:not(:disabled):hover,.fxItem header .fxDel:hover{background:var(--danger-soft)}
-.btn:disabled,.tool:disabled,.icoBtn:disabled,input.sw:disabled{opacity:.4;cursor:default}
 .tool:not(:disabled):hover{background:var(--surface-2);color:var(--text)}
 .fVers:hover{color:var(--text);background:var(--surface)}
 .fFav:hover{color:var(--text)}
+.thumbs button:hover canvas{outline:2px solid var(--accent)}
+}
+.parte[aria-pressed=true],.pose.on,.chipBtn[aria-pressed=true],.tool[aria-pressed=true]{background:var(--accent-soft);border-color:var(--accent);color:var(--text)}
+.seg button[aria-pressed=true]{background:var(--surface-2);color:var(--text);box-shadow:inset 0 0 0 1px var(--accent)}
+.mat[aria-pressed=true],.shapes button[aria-pressed=true]{border-color:var(--accent);box-shadow:inset 0 0 0 1px var(--accent);color:var(--text)}
+.fRow.on{background:var(--surface-2);border-color:var(--accent)}
+.btn[aria-pressed=true]{background:var(--accent-soft);border-color:var(--accent)}
+.btn:disabled,.tool:disabled,.icoBtn:disabled,input.sw:disabled{opacity:.4;cursor:default}
 .fFav[aria-pressed=true]{color:var(--warn)}.fFav[aria-pressed=true] svg{fill:currentColor}
 input.sw:checked{background:var(--accent-soft);border-color:var(--accent)}
 input.sw:checked::before{transform:translateX(14px);background:var(--accent)}
-.thumbs button:hover canvas{outline:2px solid var(--accent)}
 /* modo Formas: a coluna do rosto mostra só o palco e as emoções */
 .app.modoFormas .editing,.app.modoFormas .gavTop{display:none}
 .app.modoFormas .stage>:not(.device):not(.gaveta){display:none}
@@ -310,7 +324,24 @@ input.sw:checked::before{transform:translateX(14px);background:var(--accent)}
 .app.modoFormas .poses{gap:4px}
 .app.modoFormas .pose{padding:0 9px;font-size:12px}
 @media(max-width:1280px){.ctxBar{gap:6px 10px}}
-@media(max-width:860px){.pose{padding:0 10px;font-size:13px}.mini{justify-content:center}}
+@media(max-width:767.98px),(max-width:1279.98px) and (orientation:portrait){.pose{padding:0 10px;font-size:13px}.mini{justify-content:center}}
+/* Desfazer e Refazer na doca só quando não há teclado (mouse e teclado usam Ctrl+Z) */
+@media(pointer:fine){.doca #undo,.doca #redo{display:none}}
+/* caneta e dedo: alvos de 44×44, bolinha do slider de 18 px, texto nunca abaixo de 12 px */
+@media(pointer:coarse){
+ .btn,.parte,.pose,.chipBtn,.tool,.icoBtn,.fFav,.fVers,.seg button,.mat,select,summary,.fRow,.chk,.mini label,label.ctxItem,input[type=text],input[type=number],input[type=search],input[type=color]{min-height:44px}
+ .btn,.parte,.pose,.chipBtn,.tool,.icoBtn,.fFav,.fVers,input[type=color]{min-width:44px}
+ input[type=range]{height:44px}
+ input[type=range]::-webkit-slider-thumb{width:18px;height:18px}
+ .sl .dot{width:44px;height:44px;padding:13px;background-clip:content-box}
+ :root{--fs-meta:12px}
+ .lockL,label:has(>input[type=checkbox]){display:inline-flex;align-items:center;min-height:44px;min-width:44px}
+ /* a chave liga/desliga ganha 8 px de borda transparente: trilho igual, alvo de 44 px */
+ input.sw{width:56px;height:44px;border:8px solid transparent;background-clip:padding-box;box-shadow:inset 0 0 0 1px var(--border-strong)}
+ input.sw::before{top:8px;left:4px}
+ input.sw:checked{border-color:transparent;box-shadow:inset 0 0 0 1px var(--accent)}
+ input.sw:checked::before{transform:translateX(20px)}
+}
 }
 
 @layer utilidades{
@@ -327,7 +358,7 @@ input.sw:checked::before{transform:translateX(14px);background:var(--accent)}
   <input type="file" id="openFileIn" accept=".json,application/json" hidden>
 </div></div>
 <header class="top">
-  <h1>Nebulosa <span class="versao" id="versao" title="Versão do editor">v0.7.0</span> <span class="tagline">motor de rostos do Astral Boy</span></h1>
+  <h1>Nebulosa <span class="versao" id="versao" title="Versão do editor">v0.8.0</span> <span class="tagline">motor de rostos do Astral Boy</span></h1>
   <div class="seg espaco" id="espaco" role="group" aria-label="Espaço (G)"><button data-e="editar" aria-pressed="true">Editar</button><button data-e="ceu" aria-pressed="false" data-nav="11" data-m="galeria">Céu</button></div>
 </header>
 <div class="app">
@@ -1292,7 +1323,7 @@ function renderFicha(){
 function geneLabel(k){const[t,id]=k.split('.');const L={f:'forma',p:'personalidade',c:'cor',r:'raridade'}[t];const d=(SP.forma.find(x=>x.id===id)||SP.personalidade.find(x=>x.id===id)||SP.raridades.find(x=>x.id===id));return[L,d?d.nome:id]}
 function renderGenome(){
  const g=st.g;
- $('#genome').innerHTML='<thead><tr><th>Trava</th><th>Grupo</th><th>Gene</th><th class="n">Byte</th></tr></thead><tbody>'+Object.keys(g).map(k=>{const[L,nm]=geneLabel(k);return`<tr><td><input type="checkbox" class="lock" data-k="${k}" ${st.locks[k]?'checked':''} aria-label="Travar ${esc(nm)}"></td><td>${L}</td><td>${esc(nm)}</td><td class="n">${g[k]}</td></tr>`}).join('')+'</tbody>';
+ $('#genome').innerHTML='<thead><tr><th>Trava</th><th>Grupo</th><th>Gene</th><th class="n">Byte</th></tr></thead><tbody>'+Object.keys(g).map(k=>{const[L,nm]=geneLabel(k);return`<tr><td><label class="lockL"><input type="checkbox" class="lock" data-k="${k}" ${st.locks[k]?'checked':''} aria-label="Travar ${esc(nm)}"></label></td><td>${L}</td><td>${esc(nm)}</td><td class="n">${g[k]}</td></tr>`}).join('')+'</tbody>';
 }
 $('#genome').addEventListener('change',e=>{const k=e.target.dataset.k;if(!k)return;st.locks[k]=e.target.checked;if(e.target.checked)st.lockVals[k]=st.g[k];renderFicha()});
 /* favoritos */
@@ -1760,6 +1791,41 @@ const edUp=()=>{if(!fDrag)return;const d=fDrag;fDrag=null;
  renderShapeList();saveSP()};
 let spaceDown=false;addEventListener('keydown',e=>{if(e.code==='Space'&&st.mode==='formas')spaceDown=true});addEventListener('keyup',e=>{if(e.code==='Space')spaceDown=false});
 edCv.addEventListener('contextmenu',e=>e.preventDefault());
+/* caneta e dedo (fase 5b). Caneta e mouse editam. Dois dedos dão zoom e pan; um toque rápido com dois dedos desfaz.
+   Depois que uma caneta aparece, o dedo sozinho não edita (rejeição da palma); sem caneta (celular), um dedo edita como o mouse.
+   Estes ouvintes rodam antes dos da edição (capture) e param o evento quando é gesto. */
+const toques=new Map();let canetaVista=false,canetaAtiva=false,gesto=null;
+let pressaoCaneta=0; // shortcut: lida e guardada, ainda não muda o traço; usar quando o desenho tiver espessura variável
+const doisDedos=()=>{const [a,b]=[...toques.values()];return{d:Math.hypot(a.x-b.x,a.y-b.y)||1,cx:(a.x+b.x)/2,cy:(a.y+b.y)/2}};
+edCv.addEventListener('pointerdown',e=>{
+ if(e.pointerType==='pen'){canetaVista=canetaAtiva=true;pressaoCaneta=e.pressure;return}
+ if(e.pointerType!=='touch')return;
+ toques.set(e.pointerId,{x:e.clientX,y:e.clientY});
+ if(toques.size===2){e.stopImmediatePropagation();fDrag=null;gesto={...doisDedos(),t:performance.now(),mexeu:false};edCv.setPointerCapture(e.pointerId);return}
+ if(canetaAtiva||canetaVista)e.stopImmediatePropagation();
+},{capture:true});
+edCv.addEventListener('pointermove',e=>{
+ if(e.pointerType==='pen'){pressaoCaneta=e.pressure;return}
+ if(e.pointerType!=='touch'||!toques.has(e.pointerId))return;
+ toques.set(e.pointerId,{x:e.clientX,y:e.clientY});
+ if(gesto&&toques.size===2){e.stopImmediatePropagation();const g=doisDedos();
+  if(Math.abs(g.d-gesto.d)>6||Math.hypot(g.cx-gesto.cx,g.cy-gesto.cy)>6)gesto.mexeu=true;
+  if(gesto.mexeu){edZoomAt(g.d/gesto.d,g.cx,g.cy);const r=edCv.getBoundingClientRect(),k=r.width/(2*ER)*edZoom;edPX-=(g.cx-gesto.cx)/k;edPY-=(g.cy-gesto.cy)/k;edDraw();Object.assign(gesto,{d:g.d,cx:g.cx,cy:g.cy})}
+  return}
+ if(gesto||canetaVista)e.stopImmediatePropagation();
+},{capture:true});
+const fimToque=e=>{
+ if(e.pointerType==='pen'){canetaAtiva=false;return}
+ if(!toques.has(e.pointerId))return;toques.delete(e.pointerId);
+ if(gesto){e.stopImmediatePropagation();if(!toques.size){if(!gesto.mexeu&&e.type==='pointerup'&&performance.now()-gesto.t<300)undo();gesto=null}}
+ else if(canetaVista)e.stopImmediatePropagation();
+};
+edCv.addEventListener('pointerup',fimToque,{capture:true});edCv.addEventListener('pointercancel',fimToque,{capture:true});
+/* sem hover: segurar o dedo num controle com dica mostra a dica */
+{let t=null,ini=null;const parar=()=>{clearTimeout(t);t=null};
+ document.addEventListener('pointerdown',e=>{if(e.pointerType!=='touch')return;const el=e.target.closest('[title]');if(!el||!el.title)return;ini={x:e.clientX,y:e.clientY};t=setTimeout(()=>toast(el.title),500)},{passive:true});
+ document.addEventListener('pointermove',e=>{if(t&&ini&&Math.hypot(e.clientX-ini.x,e.clientY-ini.y)>10)parar()},{passive:true});
+ for(const ev of ['pointerup','pointercancel','scroll'])document.addEventListener(ev,parar,{passive:true,capture:true})}
 $('#edIn').addEventListener('click',()=>{const r=edCv.getBoundingClientRect();edZoomAt(1.25,r.left+r.width/2,r.top+r.height/2)});$('#edOut').addEventListener('click',()=>{const r=edCv.getBoundingClientRect();edZoomAt(.8,r.left+r.width/2,r.top+r.height/2)});$('#edFit').addEventListener('click',()=>{edAjustarVista(true);edDraw()});edCv.addEventListener('pointerup',edUp);edCv.addEventListener('pointercancel',edUp);
 edCv.addEventListener('dblclick',e=>{if(fTool==='pen'){penFechar();return}if(fTool!=='sel'&&fTool!=='add')return;const [x,y]=edPos(e);addPointAt(x,y)});
 const xformA=(fn)=>{const f=SP.formas[fSel];if(!f)return;snapshotSp();f.a=fn(f.a,bboxA(f.a));rebuildShape(fSel);renderShapeList();saveSP()};

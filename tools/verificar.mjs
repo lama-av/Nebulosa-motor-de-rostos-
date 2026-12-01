@@ -28,7 +28,9 @@ const DNAS = [
   { codigo: 'AB-86B0-7A17-K', arquetipo: 'ranzinza', edicao: 'resina', cobre: 'ciclope; fundo claro; efeito no olho e na boca' },
   { codigo: 'AB-B072-B51C-4', arquetipo: 'curioso', edicao: 'resina', cobre: 'terceiro olho (lendário); efeito na boca e na bochecha' },
 ];
-const TAMANHOS = [{ w: 1440, h: 900 }, { w: 1024, h: 768 }, { w: 375, h: 812, toque: true }];
+// tablet alvo: XPPen Magic Drawing Pad (3:2). Até o Raphael medir, 1440×960 e 1080×720, deitado e em pé.
+const TAMANHOS = [{ w: 1440, h: 900 }, { w: 1024, h: 768 }, { w: 375, h: 812, toque: true }, { w: 768, h: 1024, toque: true },
+  { w: 1440, h: 960, toque: true }, { w: 960, h: 1440, toque: true }, { w: 1080, h: 720, toque: true }, { w: 720, h: 1080, toque: true }];
 
 const args = process.argv.slice(2);
 const valorArg = nome => { const i = args.indexOf(nome); return i >= 0 ? args[i + 1] : null; };
@@ -223,6 +225,23 @@ function auditarDesign() {
 }
 
 /* algo saiu da tela de lado? (o body tem overflow-x:clip, então olho elemento por elemento, fora de áreas que rolam de propósito) */
+// toque (fase 5b): todo controle visível com 44×44 px ou mais e nenhum texto abaixo de 12 px
+function auditarToque() {
+  const visivel = el => { if (el.closest('[hidden]')) return false; const s = getComputedStyle(el); if (s.visibility === 'hidden' || s.display === 'none' || +s.opacity === 0) return false; const r = el.getBoundingClientRect(); return r.width > 0 && r.height > 0; };
+  const nome = el => `${el.tagName.toLowerCase()}${el.id ? '#' + el.id : el.className && typeof el.className === 'string' ? '.' + el.className.split(' ')[0] : ''} "${(el.textContent || el.getAttribute('aria-label') || el.value || '').trim().slice(0, 18)}"`;
+  const pequenos = new Set(), textos = new Set();
+  for (const el of document.querySelectorAll('button,select,input,summary,a[href],textarea')) {
+    if (el.type === 'hidden' || el.type === 'file' || !visivel(el)) continue;
+    const alvo = (el.type === 'checkbox' || el.type === 'radio') && el.closest('label') ? el.closest('label') : el;
+    const r = alvo.getBoundingClientRect();
+    if (r.width < 43.5 || r.height < 43.5) pequenos.add(`${nome(el)} ${Math.round(r.width)}×${Math.round(r.height)}`);
+  }
+  for (const el of document.body.querySelectorAll('*')) {
+    if (![...el.childNodes].some(n => n.nodeType === 3 && n.textContent.trim()) || !visivel(el)) continue;
+    const fs = parseFloat(getComputedStyle(el).fontSize); if (fs < 12) textos.add(`${nome(el)} ${fs}px`);
+  }
+  return { pequenos: [...pequenos], textos: [...textos] };
+}
 function auditarLargura() {
   const W = document.documentElement.clientWidth, fora = [];
   const rolaDentro = el => { for (let p = el.parentElement; p && p !== document.body; p = p.parentElement) { const o = getComputedStyle(p).overflowX; if (o !== 'visible') return true; } return false; };
@@ -628,6 +647,15 @@ async function checarAbas(browser, base, tam) {
       if (errosPagina.length > errosAntes) problemas.push(`${errosPagina.length - errosAntes} erro(s) no console`);
       const fora = await page.evaluate(auditarLargura);
       if (fora.length) problemas.push(`sai da tela de lado: ${fora.join('; ')}`);
+      if (tam.toque) {
+        const t = await page.evaluate(auditarToque);
+        if (t.pequenos.length) problemas.push(`alvo menor que 44×44: ${t.pequenos.slice(0, 6).join('; ')}${t.pequenos.length > 6 ? ` e mais ${t.pequenos.length - 6}` : ''}`);
+        if (t.textos.length) problemas.push(`texto abaixo de 12 px: ${t.textos.slice(0, 6).join('; ')}${t.textos.length > 6 ? ` e mais ${t.textos.length - 6}` : ''}`);
+        if (aba.m !== 'galeria' && aba.m !== 'formas') {
+          const livre = await page.evaluate(() => { const d = document.querySelector('#device'); d.scrollIntoView({ block: 'center' }); const r = d.getBoundingClientRect(), el = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2); return !!(el && el.closest('#device')); });
+          if (!livre) problemas.push('palco coberto');
+        }
+      }
       if (aba.m === 'formas' && !tam.toque && e.altura > tam.h + 1) problemas.push('Formas tem que caber na tela sem rolar a página');
       if (medirContraste) for (const p of await page.evaluate(auditarDesign)) design.push(`${aba.nome}: ${p}`);
       if (problemas.length) ok = false;
