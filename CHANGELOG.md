@@ -2,6 +2,27 @@
 
 Formato: [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/). Versões do motor em semver.
 
+## [0.5.0] — 2026-11-30
+
+Fase 3 da modernização da interface: Formas vira um editor de verdade (wireframe "Formas" do PDF).
+
+### Adicionado
+- Espaço Formas em 3 colunas que cabem na tela sem rolar: biblioteca à esquerda, tela de desenho no centro e, à direita, o rosto ao vivo com os módulos Propriedades, Efeitos e No rosto.
+- Barra de ferramentas vertical com atalhos: Selecionar (V), Caneta (P), Adicionar ponto (+), Remover ponto (−), Converter quina/curva (C), Girar e escalar (R). Espaço + arrastar move a tela.
+- Barra de contexto: Simetria (S), grade 4/8/16, encaixar na grade, número de pontos e zoom.
+- Selecionar vários pontos arrastando um retângulo (Shift soma) e mover todos juntos.
+- Caneta: clica para pôr pontos, arrasta para fazer curva, fecha clicando no primeiro ponto ou com Enter.
+- Biblioteca em lista compacta: busca com rótulo e contagem (tecla /), categorias, filtros Favoritas, Recentes, Minhas e Na geração, chave "na geração" em cada linha, renomear com duplo clique no próprio nome.
+- Formas com o mesmo desenho aparecem agrupadas como versões (nenhuma é apagada do save).
+- Miniaturas desenhadas uma vez, guardadas, e só quando a linha aparece.
+- Efeitos em camadas: liga/desliga, subir/descer, 3 controles à vista e o resto em "+ avançado", presets Nervoso, Frio e Raiva.
+- Apagar forma ou efeito mostra "Desfazer" por 5 segundos.
+- Forma do sistema pode ser vista sem virar cópia; "Criar cópia editável" só quando você pede.
+
+### Alterado
+- A caixa de girar e escalar só aparece na ferramenta R; clicar num ponto não troca mais quina/curva por engano (isso é a ferramenta C).
+- Favoritas, recentes e a grade escolhida ficam guardadas no navegador, fora do save.
+
 ## [0.4.0] — 2026-11-30
 
 Fase 2 da modernização da interface: cores, tipografia e botões novos, sem mudar a estrutura das abas.

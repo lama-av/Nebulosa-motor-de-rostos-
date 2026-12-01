@@ -391,6 +391,66 @@ async function checarFoco(page) {
 }
 
 /* =====================================================================
+   Formas (fase 3): abre rápido, nenhuma forma some, ferramentas com atalho, caneta, apagar com desfazer
+   ===================================================================== */
+async function checarFormas(browser, base) {
+  const nome = 'Formas: lista, ferramentas e caneta';
+  const { ctx, page } = await abrirEditor(browser, base, TAMANHOS[0], 'formas');
+  const contar = () => page.evaluate(() => { saveSP(); return Object.keys(JSON.parse(localStorage.getItem('nebulosaSP')).formas).length; });
+  const ferramenta = () => page.evaluate(() => { const b = document.querySelector('.tool[aria-pressed="true"]'); return b ? b.dataset.tool : null; });
+  try {
+    const det = []; let ok = true;
+    const ms = await page.evaluate(() => { const t0 = performance.now(); setMode('formas'); return performance.now() - t0; });
+    await page.waitForTimeout(600);
+    det.push(`abrir Formas: ${Math.round(ms)} ms${ms > 300 ? ' — DEVAGAR (mais de 300 ms)' : ''}`); if (ms > 300) ok = false;
+    // nenhuma forma sumiu da lista: soma das categorias = desenhadas + do sistema
+    const c = await page.evaluate(() => {
+      saveSP(); const sp = JSON.parse(localStorage.getItem('nebulosaSP')); let soma = 0, sys = 0;
+      for (const b of document.querySelectorAll('#fTipo button')) { b.click(); soma += +(document.querySelector('#fCount').textContent.match(/de (\d+)/) || [0, 0])[1]; sys += sysShapes(b.dataset.t).length; }
+      document.querySelector('#fTipo button').click();
+      return { soma, desenhadas: Object.keys(sp.formas).length, sys };
+    });
+    const somaOk = c.soma === c.desenhadas + c.sys; if (!somaOk) ok = false;
+    det.push(`lista: ${c.soma} formas nas categorias (${c.desenhadas} desenhadas + ${c.sys} do sistema)${somaOk ? '' : ` — FALTAM ${c.desenhadas + c.sys - c.soma}`}`);
+    await page.waitForTimeout(300);
+    const t = await page.evaluate(() => { const r = document.querySelector('#fList').getBoundingClientRect(); const vis = [...document.querySelectorAll('#fList img.fThumb')].filter(i => { const b = i.getBoundingClientRect(); return b.bottom > r.top && b.top < r.bottom; }); return { vis: vis.length, ok: vis.filter(i => i.getAttribute('src')).length }; });
+    if (!t.vis || t.ok < t.vis) ok = false;
+    det.push(`miniaturas visíveis desenhadas: ${t.ok} de ${t.vis}`);
+    await page.fill('#fBusca', 'zzzz-nada'); await page.waitForTimeout(100);
+    const vazio = await page.locator('#fLimpar').count(); await page.fill('#fBusca', '');
+    if (!vazio) { ok = false; det.push('busca sem resultado não oferece "Limpar busca"'); }
+    // atalhos das ferramentas (foco na tela de desenho)
+    await page.locator('#fEd').focus();
+    const erradas = [];
+    for (const [tecla, f] of [['v', 'sel'], ['p', 'pen'], ['Shift+Equal', 'add'], ['Minus', 'del'], ['c', 'conv'], ['r', 'rot'], ['v', 'sel']]) { await page.keyboard.press(tecla); const at = await ferramenta(); if (at !== f) erradas.push(`${tecla}→${at}`); }
+    const s0 = await page.getAttribute('#fSimetria', 'aria-pressed'); await page.keyboard.press('s'); const s1 = await page.getAttribute('#fSimetria', 'aria-pressed');
+    if (s0 === s1) erradas.push('S não liga a simetria'); else await page.keyboard.press('Control+z');
+    if (erradas.length) ok = false;
+    det.push(erradas.length ? `atalhos errados: ${erradas.join(', ')}` : 'atalhos V P + − C R S: ok');
+    // caneta: triângulo, Enter fecha; Ctrl+Z desfaz
+    const n0 = await contar();
+    await page.keyboard.press('p');
+    const box = await page.locator('#fEd').boundingBox();
+    for (const [fx, fy] of [[0.5, 0.3], [0.7, 0.7], [0.3, 0.7]]) await page.mouse.click(box.x + box.width * fx, box.y + box.height * fy);
+    await page.keyboard.press('Enter'); await page.waitForTimeout(200);
+    const n1 = await contar(), depois = await ferramenta();
+    await page.keyboard.press('Control+z'); await page.waitForTimeout(200);
+    const n2 = await contar();
+    const canetaOk = n1 === n0 + 1 && n2 === n0 && depois === 'sel'; if (!canetaOk) ok = false;
+    det.push(`caneta: ${n0} → ${n1} formas, volta para Selecionar: ${depois === 'sel' ? 'sim' : 'não'}; Ctrl+Z → ${n2}${canetaOk ? '' : ' — ERRADO'}`);
+    // apagar com Desfazer
+    const a0 = await contar();
+    await page.click('#fDel'); await page.waitForTimeout(150);
+    const a1 = await contar(), aviso = await page.textContent('#toastTxt');
+    await page.click('#toastAct'); await page.waitForTimeout(200);
+    const a2 = await contar();
+    const apagarOk = a1 === a0 - 1 && a2 === a0 && /apagada/.test(aviso); if (!apagarOk) ok = false;
+    det.push(`apagar forma: ${a0} → ${a1} ("${aviso}") → Desfazer → ${a2}${apagarOk ? '' : ' — ERRADO'}`);
+    registrar(nome, ok, det);
+  } finally { await ctx.close(); }
+}
+
+/* =====================================================================
    5. Abas / espaços: cada um abre, sem erro e sem id repetido; prints nos dois tamanhos
    ===================================================================== */
 async function checarAbas(browser, base, tam) {
@@ -410,7 +470,11 @@ async function checarAbas(browser, base, tam) {
       const e = await page.evaluate(({ i, m, controla }) => {
         const tab = document.querySelectorAll('[role="tab"]')[i];
         const painel = controla ? document.getElementById(controla) : (m ? document.querySelector(`[data-mode="${m}"]`) : null);
-        const visivel = el => !!el && !el.closest('[hidden]') && el.getClientRects().length > 0 && getComputedStyle(el).visibility !== 'hidden';
+        const visivel = el => {
+          if (!el || el.closest('[hidden]')) return false;
+          if (getComputedStyle(el).display === 'contents') return [...el.children].some(visivel); // painel sem caixa própria: vale se algum filho aparece
+          return el.getClientRects().length > 0 && getComputedStyle(el).visibility !== 'hidden';
+        };
         const ids = {};
         for (const el of document.querySelectorAll('[id]')) ids[el.id] = (ids[el.id] || 0) + 1;
         return {
@@ -426,6 +490,7 @@ async function checarAbas(browser, base, tam) {
       if (e.idsRepetidos.length) problemas.push(`ids repetidos: ${e.idsRepetidos.join(', ')}`);
       if (errosPagina.length > errosAntes) problemas.push(`${errosPagina.length - errosAntes} erro(s) no console`);
       if (e.rolaDeLado) problemas.push('a página rola de lado');
+      if (aba.m === 'formas' && e.altura > tam.h + 1) problemas.push('Formas tem que caber na tela sem rolar a página');
       if (problemas.length) ok = false;
       det.push(`${aba.nome}: ${problemas.length ? problemas.join('; ') : 'ok'} · altura da página ${e.altura} px`);
       if (medirContraste) for (const r of await page.evaluate(auditarContraste)) contraste.push(`${aba.nome}: ${r}`);
@@ -462,6 +527,7 @@ const browser = await chromium.launch();
 try {
   await etapa('Mesmo DNA, mesmo rosto (3 DNAs)', () => checarRostos(browser, base));
   await etapa('Salvar, recarregar e abrir o save', () => checarSave(browser, base));
+  await etapa('Formas: lista, ferramentas e caneta', () => checarFormas(browser, base));
   for (const tam of TAMANHOS) await etapa(`Abas abrem em ${tam.w}×${tam.h}`, () => checarAbas(browser, base, tam));
   registrar('Console sem erros', errosPagina.length === 0, errosPagina.length ? errosPagina.slice(0, 12) : ['nenhum erro em nenhuma página aberta']);
 } finally {
