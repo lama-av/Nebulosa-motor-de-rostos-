@@ -2,7 +2,7 @@
 
 Arquivo de passagem de contexto. Leia antes de mexer no código, seja você, um colaborador ou um assistente de IA no VS Code. Atualize ao fim de cada sessão de trabalho.
 
-**Última atualização:** 30/11/2026, 04h · **Versão do editor:** 0.2.3 (igual à 0.2.0) · **Tarefa em andamento:** modernização da UI, modo supervisionado, ver `docs/TAREFA-UX-AGENTE.md` (tentativa anterior guardada na branch local `ux/tentativa-1`)
+**Última atualização:** 01/12/2026 · **Versão do editor:** 0.8.0 (branch local `ux/modernizacao`, tags locais v0.3.0 a v0.8.0, sem push) · **Tarefa em andamento:** modernização da UI, ver `docs/TAREFA-UX-AGENTE.md`. Fases 0 a 5b feitas; **Fase 6 parada esperando o ok do Raphael no plano do save v2.** (Tentativa anterior guardada na branch local `ux/tentativa-1`.)
 
 ## Regra de ouro para IAs (desde 0.2.3)
 
@@ -66,9 +66,14 @@ PDFs, wireframes e imagens de referência novos entram em `docs/` (imagens em `d
 | Física | `stepPhysics()`, gravidade `GRAV_ON` |
 | Editor de formas | `edDraw`, `edPos`, `toggleAnchor`, `splitSeg`, `rotA` |
 | Arquivo de rostos | IndexedDB `nebulosa` (`dnas`, `especies`): `arqSave`, `arqLoad`, `arqRender` |
-| Persistência | `localStorage` chave `nebulosaSP` (espécie) |
+| Persistência | `localStorage` chave `nebulosaSP` (espécie); fora do save: `nebulosaSalvo`, `nebulosaFormasFav`, `nebulosaFormasRecentes`, `nebulosaEditorPrefs`, `nebulosaNav` (parte, emoção, Editar/Céu) |
+| Navegação (0.7.0) | `setMode(m)` troca o módulo; `irParte(p)`, `setEspaco('editar'|'ceu')`, `voltarRosto()`; palco clicável: `partesNoPalco()` (só lê posições do rosto), `parteEm(e)`, `drawAlvo()` (contornos em SVG `#alvo`) |
+| Módulo da parte | `renderParte()`, `formasDaParte(slot)`, `formaDoBicho(slot)`, `abrirFormas(este, foco)` |
+| Poses (0.6.0) | `POSE_GRUPOS`, `setPoseVal(k, v)`, segurar `\` = antes/depois (`poseAntes`) |
+| Toque (0.8.0) | ouvintes de captura em `#fEd`: caneta edita, dois dedos zoom/pan, toque com dois dedos desfaz; `pressaoCaneta` |
+| Testes | `node tools/verificar.mjs` (rostos de referência, save, Formas, Poses, navegação, 8 tamanhos com toque); `tools/medir-tela.html` para o tablet |
 
-Abas do editor: Criar, Espécie, Poses, Formas, Simulador, Galeria, Corpo.
+Não há mais abas (desde 0.7.0). Topo: Editar e Céu. Esquerda: partes (Olhos, Pupilas, Boca, Bochechas, Case e cor, Personalidade, Resumo do bicho, Regras da espécie). Centro: palco, gaveta de emoção e doca (Sortear, Testar). Direita: módulo da parte. Editar desenho abre o editor de formas em tela cheia. Os módulos antigos continuam como `[data-mode]`: `criar` (resumo), `parte`, `pers`, `especie`, `poses`, `formas`, `sim`, `galeria`, `corpo`.
 
 ## Onde fica o trabalho salvo
 
@@ -81,7 +86,10 @@ Abas do editor: Criar, Espécie, Poses, Formas, Simulador, Galeria, Corpo.
 
 - Formas desenhadas à mão não respondem ao rig da pose (sorriso e abertura).
 - Colisões da física usam a distância original entre os olhos.
-- Abrir a Galeria gera um lote de 48 rostos e salva no arquivo.
+- Clicar no rosto no modo de edição escolhe a parte; o carinho por clique só existe em Testar.
+- Contorno da boca no palco é aproximado (a boca autoral não expõe a caixa dos pontos como o olho).
+- Números reais do tablet XPPen ainda não medidos (abrir `tools/medir-tela.html` deitado e em pé); salvar e abrir save no Android não testado.
+- Clique duplo longe do meio de um slider de pose gera dois passos de desfazer.
 - O gerador ainda usa só parte da semente; precisa tirar todos os genes do código AB + edição (ver `docs/ROADMAP.md`).
 
 ## Próximos passos
