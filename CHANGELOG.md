@@ -2,6 +2,21 @@
 
 Formato: [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/). Versões do motor em semver.
 
+## [0.12.0] — 2026-12-02
+
+O que tinha ficado pendente da 0.9 (emoções e animação). Nada no motor (`faceAt`, `applyPose`, `RIG`, efeitos), no sorteio `G1` ou no `SPECIES0` mudou.
+
+### Adicionado
+- **Rosto inteiro** na linha do tempo e nos controles da emoção: horizontal, vertical, escala e giro do rosto todo dentro da tela. O fundo é chapado, então a mudança não deixa emenda. Vale também nas prévias da emoção e é modulado pela personalidade, como o resto.
+- **Força dos efeitos** (faixa Efeitos): aumenta ou diminui a intensidade de todos os efeitos do rosto no tempo (de 0% a 250%), sem mudar a variação própria de cada bicho.
+- **Repouso de cada forma** (editor de formas, Propriedades): Parada, Respirar, Flutuar ou Balançar, com intensidade. O repouso toca sem parar em qualquer emoção (o clipe toca por cima), no ritmo do bicho, com a Vida própria ligada. Olho: respirar, flutuar e balançar; pupila: respirar, flutuar e balançar o olhar; boca: respirar e flutuar; bochecha: respirar.
+- **Miniatura animada**: passar o mouse numa forma da biblioteca mostra os efeitos e o repouso dela.
+- `verificar.mjs`: checagem "Repouso, rosto inteiro e miniatura animada"; a de Poses agora espera 8 grupos e 27 controles.
+
+### Alterado
+- A faixa que guardava a cor do fundo e o terceiro olho aparece como "Terceiro olho" (antes "Rosto"), e a cor dela diz "Cor do fundo". O id no save continua `rosto`.
+- O save ganha dados novos opcionais, sem mudar de formato: `repouso` e `repousoAmp` numa forma, e as faixas `rostoT` e `efeitos` nos clipes. Editores antigos ignoram esses campos.
+
 ## [0.11.0] — 2026-12-02
 
 Fase 7: extras do PDF. Nada no motor, no sorteio `G1`, no `SPECIES0` ou no formato do save mudou.

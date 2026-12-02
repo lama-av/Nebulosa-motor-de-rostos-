@@ -476,7 +476,7 @@ input.sw:checked::before{transform:translateX(14px);background:var(--accent)}
 <div class="barra"><div class="barraIn">
   <button class="voltar" id="voltar" type="button" title="Voltar (Esc)" hidden><svg viewBox="0 0 20 20" width="20" height="20" aria-hidden="true"><path d="M12.5 4.5 7 10l5.5 5.5" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>Voltar</button>
   <nav class="migalhas" id="migalhas" aria-label="Onde você está"></nav>
-  <h1 class="marca" id="marca">Nebulosa <span class="versao" id="versao" title="Versão do editor">v0.11.0</span></h1>
+  <h1 class="marca" id="marca">Nebulosa <span class="versao" id="versao" title="Versão do editor">v0.12.0</span></h1>
   <span class="barraVao"></span>
   <span class="salvo" id="salvo" role="status" aria-live="polite"><i aria-hidden="true"></i><span id="salvoTxt">Sem mudanças</span></span>
   <span class="ferBar" id="ferBar" hidden>
@@ -756,6 +756,8 @@ input.sw:checked::before{transform:translateX(14px);background:var(--accent)}
           <label class="sl" for="fTraco" id="fTracoRow"><span class="t">Espessura do contorno<output id="oTraco"></output></span><input type="range" id="fTraco" min=".01" max="1" step=".01"></label>
           <label class="sl" for="fGap" id="fGapRow"><span class="t">Distância entre olhos<output id="oGap"></output></span><input type="range" id="fGap" min=".4" max="2.2" step=".01"></label>
           <label class="propLinha" for="fPupila" id="fPupilaRow">Mostrar pupila <input type="checkbox" class="sw" id="fPupila"></label>
+          <div class="two fRep"><div><label class="sm" for="fRepouso">Repouso</label><select id="fRepouso"></select></div><label class="sl" for="fp-repousoAmp"><span class="t">Intensidade<output id="fpo-repousoAmp"></output></span><input type="range" id="fp-repousoAmp" min="0" max="1" step=".05"></label></div>
+          <p class="h" style="margin:0">O repouso toca sem parar, em qualquer emoção, com a Vida própria ligada. Passe o mouse na lista para ver.</p>
           <button class="btn sm" id="fSym" aria-pressed="true">Olhos espelhados</button>
           <label class="chk" hidden><input type="checkbox" id="fMirror"> Espelhar no olho direito</label>
           <div hidden><input type="number" id="fPeso"></div>
@@ -1181,7 +1183,7 @@ function mouth(c,x,y,v,col,shape,m){
  else{for(let i=0;i<=64;i++){const th=i/64*TAU,co=Math.cos(th),si=Math.sin(th),xx=w*co*(shape===2?1-.55*Math.max(0,si)**2:1);let yy=h*si+bend(xx);if(si>0)yy+=Math.max(0,s)*h*.35*si+(shape===2?h*.45*si**4:0);i?c.lineTo(xx,yy):c.moveTo(xx,yy)}c.closePath();c.fill()}
  c.restore();
 }
-function drawFace(c,Wpx,v,ph,t,bm,bob,M){c.setTransform(Wpx/412,0,0,Wpx/412,0,0);faceAt(c,v,ph,t,bm,bob,NOPHYS,M)}
+function drawFace(c,Wpx,v,ph,t,bm,bob,M,X){c.setTransform(Wpx/412,0,0,Wpx/412,0,0);if(X){moverRosto(c,X,ph);M=morphComFx(M,X.fx)}faceAt(c,v,ph,t,bm,bob,NOPHYS,M)}
 const NOPHYS={L:{x:0,y:0,sq:0},R:{x:0,y:0,sq:0},M:{x:0,y:0,sq:0},CL:{x:0,y:0,sq:0},CR:{x:0,y:0,sq:0},pL:null,pR:null};
 function squish(c,x,y,el,fn){c.save();c.translate(x+el.x,y+el.y);if(el.sq){const a=el.na||0;c.rotate(a);c.scale(1-el.sq*.35,1+el.sq*.25);c.rotate(-a)}fn();c.restore()}
 function faceAt(c,v,ph,t,bm,bob,P=NOPHYS,M=null){
@@ -1260,8 +1262,22 @@ function drawDevice(c,Wpx,v,ph,t,bm,bob){
  paintShape(c,pathFn,caseCol,ph);
  if(CASE_CHEEKS&&view==='chaveiro'){c.save();pathFn(c);c.clip();caseCheeks(c,ph);c.restore()}
  c.fillStyle='#000';c.beginPath();c.arc(0,0,206+BEZ,0,TAU);c.fill();
- c.save();c.beginPath();c.arc(0,0,206,0,TAU);c.clip();c.translate(-206,-206);faceAt(c,v,ph,t,bm,bob,PHYS_ON?PH:NOPHYS,main.morph);c.restore();
+ c.save();c.beginPath();c.arc(0,0,206,0,TAU);c.clip();c.translate(-206,-206);moverRosto(c,ROSTO,ph);faceAt(c,v,ph,t,bm,bob,PHYS_ON?PH:NOPHYS,morphComFx(main.morph,ROSTO.fx));c.restore();
 }
+/* rosto inteiro (faixa Rosto inteiro do clipe): move, escala e gira o desenho dentro da tela. O fundo é chapado,
+   então pintar o fundo antes esconde a emenda. Só o editor faz isso; faceAt não muda. */
+const ROSTO={x:0,y:0,s:1,r:0,fx:1};
+function rostoAtual(){return{...ROSTO}} // só leitura, para os testes
+function extrasDoClipe(d,ex){return{x:(d.faceX||0)*ex,y:(d.faceY||0)*ex,s:Math.max(.2,1+(d.faceS||0)*ex),r:(d.faceR||0)*ex,fx:Math.max(0,1+(d.fxForca||0)*ex)}}
+function moverRosto(c,X,ph){if(!X||Math.abs(X.x)+Math.abs(X.y)+Math.abs(X.s-1)+Math.abs(X.r)<1e-3)return;c.fillStyle=ph.col.bg;c.fillRect(0,0,412,412);c.translate(206+X.x,206+X.y);c.rotate(X.r);c.scale(X.s,X.s);c.translate(-206,-206)}
+// força dos efeitos: uma cópia do morph com a intensidade (amp) de cada efeito multiplicada; a variação de cada bicho (vr) continua a mesma
+function morphComFx(M,k){if(!M||Math.abs(k-1)<1e-3)return M;const o={...M};for(const sl of SLOTS){const m=M[sl];if(m&&m.fx&&m.fx.length)o[sl]={...m,fx:m.fx.map(e=>e.amp!=null?{...e,amp:e.amp*k}:e)}}return o}
+/* repouso de cada forma: um vai e vem pequeno somado ao clipe, em qualquer emoção, no ritmo do bicho (tempo da personalidade) */
+const REPOUSO={respirar:'Respirar',flutuar:'Flutuar',balancar:'Balançar'};
+const REPOUSO_MAPA={olho:{respirar:[['eyeW',.1],['eyeH',.1]],flutuar:[['eyeY',6]],balancar:[['eyeTilt',.2]]},pupila:{respirar:[['pupil',.15]],flutuar:[['gazeY',.35]],balancar:[['gazeX',.35]]},boca:{respirar:[['mouthW',.12]],flutuar:[['mouthY',5]]},bochecha:{respirar:[['blush',.2]]}};
+function repousoDeltas(f,ph,t){let d=null;for(const sl of SLOTS){const id=morphTarget(f,ph,sl),F=id&&SP.formas[id],m=F&&F.repouso&&REPOUSO_MAPA[sl][F.repouso];if(!m)continue;
+ const a=(F.repousoAmp??.5)*(RM?.3:1),w=Math.sin(t*TAU*.35*(ph.pers.tempo||1)+SLOTS.indexOf(sl)*1.7);d=d||{};for(const[k,amp]of m)d[k]=(d[k]||0)+amp*a*w}return d}
+const somarD=(a,b)=>{if(!b)return a;const o={...a};for(const k in b)o[k]=(o[k]||0)+b[k];return o};
 /* física: corpos soltos (olhos, boca, pupilas, bochechas da tela) presos à borda da tela; voltam ao lugar quando soltos */
 const DEV={x:0,y:0,r:0,vx:0,vy:0,vr:0,tx:0,ty:0,tr:0,until:0,next:0,drag:false};
 let PHYS_ON=true,GRAV_ON=false,impacts=0,lastFree=-9;
@@ -1788,14 +1804,17 @@ function renderPoseEditor(){
  $('#poseTitle').textContent='Emoção: '+p.nome;renderTL();
  {const fo=p.formas||{},opt=(tipo,sel)=>'<option value="">Procedural (rig)</option>'+Object.entries(SP.formas||{}).filter(([,f])=>f.tipo===tipo).map(([id,f])=>`<option value="${esc(id)}"${id===sel?' selected':''}>${esc(f.nome)}</option>`).join('');$('#poseFormas').innerHTML=SLOTS.map(sl=>`<div><label class="sm" for="pf-${sl}">Forma ${sl==='olho'?'do olho':'da '+SLOT_NOME[sl]}</label><select id="pf-${sl}" data-slot="${sl}">${opt(sl,fo[sl])}</select></div>`).join('')}
  const D=avaliarClipe(st.editPose,TL.t).d,nAlt=ks=>ks.filter(k=>D[k]).length; // valores no tempo marcado da linha do tempo
- $('#poseSliders').innerHTML=POSE_GRUPOS.map(([g,ks])=>`<details class="pg" data-g="${g}"${poseFechados.has(g)?'':' open'}><summary><span class="pgT">${g}</span><span class="pgN">${nAlt(ks)?nAlt(ks)+(nAlt(ks)>1?' mudanças':' mudança'):''}</span></summary><div class="cols">${ks.map(k=>{const R=RIG[k],v=D[k]||0,stp=Math.abs(R.r[1]-R.r[0])>10?1:.01,nome=esc(R.n.replace(/^[^:]+: (.)/,(m,c)=>c.toUpperCase()));return`<div class="sl"><span class="t"><label for="pd-${k}">${nome}</label><span class="slV"><input class="num" type="number" id="pn-${k}" data-pn="${k}" step="${R.k==='mul'?1:stp}" min="${dispD(R.r[0],R)}" max="${dispD(R.r[1],R)}" value="${dispD(v,R)}" aria-label="${nome}, valor${R.k==='mul'?' em %':''}">${R.k==='mul'?'<span class="un">%</span>':''}<button class="dot${v?' on':''}" data-z="${k}" aria-label="Zerar ${nome}" title="Zerar" type="button"></button></span></span><input type="range" id="pd-${k}" data-k="${k}" min="${R.r[0]}" max="${R.r[1]}" step="${stp}" value="${v}"></div>`}).join('')}</div></details>`).join('');
+ $('#poseSliders').innerHTML=POSE_GRUPOS.map(([g,ks])=>`<details class="pg" data-g="${g}"${poseFechados.has(g)?'':' open'}><summary><span class="pgT">${g}</span><span class="pgN">${nAlt(ks)?nAlt(ks)+(nAlt(ks)>1?' mudanças':' mudança'):''}</span></summary><div class="cols">${ks.map(k=>{const R=rigDe(k),v=D[k]||0,stp=Math.abs(R.r[1]-R.r[0])>10?1:.01,nome=esc(R.n.replace(/^[^:]+: (.)/,(m,c)=>c.toUpperCase()));return`<div class="sl"><span class="t"><label for="pd-${k}">${nome}</label><span class="slV"><input class="num" type="number" id="pn-${k}" data-pn="${k}" step="${R.k==='mul'?1:stp}" min="${dispD(R.r[0],R)}" max="${dispD(R.r[1],R)}" value="${dispD(v,R)}" aria-label="${nome}, valor${R.k==='mul'?' em %':''}">${R.k==='mul'?'<span class="un">%</span>':''}<button class="dot${v?' on':''}" data-z="${k}" aria-label="Zerar ${nome}" title="Zerar" type="button"></button></span></span><input type="range" id="pd-${k}" data-k="${k}" min="${R.r[0]}" max="${R.r[1]}" step="${stp}" value="${v}"></div>`}).join('')}</div></details>`).join('');
 }
-const POSE_GRUPOS=[['Olhos',['eyeW','eyeH','eyeGap','eyeY','eyeRound','eyeTilt','open','happy']],['Pupilas',['pupil','slit','gazeX','gazeY']],['Boca',['mouthW','mouthOpen','mouthSmile','mouthY']],['Contorno',['amp','freq','spike','flow']],['Bochechas',['blush']],['Terceiro olho',['third']]];
+const POSE_GRUPOS=[['Olhos',['eyeW','eyeH','eyeGap','eyeY','eyeRound','eyeTilt','open','happy']],['Pupilas',['pupil','slit','gazeX','gazeY']],['Boca',['mouthW','mouthOpen','mouthSmile','mouthY']],['Contorno',['amp','freq','spike','flow']],['Bochechas',['blush']],['Terceiro olho',['third']],['Rosto inteiro',['faceX','faceY','faceS','faceR']],['Efeitos',['fxForca']]];
+// rosto inteiro e força dos efeitos ficam fora do RIG de propósito: o motor (applyPose) ignora; o editor aplica só no desenho
+const RIG_EXTRA={faceX:{n:'Rosto: horizontal',k:'add',r:[-60,60]},faceY:{n:'Rosto: vertical',k:'add',r:[-60,60]},faceS:{n:'Rosto: escala',k:'mul',r:[-.5,.5]},faceR:{n:'Rosto: giro',k:'add',r:[-.8,.8]},fxForca:{n:'Efeitos: força',k:'mul',r:[-1,1.5]}};
+const rigDe=k=>RIG[k]||RIG_EXTRA[k];
 const poseFechados=new Set();
 // valor mostrado no campo: tamanhos em %, o resto no número do rig
 const dispD=(v,R)=>R.k==='mul'?Math.round(v*100):+(+v).toFixed(Math.abs(R.r[1])>10?0:2);
 function setPoseVal(k,v){
- const R=RIG[k];v=clamp(v,Math.min(...R.r),Math.max(...R.r));if(Math.abs(v)<1e-9)v=0;
+ const R=rigDe(k);v=clamp(v,Math.min(...R.r),Math.max(...R.r));if(Math.abs(v)<1e-9)v=0;
  gravarQuadro(st.editPose,k,v); // grava no quadro do tempo marcado; a pose antiga é o espelho do primeiro quadro
  const D=avaliarClipe(st.editPose,TL.t).d,sl=$('#pd-'+k);if(sl){sl.value=v;$('#pn-'+k).value=dispD(v,R);sl.closest('.sl').querySelector('.dot').classList.toggle('on',!!v);
   const g=POSE_GRUPOS.find(([,ks])=>ks.includes(k)),n=g[1].filter(x=>D[x]).length;sl.closest('.pg').querySelector('.pgN').textContent=n?n+(n>1?' mudanças':' mudança'):''}
@@ -1811,8 +1830,8 @@ $('#poseSliders').addEventListener('input',e=>{
  setPoseVal(k,+e.target.value);
 });
 $('#poseSliders').addEventListener('change',e=>{poseSnapDone=false;const k=e.target.dataset.pn;if(!k)return;
- const n=parseFloat(String(e.target.value).replace(',','.'));if(!isFinite(n)){e.target.value=dispD(SP.poses[st.editPose].d[k]||0,RIG[k]);return}
- snapshotSp();setPoseVal(k,RIG[k].k==='mul'?n/100:n)});
+ const n=parseFloat(String(e.target.value).replace(',','.'));if(!isFinite(n)){e.target.value=dispD(SP.poses[st.editPose].d[k]||0,rigDe(k));return}
+ snapshotSp();setPoseVal(k,rigDe(k).k==='mul'?n/100:n)});
 $('#poseSliders').addEventListener('dblclick',e=>{const k=e.target.dataset.k;if(!k)return;if(SP.poses[st.editPose].d[k])snapshotSp();setPoseVal(k,0)});
 $('#poseSliders').addEventListener('toggle',e=>{const g=e.target.dataset&&e.target.dataset.g;if(!g)return;e.target.open?poseFechados.delete(g):poseFechados.add(g)},true);
 $('#poseSliders').addEventListener('click',e=>{const z=e.target.dataset.z;if(!z)return;snapshotSp();setPoseVal(z,0)});
@@ -1826,8 +1845,9 @@ addEventListener('keyup',e=>{if(e.key==='\\')fimAntes()});addEventListener('blur
    Save v2: SP.emocoes[id] = {nome, dur, espera, loop, faixas:{olhos:[quadro], pupilas, boca, contorno, bochechas, rosto}}
    quadro = {t (ms inteiro), d (deltas do rig, como nas poses), curva, cor? (hex), forma? (id da biblioteca)}
    SP.poses continua no save, sempre igual ao primeiro quadro de cada clipe: editores antigos abrem o save novo. */
-const FAIXA_META={Olhos:['olhos','eye','olho'],Pupilas:['pupilas','pupil','pupila'],Boca:['boca','mouth','boca'],Contorno:['contorno',null,null],Bochechas:['bochechas','cheek','bochecha'],'Terceiro olho':['rosto','bg',null]};
-const faixas=()=>POSE_GRUPOS.map(([g,ks])=>({id:FAIXA_META[g][0],nome:g==='Terceiro olho'?'Rosto':g,ks,cor:FAIXA_META[g][1],slot:FAIXA_META[g][2]}));
+const FAIXA_META={Olhos:['olhos','eye','olho'],Pupilas:['pupilas','pupil','pupila'],Boca:['boca','mouth','boca'],Contorno:['contorno',null,null],Bochechas:['bochechas','cheek','bochecha'],'Terceiro olho':['rosto','bg',null],'Rosto inteiro':['rostoT',null,null],Efeitos:['efeitos',null,null]};
+// a faixa "rosto" (id antigo, guarda a cor do fundo) aparece como Terceiro olho; Rosto inteiro move, escala e gira tudo
+const faixas=()=>POSE_GRUPOS.map(([g,ks])=>({id:FAIXA_META[g][0],nome:g,ks,cor:FAIXA_META[g][1],slot:FAIXA_META[g][2]}));
 const faixaDe=k=>faixas().find(F=>F.ks.includes(k));
 const CURVAS={linear:x=>x,suave:x=>x*x*(3-2*x),elastica:x=>x<=0||x>=1?x:Math.pow(2,-10*x)*Math.sin((x*10-.75)*2*Math.PI/3)+1,degrau:x=>x<1?0:1};
 const CURVA_NOME={linear:'Linear',suave:'Suave',elastica:'Elástica',degrau:'Degrau'};
@@ -1874,7 +1894,7 @@ function renderQuadro(){const box=$('#tlKf'),e=SP.emocoes[st.editPose],s=TL.sel,
  box.innerHTML=`<h3 class="modT">Quadro de ${F.nome} em ${q.t} ms</h3><div class="tlKfGrid">
   <div><label class="sm" for="kfT">Tempo (ms)</label><input type="number" id="kfT" min="0" max="${e.dur}" step="10" value="${q.t}"${e.dur?'':' disabled'}></div>
   <div><label class="sm" for="kfCurva">Curva até o próximo</label><select id="kfCurva">${Object.entries(CURVA_NOME).map(([c,n])=>`<option value="${c}"${c===(q.curva||'suave')?' selected':''}>${n}</option>`).join('')}</select></div>
-  ${F.cor?`<div><label class="sm" for="kfCor">Cor (chapada)</label><span class="kfCorRow"><input type="color" id="kfCor" value="${q.cor||'#ffffff'}"><button class="btn ghost sm" id="kfSemCor" type="button"${q.cor?'':' disabled'}>Sem cor</button></span></div>`:''}
+  ${F.cor?`<div><label class="sm" for="kfCor">${F.cor==='bg'?'Cor do fundo (chapada)':'Cor (chapada)'}</label><span class="kfCorRow"><input type="color" id="kfCor" value="${q.cor||'#ffffff'}"><button class="btn ghost sm" id="kfSemCor" type="button"${q.cor?'':' disabled'}>Sem cor</button></span></div>`:''}
   ${F.slot?`<div><label class="sm" for="kfForma">Forma</label><select id="kfForma">${formas}</select></div>`:''}
  </div><div class="row-btns"><button class="btn danger sm" id="kfDel" type="button"${(e.faixas[F.id]||[]).length>1?'':' disabled'}>Apagar quadro</button></div>`}
 function mudarQuadro(fn){const e=SP.emocoes[st.editPose],s=TL.sel;if(!e||!s)return;const arr=e.faixas[s.f],q=arr&&arr[s.i];if(!q)return;snapshotSp();fn(q,arr,e);arr.sort((a,b)=>a.t-b.t);TL.sel={f:s.f,i:arr.indexOf(q)};if(TL.sel.i<0)TL.sel=null;espelharPose(st.editPose);renderPoseEditor()}
@@ -1982,14 +2002,15 @@ function frame(now){
   // clipe da emoção: no editor de emoções segue a linha do tempo; fora dele, toca desde que a emoção começou
   if(main.pose!==poseVista){poseVista=main.pose;poseDesde=time}
   if(TL.tocando){const em=SP.emocoes[st.editPose];TL.t=(time-TL.desde)*1000;if(em&&!em.loop&&TL.t>=em.dur+(em.espera||0)){TL.t=em.dur;TL.tocando=false;renderTL()}else if(em&&em.loop)TL.t%=em.dur+(em.espera||0)||1;tlCabeca()}
-  const msClipe=st.mode==='poses'&&!poseAntes?TL.t:(time-poseDesde)*1000,Q=avaliarClipe(main.pose,msClipe);main.clipD=Q.d;main.clipFormas=Q.formas;
+  const msClipe=st.mode==='poses'&&!poseAntes?TL.t:(time-poseDesde)*1000,Q=avaliarClipe(main.pose,msClipe);main.clipD=somarD(Q.d,idleOn?repousoDeltas(main,st.ph,time):null);main.clipFormas=Q.formas;
+  {const X=extrasDoClipe(Q.d,st.ph.pers.exag),a=1-Math.exp(-dt*12);for(const k in X)ROSTO[k]+=(X[k]-ROSTO[k])*a}
   main.step(dt,time,st.ph,gaze,idleOn);
   {const n=3;for(let i=0;i<n;i++)stepPhysics(dt/n,main.values(),st.ph)}
   if(cv.width)drawDevice(ctx,cv.width,main.values(),phComCor(st.ph,Q.cor),time,main.bm(time),idleOn?Math.sin(time*TAU*.22*st.ph.pers.tempo)*2:0);
   drawAlvo();
   if(st.mode==='formas'&&SHAPES[fSel]&&SHAPES[fSel].fx.length)edDraw();
   if(st.mode==='poses'){medirCusto(dt);const pid=poseAntes?'neutro':st.editPose,QP=avaliarClipe(pid,poseAntes?0:TL.t);
-   for(const p of previews){p.f.pose=pid;p.f.clipD=QP.d;p.f.clipFormas=QP.formas;p.f.step(dt,time,p.ph,null,false);const d=devicePixelRatio||1,w=Math.round(p.cv.clientWidth*d);if(w&&p.cv.width!==w){p.cv.width=p.cv.height=w}if(p.cv.width)drawFace(p.cv.getContext('2d'),p.cv.width,p.f.values(),phComCor(p.ph,QP.cor),time,1,0,p.f.morph)}}
+   for(const p of previews){p.f.pose=pid;p.f.clipD=QP.d;p.f.clipFormas=QP.formas;p.f.step(dt,time,p.ph,null,false);const d=devicePixelRatio||1,w=Math.round(p.cv.clientWidth*d);if(w&&p.cv.width!==w){p.cv.width=p.cv.height=w}if(p.cv.width)drawFace(p.cv.getContext('2d'),p.cv.width,p.f.values(),phComCor(p.ph,QP.cor),time,1,0,p.f.morph,extrasDoClipe(QP.d,p.ph.pers.exag))}}
  }
  requestAnimationFrame(frame);
 }
@@ -2153,6 +2174,8 @@ function renderShapeProps(){const f=SP.formas[fSel];const on=!!f;
  if(!f){if(sysIt)tituloForma(sysIt.nome,'forma do sistema, calculada pelo DNA',null);else{$('#fTitle').replaceChildren();$('#fTitle').textContent='Nenhuma forma escolhida. Desenhe com a Caneta (P) ou use Nova forma.'}$('#fSimetria').setAttribute('aria-pressed','false');$('#fxList').innerHTML='';$('#fDel').textContent='Apagar forma';$('#fChance').textContent='';return}
  tituloForma(f.nome,TIPO_NOME[f.tipo]||f.tipo,f.nivel||'incomum');
  if(document.activeElement!==$('#fNome'))$('#fNome').value=f.nome;$('#fEstilo').value=f.estilo;$('#fTraco').value=f.traco;$('#oTraco').textContent=Math.round(f.traco*100)+'%';$('#fTracoRow').hidden=f.estilo!=='stroke';$('#fPupila').checked=!!f.pupila;$('#fPupilaRow').hidden=f.tipo!=='olho';$('#fMirror').checked=!!f.espelhar;$('#fGen').checked=!!f.geracao;$('#fNivel').value=f.nivel||'incomum';$('#fPeso').value=f.peso??1;
+ {const op=Object.keys(REPOUSO_MAPA[f.tipo]||{});$('#fRepouso').innerHTML='<option value="">Parada</option>'+op.map(k=>`<option value="${k}">${REPOUSO[k]}</option>`).join('');$('#fRepouso').value=op.includes(f.repouso)?f.repouso:'';
+  $('#fp-repousoAmp').value=f.repousoAmp??.5;$('#fpo-repousoAmp').textContent=(+(f.repousoAmp??.5)).toFixed(2);$('#fp-repousoAmp').disabled=!f.repouso}
  $('#fSimetria').setAttribute('aria-pressed',!!f.sim);$('#fDel').textContent='Apagar forma '+f.nome;$('#fDel').title='Apagar forma '+f.nome+' (dá para desfazer)';
  renderFx(f);
  {const b=$('#fSym');b.hidden=f.tipo==='boca';b.setAttribute('aria-pressed',!!f.espelhar);b.textContent=(f.tipo==='bochecha'?'Bochechas':f.tipo==='pupila'?'Pupilas':'Olhos')+' espelhados';b.title='O lado direito do rosto é o espelho do esquerdo'}
@@ -2341,6 +2364,20 @@ $('#fFlipH').addEventListener('click',()=>flipA('x'));$('#fFlipV').addEventListe
 const fProp=(id,key,fn,ev='change')=>$(id).addEventListener(ev,e=>{const f=SP.formas[fSel];if(!f)return;if(ev==='change')snapshotSp();f[key]=fn(e.target);rebuildShape(fSel);if(key==='traco')$('#oTraco').textContent=Math.round(f.traco*100)+'%';if(key==='gap')$('#oGap').textContent=Math.round(f.gap*100)+'%';if($('#fpo-'+key))$('#fpo-'+key).textContent=(+f[key]).toFixed(2);edDraw();if(ev==='change'){renderShapeList();rebuild()}saveSP()});
 fProp('#fNome','nome',t=>t.value||'Sem nome');fProp('#fGap','gap',t=>+t.value,'input');fProp('#fGap','gap',t=>+t.value);fProp('#fEstilo','estilo',t=>t.value);fProp('#fTraco','traco',t=>+t.value,'input');fProp('#fTraco','traco',t=>+t.value);
 fProp('#fPupila','pupila',t=>t.checked);
+fProp('#fRepouso','repouso',t=>t.value||undefined);$('#fRepouso').addEventListener('change',e=>{$('#fp-repousoAmp').disabled=!e.target.value});
+fProp('#fp-repousoAmp','repousoAmp',t=>+t.value,'input');fProp('#fp-repousoAmp','repousoAmp',t=>+t.value);
+// miniatura animada: passar o mouse numa forma da lista mostra os efeitos e o repouso dela
+let MINI=null;
+function pararMini(){if(!MINI)return;cancelAnimationFrame(MINI.raf);if(MINI.cv.isConnected)MINI.cv.replaceWith(MINI.img);MINI=null}
+function repousoForma(F,t){const X={s:1,r:0,y:0};if(!F||!F.repouso)return X;const a=F.repousoAmp??.5,w=Math.sin(t*TAU*.35);if(F.repouso==='respirar')X.s=1+.12*a*w;else if(F.repouso==='flutuar')X.y=.06*a*w;else if(F.repouso==='balancar')X.r=.3*a*w;return X}
+function animarMini(row){if(MINI&&MINI.row===row)return;pararMini();if(!row||row.dataset.kind!=='draw'||RM)return;const id=row.dataset.ref,S=SHAPES[id],F=SP.formas[id],img=row.querySelector('img.fThumb');if(!S||!img)return;
+ const cv=document.createElement('canvas');cv.className='fThumb';cv.setAttribute('aria-hidden','true');img.replaceWith(cv);MINI={row,cv,img,raf:0};const t0=performance.now();
+ const passo=now=>{if(!MINI||MINI.cv!==cv)return;const t=(now-t0)/1000,d=devicePixelRatio||1,W=cv.clientWidth||40;if(cv.width!==Math.round(W*d))cv.width=cv.height=Math.round(W*d);
+  const c=cv.getContext('2d'),P=fxPts(S.raw||S.pts,S.fx,t,null),X=repousoForma(F,t),T=v=>v/1.3*.5*W;c.setTransform(d,0,0,d,0,0);c.clearRect(0,0,W,W);c.translate(W/2,W/2+X.y*W);c.rotate(X.r);c.scale(X.s,X.s);
+  c.beginPath();for(let i=0;i<P.length;i+=2)i?c.lineTo(T(P[i]),T(P[i+1])):c.moveTo(T(P[i]),T(P[i+1]));c.closePath();
+  if(S.style==='stroke'){c.strokeStyle=tk().text;c.lineWidth=Math.max(1.5,(S.traco||.05)*W*.38);c.lineJoin='round';c.stroke()}else{c.fillStyle=tk().text;c.fill()}MINI.raf=requestAnimationFrame(passo)};
+ MINI.raf=requestAnimationFrame(passo)}
+FL.addEventListener('mouseover',e=>animarMini(e.target.closest('.fRow')));FL.addEventListener('mouseleave',pararMini);
 for(const [k] of PLACE)fProp('#fp-'+k,k,t=>+t.value,'input'),fProp('#fp-'+k,k,t=>+t.value);
 $('#fpReset').addEventListener('click',()=>{const f=SP.formas[fSel];if(!f)return;snapshotSp();for(const [k,,,,d] of PLACE)f[k]=d;rebuildShape(fSel);renderShapeProps();saveSP()});fProp('#fMirror','espelhar',t=>t.checked);fProp('#fGen','geracao',t=>t.checked);fProp('#fNivel','nivel',t=>t.value);fProp('#fPeso','peso',t=>Math.max(0,+t.value||0));
 $('#fApply').addEventListener('click',()=>{if(!fSel)return;snapshotSp();const k=$('#fPose').value,p=SP.poses[k];p.formas=p.formas||{};p.formas[fTipo]=fSel;saveSP();$('#fMsg').textContent=`"${SP.formas[fSel].nome}" agora é a forma ${fTipo==='olho'?'do olho':'da boca'} na pose ${p.nome}.`;PREVIEW_SHAPE=null;setPose(k,true);setTimeout(()=>{if(st.mode==='formas')PREVIEW_SHAPE={slot:fTipo,id:fSel}},1600)});

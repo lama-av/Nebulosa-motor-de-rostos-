@@ -550,8 +550,8 @@ async function checarPoses(browser, base) {
   try {
     const det = []; let ok = true;
     await page.evaluate(() => setMode('poses')); await page.waitForTimeout(300);
-    const g = await page.evaluate(() => ({ grupos: [...document.querySelectorAll('#poseSliders .pg .pgT')].map(e => e.textContent), sl: document.querySelectorAll('#poseSliders input[type=range]').length, rig: 22, prev: document.querySelectorAll('#prev canvas').length }));
-    if (g.grupos.length !== 6 || g.sl !== g.rig || g.prev !== 4) ok = false;
+    const g = await page.evaluate(() => ({ grupos: [...document.querySelectorAll('#poseSliders .pg .pgT')].map(e => e.textContent), sl: document.querySelectorAll('#poseSliders input[type=range]').length, rig: 27, prev: document.querySelectorAll('#prev canvas').length }));
+    if (g.grupos.length !== 8 || g.sl !== g.rig || g.prev !== 4) ok = false; // 22 do rig + Rosto inteiro (4) + Efeitos (1), desde 0.12
     det.push(`grupos: ${g.grupos.join(', ')}; ${g.sl} de ${g.rig} controles; prévia com ${g.prev} rostos`);
     // recolher um grupo esconde os controles e continua recolhido ao trocar de pose
     await page.click('.pg[data-g="Boca"] summary');
@@ -687,6 +687,40 @@ async function checarNavegacao(browser, base) {
     const nunca = await page.evaluate(v => [...document.querySelectorAll('.panel [id]:is(button,input,select,textarea), .stage [id]:is(button,input,select)')]
       .filter(el => !v.includes(el.id) && el.type !== 'file' && !el.hidden && !el.closest('#tlKf,#fSysAct,#fTracoRow,[id^=pn-],[id^=pd-]') && el.closest('[data-mode]') && !el.parentElement.closest('[hidden]:not([data-mode])')).map(el => el.id), [...vistos]);
     if (nunca.length) ok = false; det.push(nunca.length ? `controles que nenhuma tela mostra: ${nunca.join(', ')}` : `${vistos.size} controles alcançáveis pelas telas`);
+    registrar(nome, ok, det);
+  } finally { await ctx.close(); }
+}
+
+// pendente da 0.9 (0.12): rosto inteiro no clipe, força dos efeitos, repouso da forma e miniatura animada
+async function checarRepouso(browser, base) {
+  const nome = 'Repouso, rosto inteiro e miniatura animada';
+  const { ctx, page } = await abrirEditor(browser, base, TAMANHOS[0], 'repouso');
+  const ev = f => page.evaluate(f), espera = (ms = 250) => page.waitForTimeout(ms);
+  const foto = async () => (await page.locator('#cv').screenshot()).toString('base64');
+  const setNum = (k, v) => page.evaluate(([k, v]) => { const n = document.querySelector('#pn-' + k); n.value = v; n.dispatchEvent(new Event('change', { bubbles: true })); }, [k, v]);
+  try {
+    const det = []; let ok = true;
+    // rosto inteiro: com a Vida própria desligada o palco fica parado; mover o rosto muda o desenho, zerar volta igual
+    await ev(() => { document.querySelector('#idle').checked = false; irRota('/jeito/emocoes'); }); await espera();
+    await page.click('#poses [data-p="feliz"]'); await espera(900);
+    const a = await foto(); await setNum('faceX', 40); await setNum('faceR', 0.3); await espera(900); const b = await foto(), r1 = await ev(() => rostoAtual());
+    const salvo = await ev(() => { saveSP(); return JSON.parse(localStorage.getItem('nebulosaSP')).emocoes.feliz.faixas.rostoT?.length || 0; });
+    await setNum('faceX', 0); await setNum('faceR', 0); await espera(1200); const r2 = await ev(() => rostoAtual());
+    const rOk = a !== b && r1.x > 20 && r1.r > 0.1 && Math.abs(r2.x) < 0.5 && Math.abs(r2.r) < 0.01 && salvo > 0; if (!rOk) ok = false;
+    det.push(`rosto inteiro: mover ${a !== b ? 'muda' : 'NÃO muda'} o palco (x ${r1.x.toFixed(1)}, giro ${r1.r.toFixed(2)}), zerar volta a x ${r2.x.toFixed(1)}, faixa Rosto inteiro no save com ${salvo} quadro(s)`);
+    const fx = await ev(() => !!document.querySelector('#pd-fxForca') && [...document.querySelectorAll('#tl .tlNome')].some(e => e.textContent === 'Efeitos'));
+    if (!fx) ok = false; det.push(`força dos efeitos: controle e faixa ${fx ? 'ok' : 'FALTANDO'}`);
+    // repouso: na forma do olho do bicho, Respirar vai para o save; passar o mouse anima a miniatura
+    await ev(() => irRota('/rosto/olhos/forma')); await espera(500);
+    await page.selectOption('#fRepouso', 'respirar'); await espera();
+    const rep = await ev(() => { saveSP(); return Object.values(JSON.parse(localStorage.getItem('nebulosaSP')).formas).filter(f => f.repouso === 'respirar').length; });
+    await page.hover('#fList .fRow.on'); await espera(300); const anima = await ev(() => !!document.querySelector('#fList canvas.fThumb'));
+    await page.mouse.move(2, 2); await espera(150); const parou = await ev(() => !document.querySelector('#fList canvas.fThumb'));
+    // com a Vida própria ligada, o palco respira (dois quadros diferentes)
+    await ev(() => { document.querySelector('#idle').checked = true; irRota('/'); }); await espera(600);
+    const v1 = await foto(); await espera(700); const v2 = await foto();
+    const pOk = rep === 1 && anima && parou && v1 !== v2; if (!pOk) ok = false;
+    det.push(`repouso: Respirar ${rep === 1 ? 'salvo na forma' : 'NÃO salvo'}, miniatura ${anima ? 'anima' : 'NÃO anima'} no mouse e ${parou ? 'para' : 'NÃO para'} ao sair, palco ${v1 !== v2 ? 'se mexe' : 'parado'}`);
     registrar(nome, ok, det);
   } finally { await ctx.close(); }
 }
@@ -849,6 +883,7 @@ try {
   await etapa('Navegação: ida e volta, endereço, atalhos e sorteios', () => checarNavegacao(browser, base));
   await etapa('Emoções: save antigo migra e clipe toca', () => checarEmocoes(browser, base));
   await etapa('Extras: paleta, atalhos, histórico, travas e Céu', () => checarExtras(browser, base));
+  await etapa('Repouso, rosto inteiro e miniatura animada', () => checarRepouso(browser, base));
   for (const tam of TAMANHOS) await etapa(`Telas abrem em ${tam.w}×${tam.h}`, () => checarAbas(browser, base, tam));
   registrar('Console sem erros', errosPagina.length === 0, errosPagina.length ? errosPagina.slice(0, 12) : ['nenhum erro em nenhuma página aberta']);
 } finally {

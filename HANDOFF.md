@@ -2,7 +2,7 @@
 
 Arquivo de passagem de contexto. Leia antes de mexer no código, seja você, um colaborador ou um assistente de IA no VS Code. Atualize ao fim de cada sessão de trabalho.
 
-**Última atualização:** 02/12/2026 · **Versão do editor:** 0.11.0 (branch local `ux/modernizacao`, tags locais v0.3.0 a v0.11.0, sem push; layout modo Foco: trilho `#trilho` à esquerda, palco no meio com a doca Sortear rosto/corpo sempre junto, janela `.panel` flutuante à direita) · **Tarefa em andamento:** modernização da UI, ver `docs/TAREFA-UX-AGENTE.md`. Fases 0 a 7 feitas; **save v2** (`formatoSave: 2`, `emocoes`; `poses` continua espelhando o primeiro quadro). Parado no ponto de checagem da Fase 7 (Buscar Ctrl+K, atalhos ?, histórico, travar no sorteio, Galeria Céu). (Tentativa anterior guardada na branch local `ux/tentativa-1`.)
+**Última atualização:** 02/12/2026 · **Versão do editor:** 0.12.0 (branch local `ux/modernizacao`, tags locais v0.3.0 a v0.12.0, sem push; layout modo Foco: trilho `#trilho` à esquerda, palco no meio com a doca Sortear rosto/corpo sempre junto, janela `.panel` flutuante à direita) · **Tarefa em andamento:** modernização da UI, ver `docs/TAREFA-UX-AGENTE.md`. Fases 0 a 7 feitas, mais o pendente da 0.9 na 0.12.0 (rosto inteiro, força dos efeitos, repouso da forma, miniatura animada); **save v2** (`formatoSave: 2`, `emocoes`; `poses` continua espelhando o primeiro quadro). Parado no ponto de checagem da 0.12.0. (Tentativa anterior guardada na branch local `ux/tentativa-1`.)
 
 ## Regra de ouro para IAs (desde 0.2.3)
 
@@ -71,6 +71,7 @@ PDFs, wireframes e imagens de referência novos entram em `docs/` (imagens em `d
 | Módulo da parte | `renderParte()`, `formasDaParte(slot)`, `formaDoBicho(slot)`, `abrirFormas(este, foco)`; Contorno e Terceiro olho não têm forma desenhada (só Animar) |
 | Poses (0.6.0) | `POSE_GRUPOS`, `setPoseVal(k, v)`, segurar `\` = antes/depois (`poseAntes`) |
 | Emoções (0.9.0) | `SP.emocoes` (clipes); `migrarEmocoes(sp)`, `espelharPose(id)`, `avaliarClipe(id, ms)`, `phComCor(ph, cor)`, `gravarQuadro(id, k, v)`, `renderTL()`, estado `TL`; ganchos só de leitura em `Face.target` (`clipD`) e `morphTarget` (`clipFormas`) |
+| Animação extra (0.12.0) | `RIG_EXTRA` + `rigDe(k)` (faceX, faceY, faceS, faceR, fxForca: fora do `RIG`, o motor ignora); `ROSTO` (suavizado no `frame`), `extrasDoClipe(d, ex)`, `moverRosto(c, X, ph)` em `drawDevice`/`drawFace`, `morphComFx(M, k)`; repouso: `REPOUSO`, `REPOUSO_MAPA`, `repousoDeltas(f, ph, t)` somado ao `clipD` com `somarD`; miniatura: `animarMini(row)`, `pararMini()`, `repousoForma(F, t)`; `rostoAtual()` só para testes |
 | Extras (0.11.0) | travas: `TRAVA_GENE` (parte → gene), `assinaturaGene(ph, k)`, `travaMuda()`, `renderTravas()`; `roll()` procura um DNA real com as travas (`TRAVA_TENTATIVAS`); histórico: `hist`/`fut` guardam `{sp, rot, tela, t}`, `rotuloAcao()`, `renderHist()`; atalhos: tabela `ATALHOS` gera `#atalhosLista` e as teclas da paleta; paleta: `comandos()`, `abrirPaleta()`, `renderPaleta()`; Céu: `renderCeu(novo)`, `eixosCeu()`, `acender()`, `cartaoCeu(x)`, estado `CEU` |
 | Toque (0.8.0) | ouvintes de captura em `#fEd`: caneta edita, dois dedos zoom/pan, toque com dois dedos desfaz; `pressaoCaneta` |
 | Testes | `node tools/verificar.mjs` (rostos de referência, save, Formas, Poses, navegação, emoções, extras, 8 tamanhos com toque); `tools/medir-tela.html` para o tablet. A pasta de prints sai da versão no topo do `CHANGELOG.md`: escreva a entrada nova antes de rodar, senão ela grava por cima dos prints da versão anterior |
@@ -91,7 +92,10 @@ Navegação em quatro níveis (desde 0.10.0): **Início** `#/` (Rosto, Corpo, Je
 - Clicar no rosto leva à parte; o carinho por clique só existe em Testar.
 - "Cor" de uma parte é a cor dela na emoção (quadro da linha do tempo). A cor de nascença vem do DNA e não é editável por parte.
 - "Trocar forma" só mostra outra forma no bicho para ver; o DNA continua decidindo a forma.
-- Pendente da 0.9: animação de repouso de cada forma e efeito, miniatura animada, faixa de parâmetros de efeito, posição/escala/giro do rosto inteiro.
+- Rosto inteiro: as bochechas da tela continuam recortadas pelo círculo original, então com o rosto muito deslocado a borda delas aparece reta; as regiões de toque do palco não acompanham o rosto movido.
+- Força dos efeitos multiplica só a intensidade (`amp`) de todos os efeitos do rosto juntos; velocidade e os outros parâmetros não animam (mudar a velocidade no tempo faria a fase pular).
+- Repouso só existe em forma desenhada (as formas do sistema não têm onde guardar) e vira um vai e vem no rig (tamanho, posição, inclinação), não um transform da forma em si; o firmware ainda não lê `repouso`.
+- Miniaturas da biblioteca usam o desenho cru da forma: formas desenhadas fora do centro aparecem cortadas (já era assim; a animada segue a parada).
 - Contorno da boca no palco é aproximado (a boca autoral não expõe a caixa dos pontos como o olho).
 - Números reais do tablet XPPen ainda não medidos (abrir `tools/medir-tela.html` deitado e em pé); salvar e abrir save no Android não testado.
 - Clique duplo longe do meio de um slider de pose gera dois passos de desfazer.
