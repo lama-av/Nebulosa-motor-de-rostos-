@@ -3,3 +3,6 @@ node_modules/
 *.bin
 chave*
 .env
+
+# prints do tools/verificar.mjs (só os da versão final entram no git, com uma linha !tests/prints/<versão>/)
+tests/prints/*
