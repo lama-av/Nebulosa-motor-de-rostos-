@@ -2,6 +2,14 @@
 
 Formato: [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/). Versões do motor em semver.
 
+## [0.12.1] — 2026-12-02
+
+### Adicionado
+- **App instalável** no tablet e no celular: no Chrome do Android, menu ⋮ → Instalar app. Abre em tela cheia, sem a barra do navegador, com ícone de rostinho (o bicho que abre o editor, na tela redonda com anel branco-ovo).
+- Funciona sem internet depois da primeira visita: o editor sempre busca a versão nova quando há rede e guarda uma cópia para quando não houver (`editor/sw.js`).
+- Arquivos novos: `editor/manifest.webmanifest`, `editor/sw.js` e `editor/icones/`.
+- `verificar.mjs`: checagem "App instalável" (manifesto, ícones de 192 e 512 px e service worker).
+
 ## [0.12.0] — 2026-12-02
 
 O que tinha ficado pendente da 0.9 (emoções e animação). Nada no motor (`faceAt`, `applyPose`, `RIG`, efeitos), no sorteio `G1` ou no `SPECIES0` mudou.

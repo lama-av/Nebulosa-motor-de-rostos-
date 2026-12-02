@@ -108,7 +108,7 @@ function sementeFixa() {
 const TIPOS = {
   '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.mjs': 'text/javascript; charset=utf-8',
   '.css': 'text/css; charset=utf-8', '.json': 'application/json; charset=utf-8', '.png': 'image/png',
-  '.svg': 'image/svg+xml', '.pdf': 'application/pdf', '.woff2': 'font/woff2',
+  '.svg': 'image/svg+xml', '.pdf': 'application/pdf', '.woff2': 'font/woff2', '.webmanifest': 'application/manifest+json',
 };
 function abrirServidor() {
   return new Promise(pronto => {
@@ -691,6 +691,23 @@ async function checarNavegacao(browser, base) {
   } finally { await ctx.close(); }
 }
 
+// app instalável (0.12.1): manifesto válido, ícones existem e o service worker liga
+async function checarApp(browser, base) {
+  const nome = 'App instalável: manifesto, ícones e service worker';
+  const { ctx, page } = await abrirEditor(browser, base, TAMANHOS[0], 'app');
+  try {
+    const r = await page.evaluate(async () => {
+      const href = document.querySelector('link[rel=manifest]')?.href; if (!href) return { erro: 'sem link para o manifesto' };
+      const m = await (await fetch(href)).json();
+      const icones = await Promise.all((m.icons || []).map(async i => { const resp = await fetch(new URL(i.src, href)); const img = await createImageBitmap(await resp.blob()); return `${i.sizes}=${img.width}x${img.height}${i.purpose === 'maskable' ? ' (máscara)' : ''}`; }));
+      const sw = await Promise.race([navigator.serviceWorker.ready.then(() => true), new Promise(ok => setTimeout(() => ok(false), 6000))]);
+      return { nome: m.name, display: m.display, start: m.start_url, icones, sw };
+    });
+    const ok = !r.erro && r.display === 'standalone' && r.start && r.icones.some(i => i.startsWith('192x192=192x192')) && r.icones.some(i => i.startsWith('512x512=512x512')) && r.sw;
+    registrar(nome, ok, [r.erro || `"${r.nome}", ${r.display}, início ${r.start}; ícones ${r.icones.join(', ')}; service worker ${r.sw ? 'ligado' : 'NÃO ligou'}`]);
+  } finally { await ctx.close(); }
+}
+
 // pendente da 0.9 (0.12): rosto inteiro no clipe, força dos efeitos, repouso da forma e miniatura animada
 async function checarRepouso(browser, base) {
   const nome = 'Repouso, rosto inteiro e miniatura animada';
@@ -884,6 +901,7 @@ try {
   await etapa('Emoções: save antigo migra e clipe toca', () => checarEmocoes(browser, base));
   await etapa('Extras: paleta, atalhos, histórico, travas e Céu', () => checarExtras(browser, base));
   await etapa('Repouso, rosto inteiro e miniatura animada', () => checarRepouso(browser, base));
+  await etapa('App instalável: manifesto, ícones e service worker', () => checarApp(browser, base));
   for (const tam of TAMANHOS) await etapa(`Telas abrem em ${tam.w}×${tam.h}`, () => checarAbas(browser, base, tam));
   registrar('Console sem erros', errosPagina.length === 0, errosPagina.length ? errosPagina.slice(0, 12) : ['nenhum erro em nenhuma página aberta']);
 } finally {

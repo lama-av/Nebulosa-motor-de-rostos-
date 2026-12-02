@@ -4,6 +4,11 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Nebulosa</title>
+<!-- app instalável (tablet e celular): manifesto, ícone de rostinho e cor da barra do sistema -->
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#120F2E">
+<link rel="icon" href="icones/icone-192.png">
+<link rel="apple-touch-icon" href="icones/icone-192.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
 <style>
@@ -476,7 +481,7 @@ input.sw:checked::before{transform:translateX(14px);background:var(--accent)}
 <div class="barra"><div class="barraIn">
   <button class="voltar" id="voltar" type="button" title="Voltar (Esc)" hidden><svg viewBox="0 0 20 20" width="20" height="20" aria-hidden="true"><path d="M12.5 4.5 7 10l5.5 5.5" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>Voltar</button>
   <nav class="migalhas" id="migalhas" aria-label="Onde você está"></nav>
-  <h1 class="marca" id="marca">Nebulosa <span class="versao" id="versao" title="Versão do editor">v0.12.0</span></h1>
+  <h1 class="marca" id="marca">Nebulosa <span class="versao" id="versao" title="Versão do editor">v0.12.1</span></h1>
   <span class="barraVao"></span>
   <span class="salvo" id="salvo" role="status" aria-live="polite"><i aria-hidden="true"></i><span id="salvoTxt">Sem mudanças</span></span>
   <span class="ferBar" id="ferBar" hidden>
@@ -2412,6 +2417,8 @@ if(!SP.poses[NAV.emo])NAV.emo='neutro';setPose(NAV.emo,true);
 if(!location.hash)history.replaceState(null,'','#/');aplicarRota();
 addEventListener('popstate',aplicarRota);addEventListener('hashchange',()=>{if(rotaDoEndereco()!==rotaAtual)aplicarRota()});
 requestAnimationFrame(frame);
+// app instalável: o service worker guarda uma cópia para abrir sem internet (só funciona em http/https, não abrindo o arquivo direto)
+if('serviceWorker' in navigator&&location.protocol.startsWith('http'))navigator.serviceWorker.register('sw.js').catch(()=>{});
 }
 </script>
 </body>
