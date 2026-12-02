@@ -691,6 +691,66 @@ async function checarNavegacao(browser, base) {
   } finally { await ctx.close(); }
 }
 
+// fase 7: paleta Ctrl+K, painel de atalhos (?), histórico de desfazer, travar no sorteio e Galeria Céu
+async function checarExtras(browser, base) {
+  const nome = 'Extras: paleta, atalhos, histórico, travas e Céu';
+  const { ctx, page } = await abrirEditor(browser, base, TAMANHOS[0], 'extras');
+  const ev = f => page.evaluate(f), espera = (ms = 200) => page.waitForTimeout(ms);
+  try {
+    const det = []; let ok = true;
+    // paleta: Ctrl+K abre, "boca" + Enter vai para Boca, Esc fecha
+    await page.locator('body').focus(); await page.keyboard.press('Control+k'); await espera(100);
+    const aberta = await ev(() => document.querySelector('#paleta').open);
+    await page.keyboard.type('boca'); await espera(100); await page.keyboard.press('Enter'); await espera();
+    const foi = await ev(() => location.hash), fechou = await ev(() => !document.querySelector('#paleta').open);
+    await page.click('#buscar'); await page.keyboard.type('zzqq'); await espera(100);
+    const vazio = await ev(() => !document.querySelector('#palVazio').hidden); await page.keyboard.press('Escape'); await espera(100);
+    const palOk = aberta && foi === '#/rosto/boca' && fechou && vazio && await ev(() => !document.querySelector('#paleta').open); if (!palOk) ok = false;
+    det.push(`paleta: Ctrl+K ${aberta ? 'abre' : 'NÃO abre'}, "boca" + Enter → ${foi}, busca sem resultado ${vazio ? 'avisa' : 'NÃO avisa'}${palOk ? '' : ' — ERRADO'}`);
+    // atalhos: ? abre a lista gerada do código
+    await page.locator('body').focus(); await page.keyboard.press('Shift+Slash'); await espera(100);
+    const at = await ev(() => ({ open: document.querySelector('#atalhos').matches(':popover-open'), n: document.querySelectorAll('#atalhosLista dt').length, k: [...document.querySelectorAll('#atalhosLista kbd')].some(k => k.textContent === 'Ctrl+K') }));
+    await page.keyboard.press('Escape'); await espera(100);
+    const atOk = at.open && at.n >= 12 && at.k; if (!atOk) ok = false;
+    det.push(`atalhos: ? ${at.open ? 'abre' : 'NÃO abre'} a lista com ${at.n} teclas${at.k ? ', inclui Ctrl+K' : ', SEM Ctrl+K'}`);
+    // travar: com Boca travada, 5 sorteios mantêm a forma e o código continua real (sem "modificado")
+    const forma = () => ev(() => document.querySelector('#parteTem dd').textContent);
+    const f0 = await forma(); await page.click('#pTravar'); await espera(100);
+    const formas = []; for (let i = 0; i < 5; i++) { await page.click('#roll'); await espera(80); formas.push(await forma()); }
+    const st = await ev(() => ({ code: document.querySelector('#stCode').textContent, chip: document.querySelector('#travas').hidden ? '' : document.querySelector('#travas').textContent }));
+    await page.click('#travas'); await espera(100); const solto = await ev(() => document.querySelector('#travas').hidden && document.querySelector('#pTravar').getAttribute('aria-pressed') === 'false');
+    const trOk = formas.every(f => f === f0) && !/modificado/.test(st.code) && /Boca/.test(st.chip) && solto; if (!trOk) ok = false;
+    det.push(`travar Boca: 5 sorteios ${formas.every(f => f === f0) ? 'mantêm' : 'MUDAM'} "${f0}", código ${st.code}${/modificado/.test(st.code) ? ' (NÃO é DNA real)' : ' (DNA real)'}, aviso "${st.chip}", soltar ${solto ? 'ok' : 'FALHOU'}`);
+    // histórico: 3 mudanças de emoção aparecem com nome; clicar na mais antiga volta as 3
+    await ev(() => irRota('/jeito/emocoes')); await espera(); await page.click('#poses [data-p="feliz"]'); await espera(300);
+    const sls = await page.$$('#poseSliders input[type=range]');
+    for (const s of sls.slice(0, 3)) { await s.focus(); await page.keyboard.press('ArrowRight'); await espera(60); }
+    await page.click('#histBtn'); await espera(100);
+    const h1 = await ev(() => [...document.querySelectorAll('#histLista button')].map(b => b.firstChild.textContent));
+    await page.click('#histLista [data-h="3"]'); await espera(150);
+    const h2 = await ev(() => ({ desfeitos: document.querySelectorAll('#histLista .desfeito').length, undo: document.querySelector('#undo').disabled }));
+    await ev(() => document.querySelector('#histPop').hidePopover());
+    const hOk = h1.length === 3 && h1.every(t => t && !/^Mudança/.test(t)) && h2.desfeitos === 3 && h2.undo; if (!hOk) ok = false;
+    det.push(`histórico: ${h1.length} mudanças (${h1.join(', ')}); voltar até a primeira deixa ${h2.desfeitos} para refazer${hOk ? '' : ' — ERRADO'}`);
+    // Céu: lote vira estrelas; cartão abre; acender apaga as outras; Tabela tem linhas; favorito vira constelação
+    await ev(() => irRota('/ceu')); await espera(); await page.click('[data-n="100"]'); await espera(700);
+    const n = await ev(() => document.querySelectorAll('#ceuEstrelas .estrela').length);
+    await ev(() => document.querySelectorAll('#ceuEstrelas .estrela')[3].click()); await espera(100);
+    const cartao = await ev(() => !document.querySelector('#ceuCartao').hidden && /PETG|Resina/.test(document.querySelector('#ceuInfo').textContent));
+    await page.click('#ceuFixar'); await espera(200); await ev(() => document.querySelectorAll('#ceuEstrelas .estrela')[7].click()); await page.click('#ceuFixar'); await espera(300);
+    const linha = await ev(() => !!document.querySelector('#ceuFundo polyline.const'));
+    await page.selectOption('#ceuEixos', 'cor'); await espera(500);
+    const cor = await ev(() => document.querySelector('#ceuAcender').options[1].value); await page.selectOption('#ceuAcender', cor);
+    const apagadas = await ev(() => document.querySelectorAll('.estrela.apagada').length);
+    await page.click('#galVista [data-gv="tabela"]'); await espera(100);
+    const tab = await ev(() => document.querySelectorAll('#ceuTab tbody tr').length);
+    await page.click('#galVista [data-gv="ceu"]');
+    const cOk = n >= 100 && cartao && linha && apagadas > 0 && apagadas < n && tab === 8; if (!cOk) ok = false;
+    det.push(`Céu: ${n} estrelas, cartão ${cartao ? 'abre' : 'NÃO abre'}, constelação ${linha ? 'ok' : 'FALTA'}, acender "${cor}" apaga ${apagadas}, Tabela de cor com ${tab} linhas${cOk ? '' : ' — ERRADO'}`);
+    registrar(nome, ok, det);
+  } finally { await ctx.close(); }
+}
+
 /* =====================================================================
    5. Abas / espaços: cada um abre, sem erro e sem id repetido; prints nos dois tamanhos
    ===================================================================== */
@@ -788,6 +848,7 @@ try {
   await etapa('Poses: grupos, número, duplo clique e antes/depois', () => checarPoses(browser, base));
   await etapa('Navegação: ida e volta, endereço, atalhos e sorteios', () => checarNavegacao(browser, base));
   await etapa('Emoções: save antigo migra e clipe toca', () => checarEmocoes(browser, base));
+  await etapa('Extras: paleta, atalhos, histórico, travas e Céu', () => checarExtras(browser, base));
   for (const tam of TAMANHOS) await etapa(`Telas abrem em ${tam.w}×${tam.h}`, () => checarAbas(browser, base, tam));
   registrar('Console sem erros', errosPagina.length === 0, errosPagina.length ? errosPagina.slice(0, 12) : ['nenhum erro em nenhuma página aberta']);
 } finally {

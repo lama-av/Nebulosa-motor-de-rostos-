@@ -2,7 +2,7 @@
 
 Arquivo de passagem de contexto. Leia antes de mexer no código, seja você, um colaborador ou um assistente de IA no VS Code. Atualize ao fim de cada sessão de trabalho.
 
-**Última atualização:** 01/12/2026 · **Versão do editor:** 0.10.1 (branch local `ux/modernizacao`, tags locais v0.3.0 a v0.10.1, sem push; layout modo Foco: trilho `#trilho` à esquerda, palco no meio com a doca Sortear rosto/corpo sempre junto, janela `.panel` flutuante à direita) · **Tarefa em andamento:** modernização da UI, ver `docs/TAREFA-UX-AGENTE.md`. Fases 0 a 6b feitas; **save v2** (`formatoSave: 2`, `emocoes`; `poses` continua espelhando o primeiro quadro). Parado no ponto de checagem da Fase 6b (hierarquia de navegação). (Tentativa anterior guardada na branch local `ux/tentativa-1`.)
+**Última atualização:** 02/12/2026 · **Versão do editor:** 0.11.0 (branch local `ux/modernizacao`, tags locais v0.3.0 a v0.11.0, sem push; layout modo Foco: trilho `#trilho` à esquerda, palco no meio com a doca Sortear rosto/corpo sempre junto, janela `.panel` flutuante à direita) · **Tarefa em andamento:** modernização da UI, ver `docs/TAREFA-UX-AGENTE.md`. Fases 0 a 7 feitas; **save v2** (`formatoSave: 2`, `emocoes`; `poses` continua espelhando o primeiro quadro). Parado no ponto de checagem da Fase 7 (Buscar Ctrl+K, atalhos ?, histórico, travar no sorteio, Galeria Céu). (Tentativa anterior guardada na branch local `ux/tentativa-1`.)
 
 ## Regra de ouro para IAs (desde 0.2.3)
 
@@ -71,10 +71,11 @@ PDFs, wireframes e imagens de referência novos entram em `docs/` (imagens em `d
 | Módulo da parte | `renderParte()`, `formasDaParte(slot)`, `formaDoBicho(slot)`, `abrirFormas(este, foco)`; Contorno e Terceiro olho não têm forma desenhada (só Animar) |
 | Poses (0.6.0) | `POSE_GRUPOS`, `setPoseVal(k, v)`, segurar `\` = antes/depois (`poseAntes`) |
 | Emoções (0.9.0) | `SP.emocoes` (clipes); `migrarEmocoes(sp)`, `espelharPose(id)`, `avaliarClipe(id, ms)`, `phComCor(ph, cor)`, `gravarQuadro(id, k, v)`, `renderTL()`, estado `TL`; ganchos só de leitura em `Face.target` (`clipD`) e `morphTarget` (`clipFormas`) |
+| Extras (0.11.0) | travas: `TRAVA_GENE` (parte → gene), `assinaturaGene(ph, k)`, `travaMuda()`, `renderTravas()`; `roll()` procura um DNA real com as travas (`TRAVA_TENTATIVAS`); histórico: `hist`/`fut` guardam `{sp, rot, tela, t}`, `rotuloAcao()`, `renderHist()`; atalhos: tabela `ATALHOS` gera `#atalhosLista` e as teclas da paleta; paleta: `comandos()`, `abrirPaleta()`, `renderPaleta()`; Céu: `renderCeu(novo)`, `eixosCeu()`, `acender()`, `cartaoCeu(x)`, estado `CEU` |
 | Toque (0.8.0) | ouvintes de captura em `#fEd`: caneta edita, dois dedos zoom/pan, toque com dois dedos desfaz; `pressaoCaneta` |
-| Testes | `node tools/verificar.mjs` (rostos de referência, save, Formas, Poses, navegação, 8 tamanhos com toque); `tools/medir-tela.html` para o tablet |
+| Testes | `node tools/verificar.mjs` (rostos de referência, save, Formas, Poses, navegação, emoções, extras, 8 tamanhos com toque); `tools/medir-tela.html` para o tablet. A pasta de prints sai da versão no topo do `CHANGELOG.md`: escreva a entrada nova antes de rodar, senão ela grava por cima dos prints da versão anterior |
 
-Navegação em quatro níveis (desde 0.10.0): **Início** `#/` (Rosto, Corpo, Jeito de ser, Céu; Sortear rosto e Sortear corpo) → **Grupo** `#/rosto` → **Parte** `#/rosto/olhos` (Forma, Cor, Efeitos, Animar) → **Ferramenta** `#/rosto/olhos/forma` (Pronto volta um nível). Também `#/corpo/case`, `#/corpo/material`, `#/jeito/personalidade`, `#/jeito/emocoes`, `#/ceu`, `#/ficha`, `#/especie`, `#/testar`. Voltar, Esc e o voltar do navegador sobem um nível. Menu ⋯ no topo: Abrir e Salvar save, Regras e exportar espécie, Atalhos, Restaurar espécie padrão (confirmação escrita). Os módulos antigos continuam como `[data-mode]`: `inicio`, `grupo`, `criar` (ficha), `parte`, `pers`, `especie`, `poses`, `formas`, `sim`, `galeria`, `corpo`.
+Navegação em quatro níveis (desde 0.10.0): **Início** `#/` (Rosto, Corpo, Jeito de ser, Céu; Sortear rosto e Sortear corpo) → **Grupo** `#/rosto` → **Parte** `#/rosto/olhos` (Forma, Cor, Efeitos, Animar) → **Ferramenta** `#/rosto/olhos/forma` (Pronto volta um nível). Também `#/corpo/case`, `#/corpo/material`, `#/jeito/personalidade`, `#/jeito/emocoes`, `#/ceu`, `#/especie`, `#/testar` (a ficha do bicho fica no Início desde 0.10.1). Voltar, Esc e o voltar do navegador sobem um nível. Barra de cima: Buscar (Ctrl+K, paleta de telas, ações, formas, emoções e genes); nas ferramentas, Desfazer, Refazer, Histórico e Pronto. Menu ⋯: Abrir e Salvar save, Regras e exportar espécie, Histórico de mudanças, Atalhos (tecla ?), Restaurar espécie padrão (confirmação escrita). Os módulos antigos continuam como `[data-mode]`: `inicio`, `grupo`, `criar` (ficha), `parte`, `pers`, `especie`, `poses`, `formas`, `sim`, `galeria`, `corpo`.
 
 ## Onde fica o trabalho salvo
 
@@ -94,6 +95,10 @@ Navegação em quatro níveis (desde 0.10.0): **Início** `#/` (Rosto, Corpo, Je
 - Contorno da boca no palco é aproximado (a boca autoral não expõe a caixa dos pontos como o olho).
 - Números reais do tablet XPPen ainda não medidos (abrir `tools/medir-tela.html` deitado e em pé); salvar e abrir save no Android não testado.
 - Clique duplo longe do meio de um slider de pose gera dois passos de desfazer.
+- Mudanças em Personalidade (médias dos arquétipos) não entram no desfazer nem no histórico (já era assim antes da 0.11).
+- Travar no sorteio procura até 4.000 DNAs reais; com várias travas raras pode não achar, e aí o rosto usa os genes travados (fica "modificado", com aviso).
+- O Céu mostra os primeiros 300 rostos de um lote (a Tabela conta todos). Com muitas formas na espécie, os nomes dos setores encurtam; a espécie padrão tem várias formas "(cópia)" que poluem o Céu e a paleta, vale limpar.
+- Da lista do PDF para a Fase 7 ficaram de fora: "variar só isto" separado (o "Trocar forma" cobre ver outra forma) e exportar GIF.
 - O gerador ainda usa só parte da semente; precisa tirar todos os genes do código AB + edição (ver `docs/ROADMAP.md`).
 
 ## Próximos passos

@@ -171,7 +171,53 @@ h1{display:flex;align-items:baseline;flex-wrap:wrap;gap:4px 10px;font-size:17px;
 .menu{margin:0;inset:auto max(3vw,16px) auto auto;top:56px;min-width:240px;padding:6px;background:var(--surface);color:var(--text);border:1px solid var(--border-strong);border-radius:12px}
 .menuItem{display:block;width:100%;min-height:40px;padding:0 12px;border:0;border-radius:6px;background:transparent;color:var(--text);font:500 13px Inter,sans-serif;text-align:left;cursor:pointer}
 .menuItem.perigo{color:var(--danger);margin-top:6px;border-top:1px solid var(--border);border-radius:0 0 6px 6px}
-.atalhos{padding:16px;min-width:300px}
+.atalhos{padding:16px;min-width:300px;max-height:calc(100dvh - 72px);overflow:auto}
+.atalhos dt kbd{display:inline-block;min-width:28px;padding:1px 6px;border:1px solid var(--border-strong);border-radius:var(--radius-field);color:var(--text);text-align:center}
+.buscarBtn{display:inline-flex;align-items:center;gap:6px}
+/* histórico de desfazer: passado embaixo, desfeito em cima (apagado), "agora" no meio */
+.hist{padding:16px;width:min(340px,calc(100vw - 32px));max-height:calc(100dvh - 72px);overflow:auto}
+.histLista{list-style:none;margin:8px 0 0;padding:0;display:grid;gap:2px}
+.histLista button{display:grid;width:100%;min-height:40px;padding:4px 10px;border:0;border-radius:6px;background:transparent;color:var(--text);font:500 13px Inter,sans-serif;text-align:left;cursor:pointer}
+.histLista small{color:var(--text-muted);font-size:var(--fs-meta);font-weight:400}
+.histLista .desfeito button{color:var(--text-muted)}
+.histLista .agora{padding:8px 10px;border-radius:6px;background:var(--accent-soft);font-size:13px;font-weight:600}
+/* paleta de comandos (Ctrl+K) */
+.paleta{width:min(560px,calc(100vw - 32px));max-width:none;margin:12vh auto auto;padding:8px}
+.paleta input{margin:0 0 6px}
+.palLista{list-style:none;margin:0;padding:0;max-height:min(420px,60dvh);overflow:auto}
+.palLista li{display:flex;align-items:center;gap:10px;min-height:40px;padding:4px 10px;border-radius:6px;cursor:pointer;font-size:13px}
+.palLista li[aria-selected=true]{background:var(--accent-soft)}
+.palN{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.palD{color:var(--text-muted);font-size:var(--fs-meta);white-space:nowrap}
+.palLista kbd{padding:1px 6px;border:1px solid var(--border);border-radius:var(--radius-field);color:var(--text-muted)}
+#palVazio{margin:8px 10px}
+.travas{border-style:dashed}
+/* Galeria Céu: anéis de raridade, setores por gene, constelação dos favoritos */
+.seg.tres{grid-template-columns:repeat(3,1fr)}
+.ceuCtl{display:flex;flex-wrap:wrap;align-items:end;gap:8px 16px;margin:14px 0 8px}
+.ceuCtl .seg{margin:0;min-width:240px}
+.ceuCtl>div:not(.seg){flex:1 1 180px;max-width:260px}
+.ceuMapa{position:relative;width:min(100%,76dvh);aspect-ratio:1;margin:8px auto 0}
+.ceuFundo{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
+.ceuFundo .anel{fill:none;stroke:var(--border);stroke-width:.25}
+.ceuFundo .anel.lendario{stroke:var(--r-lendario);stroke-dasharray:1 1}
+.ceuFundo .raio{stroke:var(--border);stroke-width:.2}
+.ceuFundo text{fill:var(--text-muted);font:500 1.9px Inter,sans-serif;text-anchor:middle;dominant-baseline:middle}
+.ceuFundo .const{fill:none;stroke:var(--egg);stroke-width:.25;opacity:.55}
+.ceuEstrelas{position:absolute;inset:0}
+.estrela{position:absolute;left:50%;top:50%;width:30px;height:30px;padding:0;margin:-15px 0 0 -15px;border:0;border-radius:50%;background:transparent;cursor:pointer;transition:left 400ms var(--ease),top 400ms var(--ease),transform var(--dur-fast) var(--ease),opacity var(--dur-fast)}
+.estrela canvas{display:block;width:100%;height:100%;border-radius:50%;background:var(--tela)}
+.estrela.lendario canvas{box-shadow:0 0 0 1.5px var(--r-lendario)}
+.estrela.fixo canvas{box-shadow:0 0 0 1.5px var(--egg)}
+.estrela.apagada{opacity:.12}
+.estrela[aria-pressed=true]{z-index:2;transform:scale(2.2)}
+.ceuVazio{position:absolute;inset:40% 15% auto;text-align:center}
+.ceuCartao{display:flex;gap:14px;align-items:center;margin:12px 0 0;padding:12px;border:1px solid var(--border);border-radius:var(--radius-module);background:var(--surface-2)}
+.ceuCartao[hidden]{display:none}
+.ceuCartao canvas{width:96px;height:96px;flex:none;border-radius:50%;background:var(--tela)}
+.ceuCod{font:600 15px var(--mono)}
+.ceuCartao .h{margin:2px 0 8px}
+.ceuTab{margin-top:12px}
 .dlg{max-width:420px;padding:20px;background:var(--surface);color:var(--text);border:1px solid var(--border-strong);border-radius:12px}
 .dlg::backdrop{background:color-mix(in srgb,var(--bg) 70%,transparent)}
 .dlg input{width:100%;margin-bottom:16px}
@@ -345,7 +391,8 @@ input.sw::before{content:'';position:absolute;top:2px;left:2px;width:12px;height
 @layer estados{
 /* hover é extra: só onde existe mouse ou caneta pairando (DESIGN.md seção 5) */
 @media(hover:hover){
-.escolha:hover,.pose:hover,.mat:hover,.chipBtn:hover,.fRow:hover,.menuItem:hover{background:var(--surface-2);color:var(--text)}
+.escolha:hover,.pose:hover,.mat:hover,.chipBtn:hover,.fRow:hover,.menuItem:hover,.histLista button:hover,.palLista li:hover{background:var(--surface-2);color:var(--text)}
+.estrela:hover{z-index:3;transform:scale(2.2)}
 .escolha:hover{border-color:var(--text-muted)}
 .tr:not([aria-current=true]):hover{background:var(--surface-2);color:var(--text)}
 .voltar:hover{background:var(--surface-2)}
@@ -387,6 +434,7 @@ input.sw:checked::before{transform:translateX(14px);background:var(--accent)}
 .app.modoFormas .poses{gap:4px}
 .app.modoFormas .pose{padding:0 9px;font-size:12px}
 @media(max-width:1280px){.ctxBar{gap:6px 10px}}
+@media(max-width:767.98px){.buscarBtn span{display:none}}
 @media(max-width:767.98px),(max-width:1279.98px) and (orientation:portrait){.pose{padding:0 10px;font-size:13px}.mini{justify-content:center}
  /* trilho como barra no topo: ferramentas da parte na mesma linha */
  .tr{min-width:64px}
@@ -405,6 +453,9 @@ input.sw:checked::before{transform:translateX(14px);background:var(--accent)}
  input[type=range]::-webkit-slider-thumb{width:18px;height:18px}
  .sl .dot{width:44px;height:44px;padding:13px;background-clip:content-box}
  :root{--fs-meta:12px}
+ .histLista button,.palLista li{min-height:44px}
+ /* a estrela continua pequena; o alvo cresce com borda transparente */
+ .estrela{width:44px;height:44px;margin:-22px 0 0 -22px;border:7px solid transparent}
  .lockL,label:has(>input[type=checkbox]){display:inline-flex;align-items:center;min-height:44px;min-width:44px}
  /* a chave liga/desliga ganha 8 px de borda transparente: trilho igual, alvo de 44 px */
  input.sw{width:56px;height:44px;border:8px solid transparent;background-clip:padding-box;box-shadow:inset 0 0 0 1px var(--border-strong)}
@@ -425,28 +476,41 @@ input.sw:checked::before{transform:translateX(14px);background:var(--accent)}
 <div class="barra"><div class="barraIn">
   <button class="voltar" id="voltar" type="button" title="Voltar (Esc)" hidden><svg viewBox="0 0 20 20" width="20" height="20" aria-hidden="true"><path d="M12.5 4.5 7 10l5.5 5.5" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>Voltar</button>
   <nav class="migalhas" id="migalhas" aria-label="Onde você está"></nav>
-  <h1 class="marca" id="marca">Nebulosa <span class="versao" id="versao" title="Versão do editor">v0.10.1</span></h1>
+  <h1 class="marca" id="marca">Nebulosa <span class="versao" id="versao" title="Versão do editor">v0.11.0</span></h1>
   <span class="barraVao"></span>
   <span class="salvo" id="salvo" role="status" aria-live="polite"><i aria-hidden="true"></i><span id="salvoTxt">Sem mudanças</span></span>
   <span class="ferBar" id="ferBar" hidden>
     <button class="btn ghost sm" id="undo" title="Desfazer (Ctrl+Z)" disabled>Desfazer</button>
     <button class="btn ghost sm" id="redo" title="Refazer (Ctrl+Shift+Z)" disabled>Refazer</button>
+    <button class="btn ghost sm" id="histBtn" type="button" popovertarget="histPop" title="Histórico de mudanças">Histórico</button>
     <button class="btn ghost sm" id="pronto" type="button" title="Pronto: volta um nível (a edição já está guardada)">Pronto</button>
   </span>
+  <button class="btn ghost sm buscarBtn" id="buscar" type="button" aria-label="Buscar (Ctrl+K)" title="Buscar ação, tela, forma ou gene (Ctrl+K)"><svg viewBox="0 0 20 20" width="18" height="18" aria-hidden="true"><circle cx="8.5" cy="8.5" r="5" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="m12.5 12.5 4 4" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg><span>Buscar</span></button>
   <button class="btn ghost sm maisBtn" id="mais" type="button" popovertarget="menuMais" aria-label="Mais opções" title="Mais opções">⋯</button>
   <div class="menu" id="menuMais" popover>
     <button class="menuItem" id="openFile" type="button" title="Abrir save (Ctrl+O)">Abrir save</button>
     <button class="menuItem" id="saveFile" type="button" title="Salvar save (Ctrl+S)">Salvar save</button>
     <button class="menuItem" id="menuExportar" type="button">Regras e exportar espécie</button>
-    <button class="menuItem" id="menuAtalhos" type="button" popovertarget="atalhos">Atalhos</button>
+    <button class="menuItem" id="menuHist" type="button" popovertarget="histPop">Histórico de mudanças</button>
+    <button class="menuItem" id="menuAtalhos" type="button" popovertarget="atalhos" title="Atalhos (?)">Atalhos</button>
     <button class="menuItem perigo" id="menuRestaurar" type="button">Restaurar espécie padrão</button>
   </div>
   <input type="file" id="openFileIn" accept=".json,application/json" hidden>
 </div></div>
 <div class="menu atalhos" id="atalhos" popover>
   <h2 class="modT">Atalhos</h2>
-  <dl class="tem"><dt>N</dt><dd>Sortear rosto</dd><dt>B</dt><dd>Sortear corpo</dd><dt>1 a 4</dt><dd>Olhos, Pupilas, Boca, Bochechas</dd><dt>G</dt><dd>Céu (de novo: Início)</dd><dt>Esc</dt><dd>Voltar um nível</dd><dt>F</dt><dd>Esconder tudo menos o bicho</dd><dt>Ctrl+S</dt><dd>Salvar save</dd><dt>Ctrl+O</dt><dd>Abrir save</dd><dt>Ctrl+Z</dt><dd>Desfazer (Ctrl+Shift+Z refaz)</dd><dt>\</dt><dd>Segurar: antes e depois da emoção</dd></dl>
+  <dl class="tem" id="atalhosLista"></dl>
 </div>
+<div class="menu hist" id="histPop" popover>
+  <h2 class="modT">Histórico de mudanças</h2>
+  <p class="h" id="histDica">Toque numa mudança para voltar até antes dela. As últimas 50 ficam aqui enquanto a página estiver aberta.</p>
+  <ol class="histLista" id="histLista"></ol>
+</div>
+<dialog class="dlg paleta" id="paleta" aria-label="Buscar">
+  <input type="search" id="palBusca" role="combobox" aria-expanded="true" aria-controls="palLista" aria-autocomplete="list" aria-label="Buscar ação, tela, forma, emoção ou gene" placeholder="Buscar ação, tela, forma, emoção ou gene" autocomplete="off" spellcheck="false">
+  <ul class="palLista" id="palLista" role="listbox" aria-label="Resultados"></ul>
+  <p class="h" id="palVazio" hidden>Nada com esse nome. <button class="btn ghost sm" id="palLimpar" type="button">Limpar busca</button></p>
+</dialog>
 <dialog class="dlg" id="dlgRestaurar" aria-labelledby="dlgRestT">
   <h2 class="nivelT" id="dlgRestT">Restaurar espécie padrão?</h2>
   <p class="h">Volta formas, emoções, raridades e arquétipos ao padrão do editor. Dá para desfazer com Ctrl+Z enquanto a página estiver aberta. Para confirmar, escreva <b>restaurar</b>.</p>
@@ -477,6 +541,7 @@ input.sw:checked::before{transform:translateX(14px);background:var(--accent)}
       <button class="btn" id="roll" type="button" title="Sortear rosto (N)">Sortear rosto <kbd>N</kbd></button>
       <button class="btn ghost" id="rollCorpo" type="button" title="Sortear corpo (B)">Sortear corpo <kbd>B</kbd></button>
       <button class="btn ghost" id="shakeBtn" type="button">Chacoalhar!</button>
+      <button class="btn ghost sm travas" id="travas" type="button" hidden></button>
     </div>
     <div class="gaveta" id="gaveta">
       <div class="gavTop"><b class="emoChip" id="poseName">Neutro</b><span class="gavTxt" id="emoTxt">Escolha uma emoção para gravar mudanças nela</span></div>
@@ -590,7 +655,7 @@ input.sw:checked::before{transform:translateX(14px);background:var(--accent)}
         <h3 class="modT">Na espécie</h3>
         <p class="h" id="parteEspH"></p>
         <ul class="parteEsp" id="parteEsp"></ul>
-        <div class="row-btns"><button class="btn ghost sm" id="pTrocar" type="button">Trocar forma</button></div>
+        <div class="row-btns"><button class="btn ghost sm" id="pTrocar" type="button">Trocar forma</button><button class="btn ghost sm" id="pTravar" type="button" aria-pressed="false" title="Sortear rosto passa a procurar um DNA real com esta mesma forma">Travar no sorteio</button></div>
       </div>
       <div class="grp" id="parteBoch">
         <h2>Na tela</h2>
@@ -781,18 +846,24 @@ input.sw:checked::before{transform:translateX(14px);background:var(--accent)}
     <div data-mode="galeria" hidden>
       <div class="grp">
         <h2>A série está equilibrada?</h2>
-        <p class="h">Gera DNAs com a edição escolhida e compara com a tabela publicada (traço amarelo).</p>
+        <p class="h">Cada estrela é um rosto do lote. Perto do meio fica o mais raro; o setor mostra um gene. Um setor vazio ou um meio lotado aparece na hora.</p>
         <div class="row-btns">
           <button class="btn ghost sm" data-n="50">Gerar 50</button>
           <button class="btn ghost sm" data-n="100">Gerar 100</button>
           <button class="btn ghost sm" data-n="1000">Gerar 1.000</button>
           <label class="mini" style="margin:0"><input type="checkbox" id="galAll" checked> Todas as cores de case</label>
         </div>
-        <div class="dist" id="dist2" style="margin-top:14px"></div>
-      </div>
-      <div class="grp">
-        <h2 id="galTitle">Rostos</h2>
-        <div class="thumbs" id="thumbs"></div>
+        <div class="ceuCtl">
+          <div class="seg tres" id="galVista" role="group" aria-label="Vista do lote"><button data-gv="ceu" aria-pressed="true">Céu</button><button data-gv="grade" aria-pressed="false">Grade</button><button data-gv="tabela" aria-pressed="false">Tabela</button></div>
+          <div><label class="sm" for="ceuEixos">Eixos</label><select id="ceuEixos"><option value="olho">Raridade e olho</option><option value="cor">Raridade e cor</option><option value="boca">Arquétipo e boca</option></select></div>
+          <div><label class="sm" for="ceuAcender">Acender</label><select id="ceuAcender"><option value="">Todos</option></select></div>
+        </div>
+        <h3 class="modT" id="galTitle">Nenhum lote ainda</h3>
+        <p class="h" id="ceuLegenda"></p>
+        <div class="ceuMapa" id="ceuMapa" data-gvp="ceu"><svg class="ceuFundo" id="ceuFundo" viewBox="0 0 100 100" aria-hidden="true"></svg><div class="ceuEstrelas" id="ceuEstrelas" role="group" aria-label="Rostos do lote"></div><p class="h ceuVazio" id="ceuVazio">Gere um lote para acender o céu. Os favoritos aparecem como constelação.</p></div>
+        <div class="ceuCartao" id="ceuCartao" hidden><canvas id="ceuCv" width="96" height="96"></canvas><div><b class="ceuCod" id="ceuCod"></b><p class="h" id="ceuInfo"></p><div class="row-btns"><button class="btn ghost sm" id="ceuAbrir" type="button">Abrir este bicho</button><button class="btn ghost sm" id="ceuFixar" type="button">Fixar nos favoritos</button></div></div></div>
+        <div class="thumbs" id="thumbs" data-gvp="grade" hidden></div>
+        <div data-gvp="tabela" hidden><div class="dist" id="dist2"></div><div class="scroll"><table class="ceuTab" id="ceuTab"></table></div></div>
       </div>
       <div class="grp">
         <h2>Arquivo de rostos</h2>
@@ -1264,11 +1335,12 @@ class Face{
 const st={mode:'criar',hex:'3F9C21E7',from:'',arch:'equilibrado',ed:'petg',locks:{},lockVals:{},explore:null,ph:null,g:null,editPose:'feliz'};
 const main=new Face(true);
 let time=0,last=performance.now(),mouse={x:0,y:0,t:-9},editT=-9;
+// cada passo guarda a espécie de antes e o nome da mudança (para o histórico visível)
 const hist=[],fut=[];
-function snapshotSp(){hist.push(JSON.stringify(SP));if(hist.length>50)hist.shift();fut.length=0;updUndo();agendarSalvo()}
-function updUndo(){$('#undo').disabled=!hist.length;$('#redo').disabled=!fut.length}
-function undo(){if(!hist.length)return;fut.push(JSON.stringify(SP));SP=JSON.parse(hist.pop());afterSpChange(true);updUndo()}
-function redo(){if(!fut.length)return;hist.push(JSON.stringify(SP));SP=JSON.parse(fut.pop());afterSpChange(true);updUndo()}
+function snapshotSp(rot){hist.push({sp:JSON.stringify(SP),rot:rot||rotuloAcao(),tela:nomeTela(),t:Date.now()});if(hist.length>50)hist.shift();fut.length=0;updUndo();agendarSalvo()}
+function updUndo(){$('#undo').disabled=!hist.length;$('#redo').disabled=!fut.length;if($('#histPop').matches(':popover-open'))renderHist()}
+function undo(){if(!hist.length)return;const h=hist.pop();fut.push({...h,sp:JSON.stringify(SP)});SP=JSON.parse(h.sp);afterSpChange(true);updUndo()}
+function redo(){if(!fut.length)return;const h=fut.pop();hist.push({...h,sp:JSON.stringify(SP)});SP=JSON.parse(h.sp);afterSpChange(true);updUndo()}
 
 function currentGenome(){
  const g=st.explore||genome(st.hex,SP);
@@ -1278,12 +1350,127 @@ function currentGenome(){
 function rebuild(){
  st.g=currentGenome();st.ph=phenotype(st.g,st.arch,st.ed,SP);
  document.documentElement.style.setProperty('--case',SP.arquetipos[st.arch].cs);
- const modified=st.explore||Object.values(st.locks).some(Boolean);
+ const modified=st.explore||travaMuda();
  $('#stCode').textContent=st.explore?'explorando fora do DNA':fmtCode(st.hex)+(modified?' (modificado)':'');
- renderFicha();renderGenome();
+ renderFicha();renderGenome();renderTravas();
  if(st.mode==='especie')$('#spJson').value=JSON.stringify(SP,null,1);
  if(st.mode==='sim')renderSim();
 }
+
+/* ================= EXTRAS (0.11.0): travas, histórico, atalhos, paleta e Céu ================= */
+// travar uma parte: o sorteio procura um DNA real que nasça com a mesma forma (nada no motor muda)
+const TRAVA_GENE={olho:'f.eyeShape',pupila:'f.pupilShape',boca:'f.mouthShape',bochecha:'f.cheekShape',contorno:'f.contour',terceiro:'r.terceiro'};
+const GENE_PARTE=Object.fromEntries(Object.entries(TRAVA_GENE).map(([p,k])=>[k,p])),TRAVA_TENTATIVAS=4000;
+function assinaturaGene(ph,k){const p=GENE_PARTE[k];if(!p)return null;if(p==='terceiro')return String(!!ph.rare.terceiro);if(p==='contorno')return ph.cat.contour;return ph[SLOT_PH[p]]||ph.cat[PARTE_CAT[p]]}
+function travaMuda(){const tr=Object.keys(st.locks).filter(k=>st.locks[k]&&st.lockVals[k]!=null);if(!tr.length)return false;const g=genome(st.hex,SP);return tr.some(k=>st.lockVals[k]!==g[k])}
+const nomeTrava=k=>GENE_PARTE[k]?PARTE_NOME[GENE_PARTE[k]]:geneLabel(k)[1];
+function renderTravas(){const tr=Object.keys(st.locks).filter(k=>st.locks[k]),b=$('#travas');b.hidden=!tr.length;if(!tr.length)return;
+ b.textContent=tr.length===1?'Soltar trava de '+nomeTrava(tr[0]):`Soltar ${tr.length} travas`;b.title='Travado no sorteio: '+tr.map(nomeTrava).join(', ')}
+$('#pTravar').addEventListener('click',()=>{const k=TRAVA_GENE[st.parte];if(!k)return;st.locks[k]=!st.locks[k];if(st.locks[k])st.lockVals[k]=st.g[k];rebuild();renderParte();
+ toast(st.locks[k]?`${PARTE_NOME[st.parte]} travados: Sortear rosto mantém esta forma.`:`${PARTE_NOME[st.parte]} soltos no sorteio.`)});
+$('#travas').addEventListener('click',()=>{const L={...st.locks},V={...st.lockVals};st.locks={};rebuild();if(st.mode==='parte')renderParte();
+ toast('Travas soltas.','Desfazer',()=>{st.locks=L;st.lockVals=V;rebuild();if(st.mode==='parte')renderParte()})});
+
+// histórico: o nome da mudança vem do controle que a pessoa estava usando
+const nomeTela=()=>NOMES[(rotaAtual||'/').split('/').filter(Boolean).pop()]||'Início';
+function rotuloAcao(){const a=document.activeElement;let t='';
+ if(a&&a!==document.body&&!a.matches('.app,canvas'))t=a.getAttribute('aria-label')||(a.labels&&a.labels[0]?a.labels[0].textContent:'')||a.title||a.textContent||'';
+ t=t.replace(/\s+/g,' ').replace(/\s*\(.*?\)\s*/g,' ').replace(/[\d.,%+−-]+\s*$/,'').trim();
+ return(t.length>40?t.slice(0,39)+'…':t)||'Mudança em '+nomeTela()}
+function renderHist(){const ago=t=>{const m=Math.round((Date.now()-t)/60000);return m<1?'agora há pouco':m<60?`há ${m} min`:`há ${Math.round(m/60)} h`};
+ const item=(h,n,cls)=>`<li${cls?` class="${cls}"`:''}><button type="button" data-h="${n}">${esc(h.rot)}<small>${esc(h.tela||'')}, ${ago(h.t)}</small></button></li>`;
+ $('#histLista').innerHTML=fut.map((h,i)=>item(h,-(fut.length-i),'desfeito')).join('')+`<li class="agora" aria-current="true">${hist.length||fut.length?'Agora':'Nenhuma mudança ainda'}</li>`+hist.map((h,i)=>item(h,hist.length-i)).reverse().join('')}
+$('#histPop').addEventListener('toggle',e=>{if(e.newState==='open')renderHist()});
+$('#histLista').addEventListener('click',e=>{const b=e.target.closest('[data-h]');if(!b)return;const n=+b.dataset.h;for(let i=0;i<Math.abs(n);i++)n>0?undo():redo();renderHist()});
+
+// atalhos: uma lista só, que gera o painel (tecla ?) e as dicas da paleta
+const ATALHOS=[['N','Sortear rosto'],['B','Sortear corpo'],['R','Explorar fora do DNA'],['1 a 4','Olhos, Pupilas, Boca, Bochechas'],['G','Céu (de novo: Início)'],['F','Esconder tudo menos o bicho'],['Espaço','Vida própria: ligar ou desligar'],['Esc','Voltar um nível'],
+ ['Ctrl+K','Buscar ação, tela, forma ou gene'],['?','Atalhos'],['Ctrl+S','Salvar save'],['Ctrl+O','Abrir save'],['Ctrl+Z','Desfazer'],['Ctrl+Shift+Z','Refazer'],['\\','Segurar: antes e depois da emoção'],['V P + − C R S','Ferramentas do editor de formas'],['/','Buscar forma no editor de formas']];
+const TECLA=Object.fromEntries(ATALHOS.map(([k,d])=>[d,k]));
+$('#atalhosLista').innerHTML=ATALHOS.map(([k,d])=>`<dt><kbd>${esc(k)}</kbd></dt><dd>${esc(d)}</dd>`).join('');
+
+// paleta de comandos (Ctrl+K): telas, ações, formas, emoções e genes num lugar só
+const semAcento=s=>s.normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase();
+function comandos(){const C=[],add=(g,n,d,f,k)=>C.push({g,n,d,f,k:k||TECLA[n],busca:semAcento(n+' '+d+' '+g)});
+ const ir=(r,d)=>{const s=r.split('/').filter(Boolean);add('Ir para',s.length?NOMES[s[s.length-1]]:'Início',d||'Ir para',()=>irRota(r))};
+ add('Ação','Sortear rosto','Ação',roll);add('Ação','Sortear corpo','Ação',()=>$('#rollCorpo').click());
+ ir('/');for(const g of['rosto','corpo','jeito','ceu','testar','especie'])ir('/'+g);
+ for(const[r,p]of Object.entries(ROTA_PARTE)){ir('/rosto/'+r,'Rosto');for(const f of fersDaParte(p))add('Ir para',`${PARTE_NOME[p]}: ${NOMES[f]}`,'Rosto',()=>irRota(`/rosto/${r}/${f}`))}
+ ir('/corpo/case','Corpo');ir('/corpo/material','Corpo');ir('/jeito/personalidade','Jeito de ser');ir('/jeito/emocoes','Jeito de ser');
+ add('Ação','Explorar fora do DNA','Ação',explore);add('Ação','Desfazer','Ação',undo);add('Ação','Refazer','Ação',redo);add('Ação','Histórico de mudanças','Ação',()=>$('#histPop').showPopover());
+ add('Ação','Salvar save','Ação',()=>$('#saveFile').click());add('Ação','Abrir save','Ação',()=>$('#openFileIn').click());add('Ação','Atalhos','Ação',()=>$('#atalhos').showPopover());
+ add('Ação','Esconder tudo menos o bicho','Ação',()=>document.body.classList.add('foco'));add('Ação','Restaurar espécie padrão','Ação',()=>$('#menuRestaurar').click());
+ if(Object.values(st.locks).some(Boolean))add('Ação','Soltar travas','Ação',()=>$('#travas').click());
+ for(const[id,f]of Object.entries(SP.formas))if(PARTE_ROTA[f.tipo])add('Forma',f.nome,'Forma de '+PARTE_NOME[f.tipo].toLowerCase(),()=>{irRota(`/rosto/${PARTE_ROTA[f.tipo]}/forma`);renderShapeList();selecionarForma('draw',id)});
+ for(const[k,p]of Object.entries(SP.poses))add('Emoção',p.nome,'Emoção',()=>{NAV.emo=k;guardarNav();irRota('/jeito/emocoes');setPose(k,true)});
+ for(const k of Object.keys(st.g)){const[L,nm]=geneLabel(k);add('Gene',nm,'Gene de '+L,()=>{irRota('/');requestAnimationFrame(()=>{const el=$(`#genome input[data-k="${k}"]`);if(!el)return;el.closest('details').open=true;el.closest('tr').scrollIntoView({block:'center'});el.focus()})})}
+ return C}
+const PAL={C:[],vis:[],sel:0};
+function abrirPaleta(){const d=$('#paleta');if(d.open)return;for(const p of $$(':popover-open'))p.hidePopover();PAL.C=comandos();$('#palBusca').value='';renderPaleta();d.showModal();$('#palBusca').focus()}
+function renderPaleta(){const q=semAcento($('#palBusca').value.trim()),w=q.split(/\s+/).filter(Boolean);
+ let v=w.length?PAL.C.filter(c=>w.every(x=>c.busca.includes(x))):PAL.C.filter(c=>c.g==='Ação'||c.g==='Ir para');
+ if(w.length)v=[...v.filter(c=>semAcento(c.n).startsWith(q)),...v.filter(c=>!semAcento(c.n).startsWith(q))];
+ PAL.vis=v.slice(0,60);
+ $('#palLista').innerHTML=PAL.vis.map((c,i)=>`<li role="option" id="pal-${i}" data-i="${i}" aria-selected="false"><span class="palN">${esc(c.n)}</span><span class="palD">${esc(c.d)}</span>${c.k?`<kbd>${esc(c.k)}</kbd>`:''}</li>`).join('');
+ $('#palVazio').hidden=PAL.vis.length>0;marcarPal(0)}
+function marcarPal(i){const L=$$('#palLista li');if(!L.length){PAL.sel=0;$('#palBusca').removeAttribute('aria-activedescendant');return}
+ PAL.sel=(i+L.length)%L.length;L.forEach((li,j)=>li.setAttribute('aria-selected',j===PAL.sel));L[PAL.sel].scrollIntoView({block:'nearest'});$('#palBusca').setAttribute('aria-activedescendant','pal-'+PAL.sel)}
+function rodarPal(i){const c=PAL.vis[i];if(!c)return;$('#paleta').close();c.f()}
+$('#palBusca').addEventListener('input',renderPaleta);
+$('#palBusca').addEventListener('keydown',e=>{if(e.key==='ArrowDown'||e.key==='ArrowUp'){e.preventDefault();marcarPal(PAL.sel+(e.key==='ArrowDown'?1:-1))}else if(e.key==='Enter'){e.preventDefault();rodarPal(PAL.sel)}else if(e.key==='Escape'){e.preventDefault();$('#paleta').close()}});
+$('#palLista').addEventListener('click',e=>{const li=e.target.closest('li');if(li)rodarPal(+li.dataset.i)});
+$('#palLimpar').addEventListener('click',()=>{$('#palBusca').value='';renderPaleta();$('#palBusca').focus()});
+$('#paleta').addEventListener('click',e=>{if(e.target===e.currentTarget)e.currentTarget.close()}); // clique fora fecha
+$('#buscar').addEventListener('click',abrirPaleta);
+
+// Galeria Céu: anel = raridade (ou arquétipo), setor = um gene; favoritos viram constelação
+const CEU={todos:[],sel:null},CEU_MAX=300,COR_NOMES=['vermelho','laranja','amarelo','verde','ciano','azul','roxo','rosa'];
+function hueDe(hex){const n=parseInt(hex.slice(1),16),r=(n>>16&255)/255,g=(n>>8&255)/255,b=(n&255)/255,M=Math.max(r,g,b),d=M-Math.min(r,g,b);if(!d)return 0;const h=M===r?((g-b)/d)%6:M===g?(b-r)/d+2:(r-g)/d+4;return(h*60+360)%360}
+const corDe=ph=>COR_NOMES[Math.floor(((hueDe(ph.col.fav)+22.5)%360)/45)];
+function formaNome(ph,sl){const id=ph[SLOT_PH[sl]];return id&&SP.formas[id]?SP.formas[id].nome:ph.cat[PARTE_CAT[sl]]}
+const frac=s=>hash32(s)/4294967296;
+function eixosCeu(){const e=$('#ceuEixos').value,arcs=Object.keys(SP.arquetipos),rar={anel:x=>TIERS.length-1-TIER_I[x.ph.tier],aneis:TIERS.map(t=>TIER_NOME[t]).reverse()};
+ if(e==='cor')return{...rar,setor:x=>corDe(x.ph),setores:COR_NOMES,nome:'Cor favorita'};
+ const sl=e==='boca'?'boca':'olho',base={setor:x=>formaNome(x.ph,sl),setores:formasDaParte(sl).filter(i=>i.on).map(i=>i.name),nome:sl==='boca'?'Forma da boca':'Forma do olho'};
+ return e==='boca'?{...base,anel:x=>Math.max(0,arcs.indexOf(x.arch)),aneis:arcs.map(a=>SP.arquetipos[a].nome)}:{...rar,...base}}
+function renderCeu(novo){const E=eixosCeu(),fx=favs.map(f=>({...f,fixo:true,ph:phenotype(genome(f.hex,SP),f.arch,f.ed,SP)}));
+ // setores: as cores sempre; formas só as que saíram (a espécie tem muitas), e as que faltaram viram uma frase
+ const todos=[...gal.list.slice(0,CEU_MAX),...fx],tem=new Set(todos.map(E.setor)),fixos=E.nome==='Cor favorita';
+ const setores=E.setores.filter(s=>fixos||tem.has(s));for(const s of tem)if(!setores.includes(s))setores.push(s);
+ // com muitos setores os nomes encurtam, para não encostarem uns nos outros nem saírem da borda
+ const S=setores.length||1,lim=S>16?10:S>10?14:18,curto=s=>s.length>lim?s.slice(0,lim-1)+'…':s;
+ const faltam=fixos||!gal.list.length?[]:E.setores.filter(s=>!tem.has(s));
+ const N=E.aneis.length,R=k=>.06+k*(.74/N),ang=j=>(-90+j*360/S)*Math.PI/180,P=(r,a)=>[50+r*50*Math.cos(a),50+r*50*Math.sin(a)];
+ const pos=x=>P(R(E.anel(x)+.15+.7*frac(x.hex+'r')),ang(setores.indexOf(E.setor(x))+.12+.76*frac(x.hex+'a')));
+ // fundo: anéis, raios dos setores, nomes dos setores e a constelação
+ let svg='';for(let k=1;k<=N;k++)svg+=`<circle class="anel${k===1&&$('#ceuEixos').value!=='boca'?' lendario':''}" cx="50" cy="50" r="${(R(k)*50).toFixed(2)}"/>`;
+ for(let j=0;j<setores.length;j++){const[a,b]=P(R(0),ang(j)),[c,d]=P(R(N),ang(j)),[tx,ty]=P(R(N)+.08,ang(j+.5));svg+=`<line class="raio" x1="${a.toFixed(2)}" y1="${b.toFixed(2)}" x2="${c.toFixed(2)}" y2="${d.toFixed(2)}"/><text x="${tx.toFixed(2)}" y="${ty.toFixed(2)}"><title>${esc(setores[j])}</title>${esc(curto(setores[j]))}</text>`}
+ if(fx.length>1)svg+=`<polyline class="const" points="${fx.slice().reverse().map(x=>pos(x).map(n=>n.toFixed(2)).join(',')).join(' ')}"/>`;
+ $('#ceuFundo').innerHTML=svg;
+ CEU.todos=todos;const box=$('#ceuEstrelas');
+ box.innerHTML=todos.map((x,i)=>`<button type="button" class="estrela ${x.ph.tier}${x.fixo?' fixo':''}" data-i="${i}" aria-pressed="false" aria-label="${esc(`${TIER_NOME[x.ph.tier]}, ${E.setor(x)}${x.fixo?', favorito':''}`)}"><canvas></canvas></button>`).join('');
+ const B=[...box.children];B.forEach((b,i)=>{const[x,y]=pos(todos[i]);b.dataset.x=x.toFixed(2);b.dataset.y=y.toFixed(2);if(!novo||RM){b.style.left=b.dataset.x+'%';b.style.top=b.dataset.y+'%'}});
+ if(novo&&!RM)requestAnimationFrame(()=>requestAnimationFrame(()=>B.forEach(b=>{b.style.left=b.dataset.x+'%';b.style.top=b.dataset.y+'%'})));
+ requestAnimationFrame(()=>B.forEach((b,i)=>thumb(b.querySelector('canvas'),todos[i].ph)));
+ const n=gal.list.length;$('#ceuVazio').hidden=todos.length>0;CEU.sel=null;$('#ceuCartao').hidden=true;
+ $('#galTitle').textContent=n?`${n.toLocaleString('pt-BR')} rostos da edição ${st.ed==='petg'?'PETG':'Resina'}${n>CEU_MAX?`; o céu mostra os primeiros ${CEU_MAX}`:''}`:'Nenhum lote ainda';
+ $('#ceuLegenda').textContent=`Do meio para fora: ${E.aneis.join(', ')}.${fx.length>1?' As linhas finas ligam os favoritos na ordem em que foram guardados.':''}${faltam.length?` ${faltam.length} ${faltam.length===1?'forma da espécie não saiu':'formas da espécie não saíram'} neste lote: ${faltam.slice(0,3).map(curto).join(', ')}${faltam.length>3?` e mais ${faltam.length-3} (veja a Tabela)`:''}.`:''}`;
+ const ac=$('#ceuAcender'),v=ac.value;ac.innerHTML='<option value="">Todos</option>'+setores.map(s=>`<option>${esc(s)}</option>`).join('');ac.value=setores.includes(v)?v:'';acender();
+ const linhas=[...setores,...faltam],cnt=linhas.map(s=>gal.list.filter(x=>E.setor(x)===s).length);
+ $('#ceuTab').innerHTML=n?`<thead><tr><th>${E.nome}</th><th class="n">Rostos</th><th class="n">Parte do lote</th></tr></thead><tbody>${linhas.map((s,j)=>`<tr><td>${esc(s)}</td><td class="n">${cnt[j]}</td><td class="n">${(cnt[j]/n*100).toFixed(1)}%</td></tr>`).join('')}</tbody>`:''}
+function acender(){const v=$('#ceuAcender').value,E=eixosCeu();$$('#ceuEstrelas .estrela').forEach(b=>b.classList.toggle('apagada',!!v&&E.setor(CEU.todos[+b.dataset.i])!==v))}
+function cartaoCeu(x){CEU.sel=x;$('#ceuCartao').hidden=false;thumb($('#ceuCv'),x.ph);$('#ceuCod').textContent=fmtCode(x.hex);
+ $('#ceuInfo').textContent=`${TIER_NOME[x.ph.tier]}, ${SP.arquetipos[x.arch]?SP.arquetipos[x.arch].nome:x.arch}, ${x.ed==='petg'?'PETG':'Resina'}. Olho ${formaNome(x.ph,'olho')}, boca ${formaNome(x.ph,'boca')}, cor ${corDe(x.ph)}.`;
+ const fixo=favs.some(f=>f.hex===x.hex&&f.arch===x.arch&&f.ed===x.ed);$('#ceuFixar').disabled=fixo;$('#ceuFixar').textContent=fixo?'Já está nos favoritos':'Fixar nos favoritos'}
+$('#ceuEstrelas').addEventListener('click',e=>{const b=e.target.closest('.estrela');if(!b)return;$$('#ceuEstrelas .estrela').forEach(o=>o.setAttribute('aria-pressed',o===b));cartaoCeu(CEU.todos[+b.dataset.i])});
+// passar o mouse: o rosto pisca uma vez
+$('#ceuEstrelas').addEventListener('mouseover',e=>{const b=e.target.closest('.estrela');if(!b||b.contains(e.relatedTarget)||RM)return;const x=CEU.todos[+b.dataset.i],cv=b.querySelector('canvas');
+ drawFace(cv.getContext('2d'),cv.width,x.ph.base,x.ph,0,.05,0,staticMorph(x.ph));setTimeout(()=>thumb(cv,x.ph),140)});
+$('#ceuAbrir').addEventListener('click',()=>{const x=CEU.sel;if(!x)return;openDna(x.hex,x.arch,x.ed);irRota('/')});
+$('#ceuFixar').addEventListener('click',()=>{const x=CEU.sel;if(!x)return;if(!favs.some(f=>f.hex===x.hex&&f.arch===x.arch&&f.ed===x.ed))favs.unshift({hex:x.hex,arch:x.arch,ed:x.ed});favs=favs.slice(0,24);saveFavs();renderFavs();
+ renderCeu(false);const i=CEU.todos.findIndex(o=>o.fixo&&o.hex===x.hex&&o.arch===x.arch);if(i>=0){$(`#ceuEstrelas [data-i="${i}"]`).setAttribute('aria-pressed','true');cartaoCeu(CEU.todos[i])}toast('Fixado nos favoritos.')});
+$('#ceuEixos').addEventListener('change',()=>renderCeu(true));$('#ceuAcender').addEventListener('change',acender);
+$('#galVista').addEventListener('click',e=>{const b=e.target.closest('[data-gv]');if(!b)return;const v=b.dataset.gv;$$('#galVista [data-gv]').forEach(o=>o.setAttribute('aria-pressed',o===b));$$('[data-gvp]').forEach(p=>p.hidden=p.dataset.gvp!==v);$('#ceuCartao').hidden=v!=='ceu'||!CEU.sel});
 
 /* ================= UI: comum ================= */
 $('#arch').innerHTML=Object.entries(SP.arquetipos).map(([k,a])=>`<option value="${k}">${esc(a.nome)}</option>`).join('');
@@ -1313,7 +1500,7 @@ function setMode(m){
  if(m==='corpo'){if(antes!=='corpo')vistaAntesCorpo=view;setView('chaveiro');renderBody()}
  else if(antes==='corpo'&&vistaAntesCorpo){setView(vistaAntesCorpo);vistaAntesCorpo=null} // sair de Case e cor devolve a vista de antes
  if(m==='formas'){renderShapeList();edAjustarVista(false);edDraw()}else PREVIEW_SHAPE=null;
- if(m==='galeria')arqRender(); // o lote de rostos só nasce ao clicar em "Gerar 48"
+ if(m==='galeria'){arqRender();renderCeu(false)} // o lote de rostos só nasce ao clicar em "Gerar"; os favoritos já aparecem no céu
  if(m!=='poses')TL.tocando=false;
  atualizarGaveta();
 }
@@ -1389,7 +1576,7 @@ function formasDaParte(sl){const ft=fTipo;fTipo=sl;try{return itensForma()}final
 function formaDoBicho(sl,L){const id=st.ph[SLOT_PH[sl]];return id&&SP.formas[id]?L.find(i=>i.kind==='draw'&&i.ref===id):L.find(i=>i.kind==='sys'&&i.name===st.ph.cat[PARTE_CAT[sl]])}
 function renderParte(){const sl=st.parte,ph=st.ph;if(!PARTE_NOME[sl])return;
  $('#parteT').textContent=PARTE_NOME[sl];
- $('#pTrocar').hidden=!temSlot(sl);$('#parteBoch').hidden=sl!=='bochecha';
+ $('#pTrocar').hidden=!temSlot(sl);$('#parteBoch').hidden=sl!=='bochecha';$('#pTravar').setAttribute('aria-pressed',!!st.locks[TRAVA_GENE[sl]]);
  if(!temSlot(sl)){// contorno e terceiro olho: não têm forma desenhada; mostram o traço e a chance na espécie
   const G=sl==='contorno'?SP.forma.find(x=>x.id==='contour'):null,R=sl==='terceiro'?SP.raridades.find(x=>x.id==='terceiro'):null;
   $('#parteTem').innerHTML=`<dl class="tem"><dt>${sl==='contorno'?'Contorno':'Terceiro olho'}</dt><dd>${esc(sl==='contorno'?ph.cat.contour:ph.rare.terceiro?'sim':'não')}</dd></dl>`;
@@ -1460,6 +1647,7 @@ addEventListener('keydown',e=>{
  if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='z'){e.preventDefault();e.shiftKey?redo():undo();return}
  if(e.target.matches('input,select,textarea')||e.ctrlKey||e.metaKey)return;
  if(e.defaultPrevented)return;
+ if(e.key==='?'){e.preventDefault();$('#atalhos').togglePopover();return}
  if(st.mode==='formas'){
   const T={v:'sel',p:'pen','+':'add','=':'add','-':'del',c:'conv',r:'rot'}[e.key.toLowerCase()];if(T&&!e.altKey){e.preventDefault();setTool(T);return}
   if(e.key.toLowerCase()==='s'&&!e.altKey){e.preventDefault();$('#fSimetria').click();return}
@@ -1485,10 +1673,17 @@ function applyInput(){
 }
 function randomMac(){return Array.from({length:6},()=>Math.floor(Math.random()*256).toString(16).toUpperCase().padStart(2,'0')).join(':')}
 function roll(){
- const locks=st.locks,vals=st.lockVals;
- if(Object.values(locks).some(Boolean)){const g=currentGenome();for(const k in locks)if(locks[k])vals[k]=g[k]}
- const mac=randomMac();st.hex=codeFromMac(mac,st.ed);st.explore=null;$('#code').value=fmtCode(st.hex);$('#codeErr').textContent='';
+ const locks=st.locks,vals=st.lockVals,tr=Object.keys(locks).filter(k=>locks[k]);
+ if(tr.length){const g=currentGenome();for(const k of tr)vals[k]=g[k]}
+ let hex=codeFromMac(randomMac(),st.ed),achou=!tr.length;
+ // com travas: procura um DNA real que já nasce com o que foi travado (o rosto continua batendo com o código)
+ if(tr.length){const alvo=Object.fromEntries(tr.map(k=>[k,assinaturaGene(st.ph,k)]));
+  for(let i=0;i<TRAVA_TENTATIVAS&&!achou;i++){const h=codeFromMac(randomMac(),st.ed),g=genome(h,SP);let ph=null;
+   achou=tr.every(k=>{if(alvo[k]==null)return Math.abs(g[k]-vals[k])<=10;ph=ph||phenotype(g,st.arch,st.ed,SP);return assinaturaGene(ph,k)===alvo[k]});
+   if(achou){hex=h;for(const k of tr)vals[k]=g[k]}}}
+ st.hex=hex;st.explore=null;$('#code').value=fmtCode(st.hex);$('#codeErr').textContent='';
  rebuild();arqSave([{hex:st.hex,arch:st.arch,ed:st.ed,tier:st.ph.tier,L:LUCK}]);nascer();
+ if(!achou)toast(`Nenhum DNA real com essas travas em ${TRAVA_TENTATIVAS.toLocaleString('pt-BR')} tentativas. O rosto usa os genes travados.`);
 }
 /* o nascimento: o único momento coreografado (DESIGN.md seção 7); com "reduzir movimento" o CSS desliga */
 function nascer(){const d=$('#device');d.classList.remove('nascendo');if(matchMedia('(prefers-reduced-motion: reduce)').matches)return;void d.offsetWidth;d.classList.add('nascendo')}
@@ -1511,7 +1706,7 @@ function renderFicha(){
  $('#fChips').innerHTML=chips.join('');
  const pd=k=>SP.personalidade.find(x=>x.id===k),n=k=>(ph.pers[k]-pd(k).min)/(pd(k).max-pd(k).min);
  $('#fBars').innerHTML=bar('Ritmo',(n('tempo')+n('restless'))/2,'calmo','elétrico')+bar('Apego',1-n('carencia'),'independente','grudento')+bar('Drama',(n('exag')+n('mola'))/2,'contido','dramático')+bar('Atenção',n('limiar'),'distraído','percebe de longe');
- $('#lockNote').textContent=Object.values(st.locks).some(Boolean)?'Genes travados: este rosto não corresponde exatamente ao código.':'';
+ $('#lockNote').textContent=travaMuda()?'Genes travados: este rosto não corresponde exatamente ao código.':'';
 }
 function geneLabel(k){const[t,id]=k.split('.');const L={f:'forma',p:'personalidade',c:'cor',r:'raridade'}[t];const d=(SP.forma.find(x=>x.id===id)||SP.personalidade.find(x=>x.id===id)||SP.raridades.find(x=>x.id===id));return[L,d?d.nome:id]}
 function renderGenome(){
@@ -1563,7 +1758,7 @@ $('#copySp').addEventListener('click',e=>copyText(e.target,JSON.stringify(SP,nul
 $('#saveFile').addEventListener('click',()=>{try{const d=new Date(),p=n=>String(n).padStart(2,'0');const nome=`nebulosa-save-${d.getFullYear()}${p(d.getMonth()+1)}${p(d.getDate())}-${p(d.getHours())}${p(d.getMinutes())}.json`;const b=new Blob([JSON.stringify(SP,null,1)],{type:'application/json'});const a=document.createElement('a');a.href=URL.createObjectURL(b);a.download=nome;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},500);$('#spErr').textContent='Save baixado: '+nome+'. Se nada baixou, use Copiar especie.json.';guardarSalvo(Date.now(),nome)}catch(_){$('#spErr').textContent='Este lugar não deixa baixar arquivos. Use Copiar especie.json.';avisoBarra('Não deu para baixar o save aqui. Use Copiar especie.json na aba Espécie.',true)}});
 $('#openFile').addEventListener('click',()=>$('#openFileIn').click());
 $('#openFileIn').addEventListener('change',async e=>{const f=e.target.files&&e.target.files[0];if(!f)return;try{const o=JSON.parse(await f.text());if(!o.forma||!o.poses||!o.arquetipos)throw 0;snapshotSp();SP=o;afterSpChange(true);$('#spErr').textContent='Save aberto: '+f.name;guardarSalvo(Date.now(),f.name)}catch(_){$('#spErr').textContent='Esse arquivo não é um save válido da Nebulosa.';avisoBarra('Não deu para abrir: o arquivo não é um save do Nebulosa. Escolha um .json exportado daqui.',true)}e.target.value=''});
-addEventListener('keydown',e=>{if(!(e.ctrlKey||e.metaKey)||e.altKey)return;const k=e.key.toLowerCase();if(k==='s'){e.preventDefault();$('#saveFile').click()}else if(k==='o'){e.preventDefault();$('#openFileIn').click()}});
+addEventListener('keydown',e=>{if(!(e.ctrlKey||e.metaKey)||e.altKey)return;const k=e.key.toLowerCase();if(k==='s'){e.preventDefault();$('#saveFile').click()}else if(k==='o'){e.preventDefault();$('#openFileIn').click()}else if(k==='k'){e.preventDefault();abrirPaleta()}});
 $('#importSp').addEventListener('click',()=>{const ta=$('#spJson');ta.readOnly=false;ta.focus();ta.select();$('#spErr').textContent='Cole o JSON aqui e clique de novo em Importar.';
  $('#importSp').onclick=()=>{try{const o=JSON.parse(ta.value);if(!o.forma||!o.poses||!o.arquetipos)throw 0;snapshotSp();SP=o;ta.readOnly=true;$('#spErr').textContent='';$('#importSp').onclick=null;afterSpChange(true)}catch(_){$('#spErr').textContent='Esse texto não é um especie.json válido.'}}});
 $('#resetSp').addEventListener('click',()=>{snapshotSp();SP=JSON.parse(JSON.stringify(SPECIES0));afterSpChange(true)});
@@ -1721,7 +1916,7 @@ $('#sDark').addEventListener('click',()=>{sim.dark=!sim.dark;simLog(sim.dark?'Lu
 $('#sHour').addEventListener('click',()=>{sim.min+=60;const p=restPose();simLog(`+1 hora → ${SP.poses[p].nome}`);clearTimeout(reactTimer);setPose(p);renderSim()});
 
 /* ================= GALERIA ================= */
-const gal={list:[]};
+const gal={list:[],lote:0};
 function expected(ed){const t={comum:0,incomum:0,raro:0,epico:0,lendario:0},n=20000;
  for(let i=0;i<n;i++){const hex=(Math.random()*4294967296>>>0).toString(16).toUpperCase().padStart(8,'0');t[phenotype(genome(hex,SP),'equilibrado',ed,SP).tier]++}
  for(const k in t)t[k]/=n;return t}
@@ -1752,13 +1947,13 @@ async function arqRender(){if(!$('#arqThumbs'))return;arqFilter();const V=ARQ.vi
 function arqGo(i){const V=ARQ.view;if(!V.length)return;ARQ.cur=clamp(i,0,V.length-1);const r=V[ARQ.cur];const pg=Math.floor(ARQ.cur/PAGE);openDna(r.hex,r.arch,r.ed,true);$('#arqNow').textContent=`${fmtCode(r.hex)}: ${SP.arquetipos[r.arch]?SP.arquetipos[r.arch].nome:r.arch}, ${r.ed==='petg'?'PETG':'Resina'}, ${TIER_NOME[r.tier]||''} (${ARQ.cur+1} de ${V.length})`;if(pg!==ARQ.page){ARQ.page=pg;arqRender()}else $$('#arqThumbs button').forEach(b=>b.setAttribute('aria-pressed',+b.dataset.i===ARQ.cur))}
 function runGallery(n){
  const keys=Object.keys(SP.arquetipos),all=$('#galAll').checked;
- gal.list=Array.from({length:n},()=>{const hex=codeFromMac(randomMac(),st.ed),arch=all?keys[Math.floor(Math.random()*keys.length)]:st.arch;return{hex,arch,ph:phenotype(genome(hex,SP),arch,st.ed,SP)}});
+ gal.list=Array.from({length:n},()=>{const hex=codeFromMac(randomMac(),st.ed),arch=all?keys[Math.floor(Math.random()*keys.length)]:st.arch;return{hex,arch,ed:st.ed,ph:phenotype(genome(hex,SP),arch,st.ed,SP)}});
+ gal.lote++;renderCeu(true);
  const cnt={};TIERS.forEach(t=>cnt[t]=0);gal.list.forEach(x=>cnt[x.ph.tier]++);
  const ex=expected(st.ed),mx=Math.max(...TIERS.map(t=>Math.max(cnt[t]/n,ex[t])));
  $('#dist2').innerHTML='<div class="r" style="color:var(--mute)"><span>Nível</span><span></span><span style="text-align:right">Saiu</span><span style="text-align:right">Tabela</span></div>'+TIERS.map(t=>`<div class="r"><span class="tier ${t}" style="justify-self:start">${TIER_NOME[t]}</span><span class="tr"><i style="width:${cnt[t]/n/mx*100}%"></i><b style="left:${ex[t]/mx*100}%"></b></span><span style="text-align:right;font-variant-numeric:tabular-nums">${(cnt[t]/n*100).toFixed(1)}%</span><span style="text-align:right;color:var(--mute);font-variant-numeric:tabular-nums">${(ex[t]*100).toFixed(1)}%</span></div>`).join('');
  arqSave(gal.list.map(x=>({hex:x.hex,arch:x.arch,ed:st.ed,tier:x.ph.tier,L:LUCK})));
  const shown=gal.list.slice(0,60);
- $('#galTitle').textContent=`Rostos (${shown.length} de ${n}, edição ${st.ed==='petg'?'PETG':'Resina'})`;
  $('#thumbs').innerHTML=shown.map((x,i)=>`<button data-i="${i}" title="${esc(fmtCode(x.hex))}"><canvas></canvas><span class="lab">${TIER_NOME[x.ph.tier]}</span></button>`).join('');
  requestAnimationFrame(()=>$$('#thumbs canvas').forEach((cv,i)=>thumb(cv,shown[i].ph)));
 }

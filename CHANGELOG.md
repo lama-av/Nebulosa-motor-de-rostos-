@@ -2,6 +2,18 @@
 
 Formato: [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/). Versões do motor em semver.
 
+## [0.11.0] — 2026-12-02
+
+Fase 7: extras do PDF. Nada no motor, no sorteio `G1`, no `SPECIES0` ou no formato do save mudou.
+
+### Adicionado
+- **Buscar (Ctrl+K)**: botão Buscar na barra de cima abre uma paleta com telas, ações, formas, emoções e genes. Digitar filtra (sem ligar para acento), setas escolhem, Enter abre, Esc fecha. Cada ação mostra a tecla de atalho dela.
+- **Painel de atalhos (tecla ?)**: a lista agora sai de uma tabela só no código, a mesma que dá as teclas da paleta, para nunca ficar desatualizada.
+- **Histórico de mudanças**: botão Histórico ao lado de Desfazer e Refazer (e no menu ⋯). Mostra as últimas 50 mudanças com nome ("Largura do olho"), tela e há quanto tempo; tocar numa volta até antes dela, e o que foi desfeito fica em cima, apagado, para refazer.
+- **Travar no sorteio**: na janela de uma parte (Olhos, Boca...), o botão "Travar no sorteio" faz Sortear rosto procurar um DNA real que já nasça com aquela forma (até 4.000 tentativas). O rosto continua batendo com o código; só se nenhum DNA servir ele usa os genes travados, com aviso. Um botão na doca mostra o que está travado e solta tudo (com Desfazer). As travas da tabela de genes também passaram a procurar um DNA real.
+- **Galeria Céu**: o lote vira um céu. Cada estrela é um rosto; o anel mostra a raridade (Lendário no meio, com anel dourado) e o setor mostra um gene. Eixos: raridade e olho, raridade e cor, arquétipo e boca. "Acender" deixa só quem tem um valor. Gerar outro lote faz os rostos saírem do meio (400 ms, desligado com reduzir movimento). Passar o mouse aumenta o rosto e ele pisca; tocar abre o cartão com o código, "Abrir este bicho" e "Fixar nos favoritos". Os favoritos aparecem no céu ligados por linhas finas, na ordem em que foram guardados. Três vistas no mesmo lugar: Céu, Grade e Tabela (com a contagem por setor, inclusive as formas que não saíram).
+- `verificar.mjs`: nova checagem "Extras" (paleta, atalhos, histórico, travar Boca em 5 sorteios com DNA real, Céu com cartão, constelação, acender e Tabela).
+
 ## [0.10.1] — 2026-12-01
 
 Ajuste da 6b pedido pelo Raphael: o layout vira o "modo Foco" do PDF, com o bicho no meio, ferramentas num trilho flutuante à esquerda e as opções numa janela flutuante à direita.
