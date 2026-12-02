@@ -2,6 +2,17 @@
 
 Formato: [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/). Versões do motor em semver.
 
+## [0.10.1] — 2026-12-01
+
+Ajuste da 6b pedido pelo Raphael: o layout vira o "modo Foco" do PDF, com o bicho no meio, ferramentas num trilho flutuante à esquerda e as opções numa janela flutuante à direita.
+
+### Alterado
+- **Sortear rosto** e **Sortear corpo** ficam sempre logo abaixo do bicho, em todas as telas (inclusive no editor de formas). Sortear rosto é a única estrela da tela; Pronto passou a ser botão com borda.
+- **Trilho flutuante à esquerda:** Início, Rosto, Corpo, Jeito de ser, Céu e Testar, cada um com ícone e nome. Quando uma parte do rosto está escolhida, aparecem embaixo as ferramentas dela: Forma, Cor, Efeitos e Animar.
+- **Janela flutuante à direita** com as opções da tela, título e botão Recolher; ela rola sozinha e o bicho continua parado no meio.
+- O Início mostra na janela a ficha do bicho (DNA, favoritos, genoma); o endereço `#/ficha` deixou de existir.
+- No celular e no tablet em pé, o trilho vira uma barra no topo e a janela fica abaixo do bicho.
+
 ## [0.10.0] — 2026-12-01
 
 Fase 6b: hierarquia e navegação. Substitui a navegação da 0.7.0: o editor abre no Início e vai aprofundando em Grupo, Parte e Ferramenta, sempre com Voltar.

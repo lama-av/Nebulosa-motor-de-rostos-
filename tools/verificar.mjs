@@ -29,24 +29,24 @@ const DNAS = [
   { codigo: 'AB-B072-B51C-4', arquetipo: 'curioso', edicao: 'resina', cobre: 'terceiro olho (lendário); efeito na boca e na bochecha' },
 ];
 // telas da fase 6b: endereço, nome na migalha, módulo e quantos botões estrela (amarelos) a tela pode ter
+// 0.10.1: "Sortear rosto" fica sempre junto do bicho e é a única estrela; o Céu não tem palco, então nenhuma
 const TELAS = [
-  { r: '/', nome: 'Início', m: 'inicio', estrelas: 1 },
-  { r: '/rosto', nome: 'Rosto', m: 'grupo', estrelas: 0 },
-  ...['olhos', 'pupilas', 'boca', 'bochechas', 'contorno', 'terceiro'].map(p => ({ r: '/rosto/' + p, nome: { olhos: 'Olhos', pupilas: 'Pupilas', boca: 'Boca', bochechas: 'Bochechas', contorno: 'Contorno', terceiro: 'Terceiro olho' }[p], m: 'parte', estrelas: 0 })),
+  { r: '/', nome: 'Início', m: 'criar', estrelas: 1 },
+  { r: '/rosto', nome: 'Rosto', m: 'grupo', estrelas: 1 },
+  ...['olhos', 'pupilas', 'boca', 'bochechas', 'contorno', 'terceiro'].map(p => ({ r: '/rosto/' + p, nome: { olhos: 'Olhos', pupilas: 'Pupilas', boca: 'Boca', bochechas: 'Bochechas', contorno: 'Contorno', terceiro: 'Terceiro olho' }[p], m: 'parte', estrelas: 1 })),
   { r: '/rosto/olhos/forma', nome: 'Forma', m: 'formas', estrelas: 1 },
   { r: '/rosto/olhos/cor', nome: 'Cor', m: 'poses', estrelas: 1 },
   { r: '/rosto/olhos/efeitos', nome: 'Efeitos', m: 'formas', estrelas: 1 },
   { r: '/rosto/olhos/animar', nome: 'Animar', m: 'poses', estrelas: 1 },
-  { r: '/corpo', nome: 'Corpo', m: 'grupo', estrelas: 0 },
+  { r: '/corpo', nome: 'Corpo', m: 'grupo', estrelas: 1 },
   { r: '/corpo/case', nome: 'Case e cor', m: 'corpo', estrelas: 1 },
   { r: '/corpo/material', nome: 'Material', m: 'corpo', estrelas: 1 },
-  { r: '/jeito', nome: 'Jeito de ser', m: 'grupo', estrelas: 0 },
-  { r: '/jeito/personalidade', nome: 'Personalidade', m: 'pers', estrelas: 0 },
+  { r: '/jeito', nome: 'Jeito de ser', m: 'grupo', estrelas: 1 },
+  { r: '/jeito/personalidade', nome: 'Personalidade', m: 'pers', estrelas: 1 },
   { r: '/jeito/emocoes', nome: 'Emoções', m: 'poses', estrelas: 1 },
   { r: '/ceu', nome: 'Céu', m: 'galeria', estrelas: 0 },
-  { r: '/ficha', nome: 'Ficha do bicho', m: 'criar', estrelas: 0 },
-  { r: '/especie', nome: 'Regras da espécie', m: 'especie', estrelas: 0 },
-  { r: '/testar', nome: 'Testar', m: 'sim', estrelas: 0 },
+  { r: '/especie', nome: 'Regras da espécie', m: 'especie', estrelas: 1 },
+  { r: '/testar', nome: 'Testar', m: 'sim', estrelas: 1 },
 ];
 // tablet alvo: XPPen Magic Drawing Pad (3:2). Até o Raphael medir, 1440×960 e 1080×720, deitado e em pé.
 const TAMANHOS = [{ w: 1440, h: 900 }, { w: 1024, h: 768 }, { w: 375, h: 812, toque: true }, { w: 768, h: 1024, toque: true },
@@ -633,9 +633,9 @@ async function checarNavegacao(browser, base) {
     const det = []; let ok = true;
     // ida pelos botões: Início → Rosto → Olhos → Forma
     const ida = [];
-    await page.click('.escolha[data-ir="/rosto"]'); await espera(); ida.push(await onde());
+    await page.click('#trilho [data-ir="/rosto"]'); await espera(); ida.push(await onde());
     await page.click('.escolha[data-ir="/rosto/olhos"]'); await espera(); ida.push(await onde());
-    await page.click('#parteFer [data-fer="forma"]'); await espera(); ida.push(await onde());
+    await page.click('#trFer [data-fer="forma"]'); await espera(); ida.push(await onde());
     const idaOk = ida.join(' ') === '#/rosto #/rosto/olhos #/rosto/olhos/forma'; if (!idaOk) ok = false;
     det.push(`ida pelos botões: ${ida.join(' → ')}${idaOk ? '' : ' — ERRADO'}`);
     // volta: botão Voltar, Esc e o voltar do navegador (o mesmo do gesto do Android)

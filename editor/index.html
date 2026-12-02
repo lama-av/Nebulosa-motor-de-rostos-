@@ -63,17 +63,23 @@ kbd{font:500 var(--fs-meta) Inter,sans-serif}
 .barra{position:sticky;top:0;z-index:10;background:var(--bg);border-bottom:1px solid var(--border)}
 .barraIn{display:flex;align-items:center;gap:8px;min-height:52px;width:100%;padding:4px max(3vw,16px)}
 .barraVao{flex:1}
-/* fase 6b: palco à esquerda, o nível (Início, Grupo, Parte ou Ferramenta) à direita */
-.app{display:grid;grid-template-columns:minmax(0,460px) minmax(320px,1fr);gap:clamp(16px,3vw,40px);width:100%;padding:20px max(3vw,16px) 48px;outline:none}
-.stage{position:sticky;top:68px;align-self:start}
-.app.ceu{grid-template-columns:minmax(0,1fr)}
+/* modo Foco (0.10.1): trilho flutuante à esquerda, o bicho no meio, a janela flutuante com as opções à direita */
+.app{display:grid;grid-template-columns:auto minmax(0,1fr) minmax(320px,400px);gap:clamp(16px,2.4vw,32px);width:100%;padding:20px max(3vw,16px) 48px;outline:none}
+.trilho{position:sticky;top:68px;align-self:start;display:flex;flex-direction:column;gap:4px;width:88px;padding:8px;background:var(--surface);border:1px solid var(--border);border-radius:16px}
+.stage{position:sticky;top:68px;align-self:start;min-width:0}
+.panel{display:grid;gap:12px;align-content:start;position:sticky;top:68px;align-self:start;max-height:calc(100dvh - 84px);overflow:auto;overscroll-behavior:contain;padding:0 2px 12px}
+.panel.recolhida{overflow:visible}
+.janelaCorpo{display:grid;gap:12px;align-content:start}
+.janelaCorpo[hidden]{display:none}
+.app.ceu{grid-template-columns:auto minmax(0,1fr)}
 .app.ceu>.stage{display:none}
+.app.ceu>.panel{max-height:none;overflow:visible;position:static}
 .device{width:min(100%,var(--dw,360px));margin:0 auto;aspect-ratio:var(--ar,.62);position:relative}
 .device.real{width:var(--realw)}
 .device canvas,.alvo{display:block;width:100%;height:100%;cursor:pointer;touch-action:manipulation}
 .alvo{position:absolute;inset:0;pointer-events:none;overflow:visible}
 /* palco: a tela redonda do toy (moldura preta incluída) recortada do canvas, com anel de 10 px em --egg */
-.device.palco{width:min(100%,var(--palco,432px));aspect-ratio:1;border-radius:50%;border:10px solid var(--egg);background:var(--tela);overflow:hidden}
+.device.palco{width:min(100%,var(--palco,432px),max(240px,calc(100dvh - 200px)));aspect-ratio:1;border-radius:50%;border:10px solid var(--egg);background:var(--tela);overflow:hidden}
 .device.palco canvas,.device.palco .alvo{position:absolute;width:139.1667%;height:139.1667%;left:-19.5833%;top:-19.5833%;transform:scale(var(--zs,1)) translate(var(--zx,0%),var(--zy,0%));transition:transform var(--dur-nivel) var(--ease)}
 .device.palco.real{width:calc(var(--palcoReal) + 20px)}
 .gaveta{margin:14px 0 0;padding:12px;background:var(--surface);border:1px solid var(--border);border-radius:12px;display:grid;gap:10px}
@@ -82,7 +88,6 @@ kbd{font:500 var(--fs-meta) Inter,sans-serif}
 .doca{display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:8px;margin:12px auto 0}
 /* F: esconde tudo menos o palco; o que recebe foco pelo Tab volta a aparecer */
 body.foco :is(.barra,.panel,.gaveta,.doca,.seg,.status,.mini):not(:focus-within){opacity:0}
-.panel{display:grid;gap:12px;align-content:start}
 .poses,.row-btns{display:flex;flex-wrap:wrap;gap:6px}
 .row-btns .btn.danger{margin-left:auto}
 .two{display:grid;grid-template-columns:repeat(auto-fit,minmax(11em,1fr));gap:8px}
@@ -101,7 +106,8 @@ body.foco :is(.barra,.panel,.gaveta,.doca,.seg,.status,.mini):not(:focus-within)
 .favs{display:flex;gap:12px;overflow-x:auto;padding-bottom:4px}
 /* espaço Formas (fase 3): biblioteca | tela com barra de ferramentas | rosto e módulos; a página não rola */
 .app.modoFormas{grid-template-columns:minmax(240px,300px) minmax(0,1fr) minmax(260px,320px);grid-template-rows:auto minmax(0,1fr);gap:12px;height:calc(100dvh - 53px);min-height:560px;padding-bottom:12px}
-.app.modoFormas>.panel,.app.modoFormas [data-mode=formas],.app.modoFormas .fWork{display:contents}
+.app.modoFormas>.panel,.app.modoFormas .janelaCorpo,.app.modoFormas [data-mode=formas],.app.modoFormas .fWork{display:contents}
+.app.modoFormas>.trilho,.app.modoFormas .janelaTopo,.app.modoFormas #dicaInicio{display:none}
 .app.modoFormas .stage{grid-column:3;grid-row:1;position:static}
 .fLib{grid-column:1;grid-row:1/3;display:flex;flex-direction:column;gap:12px;min-height:0}
 .fCanvas{grid-column:2;grid-row:1/3;display:flex;flex-direction:column;gap:8px;min-height:0}
@@ -115,14 +121,15 @@ body.foco :is(.barra,.panel,.gaveta,.doca,.seg,.status,.mini):not(:focus-within)
 .chipRow{display:flex;flex-wrap:wrap;gap:4px}
 @media(max-width:1280px){.app.modoFormas{grid-template-columns:236px minmax(0,1fr) 268px}}
 /* três larguras só (--vp-narrow 375, --vp-medium 768, --vp-wide 1280); deitado ou em pé pelo orientation */
-@media(max-width:1279.98px) and (orientation:landscape){.app{grid-template-columns:minmax(0,400px) minmax(300px,1fr)}}
-/* celular e tablet em pé: uma coluna; o nível fica logo abaixo do palco */
+@media(max-width:1279.98px) and (orientation:landscape){.app{grid-template-columns:auto minmax(0,1fr) minmax(300px,340px)}}
+/* celular e tablet em pé: uma coluna; o trilho vira barra no topo e a janela fica logo abaixo do bicho */
 @media(max-width:767.98px),(max-width:1279.98px) and (orientation:portrait){
  .app{display:flex;flex-direction:column;gap:12px}
+ .trilho{order:0;position:static;flex-direction:row;flex-wrap:wrap;justify-content:center;align-items:center;width:auto}
+ .panel{order:4;position:static;max-height:none;overflow:visible}
  .stage{display:contents}
  .stage>.device{order:1;--dw:min(60vw,320px);--palco:min(70vw,420px)}
- .gaveta{order:2;margin:0}.panel{order:3}.doca{order:4;margin:0 auto}.stage>.seg,.stage>.status,.stage>.mini{order:5;margin:0 auto}
- .migalhas a,.migalhas .mgSep{display:none}.migalhas a:nth-last-of-type(1){display:inline}
+ .doca{order:2;margin:0 auto}.gaveta{order:3;margin:0}.stage>.seg,.stage>.status,.stage>.mini{order:5;margin:0 auto}
  .poses{justify-content:center}.prev{grid-template-columns:repeat(2,minmax(0,1fr))}.ficha{grid-template-columns:minmax(0,1fr)}
  .app.modoFormas{height:auto;min-height:0}.fLib{max-height:70vh}.edStage{min-height:360px}
 }
@@ -133,6 +140,17 @@ h1{display:flex;align-items:baseline;flex-wrap:wrap;gap:4px 10px;font-size:17px;
 .marca{font-size:17px}
 .marca[hidden]{display:none}
 .versao{font:500 var(--fs-meta) Inter,sans-serif;color:var(--text-muted);letter-spacing:0}
+/* trilho e janela flutuantes (0.10.1, modo Foco do PDF): ícone sempre com nome */
+.tr{display:flex;flex-direction:column;align-items:center;gap:3px;min-height:56px;padding:6px 4px;border:1px solid transparent;border-radius:12px;background:transparent;color:var(--text-muted);font:500 var(--fs-meta) Inter,sans-serif;cursor:pointer;text-align:center}
+.tr svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round}
+.tr[aria-current=true]{background:var(--accent-soft);border-color:var(--accent);color:var(--text)}
+.tr[hidden]{display:none}
+.trFer{display:flex;flex-direction:column;gap:4px;margin-top:6px;padding-top:8px;border-top:1px solid var(--border)}
+.trFer[hidden]{display:none}
+.trT{font:600 12px Fredoka,sans-serif;color:var(--text);text-align:center}
+.trFim{margin-top:6px}
+.janelaTopo{position:sticky;top:0;z-index:2;display:flex;align-items:center;justify-content:space-between;gap:8px;min-height:44px;padding:4px 6px 4px 14px;background:var(--surface);border:1px solid var(--border-strong);border-radius:999px}
+.janelaT{font:600 14px Fredoka,sans-serif}
 /* navegação (fase 6b, DESIGN.md 7b) */
 .voltar{display:inline-flex;align-items:center;gap:4px;min-height:44px;min-width:44px;padding:0 12px 0 6px;border:1px solid var(--border-strong);border-radius:999px;background:transparent;color:var(--text);font:600 14px Fredoka,sans-serif;cursor:pointer}
 .migalhas{display:flex;align-items:center;gap:6px;flex-wrap:wrap;font-size:var(--fs-meta);color:var(--text-muted);min-width:0}
@@ -190,7 +208,7 @@ h3.modT{font:600 14px Fredoka,sans-serif;margin:12px 0 8px}
 .salvo.erro{color:var(--danger)}.salvo.erro i{background:var(--danger)}
 @keyframes nascer{from{opacity:0;transform:scale(.85)}to{opacity:1;transform:none}}
 .device.nascendo{animation:nascer var(--dur-birth) var(--ease)}
-.status{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;color:var(--text-muted);font-size:13px;margin:12px 2px 8px}
+.status{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;color:var(--text-muted);font-size:13px;margin:12px auto 8px;max-width:460px}
 .status b{color:var(--text);font-weight:500}
 #stCode,#code,.code{font-family:var(--mono);font-variant-numeric:normal}
 #code{letter-spacing:.03em}
@@ -329,6 +347,7 @@ input.sw::before{content:'';position:absolute;top:2px;left:2px;width:12px;height
 @media(hover:hover){
 .escolha:hover,.pose:hover,.mat:hover,.chipBtn:hover,.fRow:hover,.menuItem:hover{background:var(--surface-2);color:var(--text)}
 .escolha:hover{border-color:var(--text-muted)}
+.tr:not([aria-current=true]):hover{background:var(--surface-2);color:var(--text)}
 .voltar:hover{background:var(--surface-2)}
 .migalhas a:hover{color:var(--text)}
 .menuItem.perigo:hover{background:var(--danger-soft);color:var(--danger)}
@@ -361,13 +380,20 @@ input.sw:checked::before{transform:translateX(14px);background:var(--accent)}
 [data-mode=poses][data-fer=cor]>.grp:not(#tlGrp){display:none}
 /* modo Formas: a coluna do rosto mostra só o palco e as emoções */
 .app.modoFormas .editing,.app.modoFormas .gavTop{display:none}
-.app.modoFormas .stage>:not(.device):not(.gaveta){display:none}
+.app.modoFormas .stage>:not(.device):not(.gaveta):not(.doca){display:none}
+.app.modoFormas .doca{gap:6px;margin-top:8px}
 .app.modoFormas .device,.app.modoFormas .device.palco{width:170px}
 .app.modoFormas .gaveta{padding:8px;margin-top:8px}
 .app.modoFormas .poses{gap:4px}
 .app.modoFormas .pose{padding:0 9px;font-size:12px}
 @media(max-width:1280px){.ctxBar{gap:6px 10px}}
-@media(max-width:767.98px),(max-width:1279.98px) and (orientation:portrait){.pose{padding:0 10px;font-size:13px}.mini{justify-content:center}}
+@media(max-width:767.98px),(max-width:1279.98px) and (orientation:portrait){.pose{padding:0 10px;font-size:13px}.mini{justify-content:center}
+ /* trilho como barra no topo: ferramentas da parte na mesma linha */
+ .tr{min-width:64px}
+ .trFer{flex-direction:row;flex-wrap:wrap;justify-content:center;align-items:center;border-top:0;border-left:1px solid var(--border);padding:0 0 0 8px;margin:0}
+ .trFim{margin-top:0}
+ /* migalha em tela estreita: só o nível anterior e o atual */
+ .migalhas a:not(:nth-last-of-type(1)),.migalhas .mgSep{display:none}}
 /* Desfazer e Refazer na doca só quando não há teclado (mouse e teclado usam Ctrl+Z) */
 /* caneta e dedo: alvos de 44×44, bolinha do slider de 18 px, texto nunca abaixo de 12 px */
 @media(pointer:coarse){
@@ -399,13 +425,13 @@ input.sw:checked::before{transform:translateX(14px);background:var(--accent)}
 <div class="barra"><div class="barraIn">
   <button class="voltar" id="voltar" type="button" title="Voltar (Esc)" hidden><svg viewBox="0 0 20 20" width="20" height="20" aria-hidden="true"><path d="M12.5 4.5 7 10l5.5 5.5" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>Voltar</button>
   <nav class="migalhas" id="migalhas" aria-label="Onde você está"></nav>
-  <h1 class="marca" id="marca">Nebulosa <span class="versao" id="versao" title="Versão do editor">v0.10.0</span></h1>
+  <h1 class="marca" id="marca">Nebulosa <span class="versao" id="versao" title="Versão do editor">v0.10.1</span></h1>
   <span class="barraVao"></span>
   <span class="salvo" id="salvo" role="status" aria-live="polite"><i aria-hidden="true"></i><span id="salvoTxt">Sem mudanças</span></span>
   <span class="ferBar" id="ferBar" hidden>
     <button class="btn ghost sm" id="undo" title="Desfazer (Ctrl+Z)" disabled>Desfazer</button>
     <button class="btn ghost sm" id="redo" title="Refazer (Ctrl+Shift+Z)" disabled>Refazer</button>
-    <button class="btn sm" id="pronto" type="button" title="Pronto: volta um nível (a edição já está guardada)">Pronto</button>
+    <button class="btn ghost sm" id="pronto" type="button" title="Pronto: volta um nível (a edição já está guardada)">Pronto</button>
   </span>
   <button class="btn ghost sm maisBtn" id="mais" type="button" popovertarget="menuMais" aria-label="Mais opções" title="Mais opções">⋯</button>
   <div class="menu" id="menuMais" popover>
@@ -428,15 +454,33 @@ input.sw:checked::before{transform:translateX(14px);background:var(--accent)}
   <div class="row-btns"><button class="btn ghost" id="dlgRestNao" type="button">Manter minha espécie</button><button class="btn danger" id="resetSp" type="button" disabled>Restaurar espécie padrão</button></div>
 </dialog>
 <div class="app" data-nivel="inicio" tabindex="-1">
+  <!-- trilho flutuante da esquerda: grupos em cima; as ferramentas da parte escolhida aparecem embaixo -->
+  <nav class="trilho" id="trilho" aria-label="Ferramentas">
+    <button class="tr" type="button" data-ir="/" data-g=""><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3.5 9 10 3.5 16.5 9v7.5h-4.5v-4.5h-4v4.5H3.5z"/></svg><span>Início</span></button>
+    <button class="tr" type="button" data-ir="/rosto" data-g="rosto" title="Rosto (1 a 4 abrem as partes)"><svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="7"/><circle cx="7.5" cy="9" r="1"/><circle cx="12.5" cy="9" r="1"/><path d="M7.5 12.5q2.5 2 5 0"/></svg><span>Rosto</span></button>
+    <button class="tr" type="button" data-ir="/corpo" data-g="corpo"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M10 2.5c-1.5 2-2 3-2 4.5-3 1-4.5 3.5-4.5 6a6.5 6.5 0 0 0 13 0c0-2.5-1.5-5-4.5-6 0-1.5-.5-2.5-2-4.5z"/></svg><span>Corpo</span></button>
+    <button class="tr" type="button" data-ir="/jeito" data-g="jeito"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M10 16.5s-6-3.6-6-8a3.2 3.2 0 0 1 6-1.6 3.2 3.2 0 0 1 6 1.6c0 4.4-6 8-6 8z"/></svg><span>Jeito de ser</span></button>
+    <button class="tr" type="button" data-ir="/ceu" data-g="ceu" title="Céu (G)"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="m10 3 1.9 4.3 4.6.4-3.5 3 1.1 4.6L10 12.9l-4.1 2.4L7 10.7l-3.5-3 4.6-.4z"/></svg><span>Céu</span></button>
+    <div class="trFer" id="trFer" hidden>
+      <span class="trT" id="trFerT">Olhos</span>
+      <button class="tr" type="button" data-fer="forma"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M4 16l1-4 8-8 3 3-8 8z"/><path d="M11.5 5.5l3 3"/></svg><span>Forma</span></button>
+      <button class="tr" type="button" data-fer="cor"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M10 3s-5 5.5-5 9a5 5 0 0 0 10 0c0-3.5-5-9-5-9z"/></svg><span>Cor</span></button>
+      <button class="tr" type="button" data-fer="efeitos"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M10 3v4M10 13v4M3 10h4M13 10h4M5.5 5.5l2 2M12.5 12.5l2 2M14.5 5.5l-2 2M7.5 12.5l-2 2"/></svg><span>Efeitos</span></button>
+      <button class="tr" type="button" data-fer="animar"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3 15h14M5 15V9M9 15V5M13 15v-7"/></svg><span>Animar</span></button>
+    </div>
+    <button class="tr trFim" type="button" data-ir="/testar" data-g="testar" title="Testar: estímulos e comportamento"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M8 3h4M8.5 3v5L4.5 15a1.5 1.5 0 0 0 1.3 2h8.4a1.5 1.5 0 0 0 1.3-2L11.5 8V3"/></svg><span>Testar</span></button>
+  </nav>
   <section class="stage">
     <div class="device" id="device"><canvas id="cv" aria-label="O rosto do bicho. Toque numa parte para editar"></canvas><svg class="alvo" id="alvo" aria-hidden="true"></svg></div>
+    <!-- doca: sortear sempre junto do bicho, em todas as telas -->
+    <div class="doca">
+      <button class="btn" id="roll" type="button" title="Sortear rosto (N)">Sortear rosto <kbd>N</kbd></button>
+      <button class="btn ghost" id="rollCorpo" type="button" title="Sortear corpo (B)">Sortear corpo <kbd>B</kbd></button>
+      <button class="btn ghost" id="shakeBtn" type="button">Chacoalhar!</button>
+    </div>
     <div class="gaveta" id="gaveta">
       <div class="gavTop"><b class="emoChip" id="poseName">Neutro</b><span class="gavTxt" id="emoTxt">Escolha uma emoção para gravar mudanças nela</span></div>
       <div class="poses" id="poses" role="group" aria-label="Emoções"></div>
-    </div>
-    <div class="doca">
-      <button class="btn ghost" id="testar" type="button" data-ir="/testar">Testar</button>
-      <button class="btn ghost" id="shakeBtn">Chacoalhar!</button>
     </div>
     <div class="seg" id="vista" role="group" aria-label="Visualização"><button data-v="tela" aria-pressed="true">Só o rosto</button><button data-v="chaveiro" aria-pressed="false">Com o corpo</button></div>
     <div class="status"><span id="stCode"></span><button class="btn ghost sm" id="real" title="Alterna entre o tamanho real da tela e ampliado">1:1</button></div>
@@ -449,21 +493,11 @@ input.sw:checked::before{transform:translateX(14px);background:var(--accent)}
   </section>
 
   <section class="panel">
+    <!-- janela flutuante da direita: as opções da tela atual -->
+    <div class="janelaTopo"><span class="janelaT" id="janelaT">Este bicho</span><button class="btn ghost sm" id="janelaRecolher" type="button" aria-expanded="true" aria-controls="janelaCorpo" title="Recolher a janela">Recolher</button></div>
+    <div class="janelaCorpo" id="janelaCorpo">
     <div class="editing" id="editing"></div>
-
-    <!-- INÍCIO: o que você quer mexer? -->
-    <div data-mode="inicio" hidden>
-      <h2 class="nivelT">O que você quer mexer?</h2>
-      <div class="escolhas">
-        <button class="escolha" type="button" data-ir="/rosto"><span class="eT">Rosto</span><span class="eH">Olhos, pupilas, boca, bochechas</span></button>
-        <button class="escolha" type="button" data-ir="/corpo"><span class="eT">Corpo</span><span class="eH">Case, cor e material</span></button>
-        <button class="escolha" type="button" data-ir="/jeito"><span class="eT">Jeito de ser</span><span class="eH">Personalidade e emoções</span></button>
-        <button class="escolha" type="button" data-ir="/ceu"><span class="eT">Céu</span><span class="eH">A série inteira</span></button>
-      </div>
-      <div class="sorteios"><button class="btn" id="roll" type="button">Sortear rosto <kbd>N</kbd></button><button class="btn ghost" id="rollCorpo" type="button">Sortear corpo <kbd>B</kbd></button></div>
-      <p class="h">Toque numa parte do bicho para ir direto a ela.</p>
-      <button class="btn ghost sm" type="button" data-ir="/ficha">Ficha e DNA do bicho</button>
-    </div>
+    <p class="h" id="dicaInicio">Escolha no trilho de ferramentas o que mexer, ou toque numa parte do bicho para ir direto a ela.</p>
 
     <!-- GRUPO: qual parte? -->
     <div data-mode="grupo" hidden>
@@ -550,12 +584,7 @@ input.sw:checked::before{transform:translateX(14px);background:var(--accent)}
     <div data-mode="parte" hidden>
       <div class="grp">
         <h2 class="nivelT" id="parteT">Olhos</h2>
-        <div class="escolhas quatro" id="parteFer">
-          <button class="escolha" type="button" data-fer="forma"><span class="eT">Forma</span><span class="eH">Desenhar no editor de formas</span></button>
-          <button class="escolha" type="button" data-fer="cor"><span class="eT">Cor</span><span class="eH">A cor na emoção, sempre chapada</span></button>
-          <button class="escolha" type="button" data-fer="efeitos"><span class="eT">Efeitos</span><span class="eH">Onda, pulso, tremor e mais</span></button>
-          <button class="escolha" type="button" data-fer="animar"><span class="eT">Animar</span><span class="eH">A linha do tempo desta parte</span></button>
-        </div>
+        <p class="h">Forma, Cor, Efeitos e Animar desta parte ficam no trilho de ferramentas.</p>
         <h3 class="modT">Este bicho tem</h3>
         <div id="parteTem"></div>
         <h3 class="modT">Na espécie</h3>
@@ -784,6 +813,7 @@ input.sw:checked::before{transform:translateX(14px);background:var(--accent)}
         <div class="err" id="arqMsg" style="color:var(--acc)"></div>
       </div>
     </div>
+    </div><!-- fim da janelaCorpo -->
   </section>
 </div>
 
@@ -1306,10 +1336,10 @@ function irRota(r,trocar){if(r===rotaAtual&&!trocar)return;history[trocar?'repla
 // sobe um nível; se viemos de lá, é o mesmo que o voltar do navegador (a pilha fica certa no Android)
 function voltar(){if(rotaAtual==='/'||rotaAtual==null)return;const p=pai(rotaAtual);if(history.state&&history.state.de===p)history.back();else irRota(p,true)}
 const rolagem={}; // ao voltar, a tela de cima reaparece na mesma rolagem
-function aplicarRota(){if(rotaAtual!=null)rolagem[rotaAtual]=scrollY;let r=rotaDoEndereco(),s=segs(r),[g,p,f]=s,nivel='inicio',modo='inicio';
+function aplicarRota(){if(rotaAtual!=null)rolagem[rotaAtual]=scrollY;let r=rotaDoEndereco(),s=segs(r),[g,p,f]=s,nivel='inicio',modo='criar';
  if(!s.length){}
  else if(s.length===1&&g==='ceu'){nivel='grupo';modo='galeria'}
- else if(s.length===1&&({ficha:1,especie:1,testar:1})[g]){nivel='parte';modo={ficha:'criar',especie:'especie',testar:'sim'}[g]}
+ else if(s.length===1&&({especie:1,testar:1})[g]){nivel='parte';modo={especie:'especie',testar:'sim'}[g]}
  else if(s.length===1&&GRUPOS[g]){nivel='grupo';modo='grupo'}
  else if(g==='rosto'&&ROTA_PARTE[p]&&s.length===2){nivel='parte';modo='parte';st.parte=ROTA_PARTE[p]}
  else if(g==='rosto'&&ROTA_PARTE[p]&&s.length===3&&fersDaParte(ROTA_PARTE[p]).includes(f)){nivel='ferramenta';st.parte=ROTA_PARTE[p];modo=f==='forma'||f==='efeitos'?'formas':'poses'}
@@ -1327,6 +1357,11 @@ function aplicarRota(){if(rotaAtual!=null)rolagem[rotaAtual]=scrollY;let r=rotaD
  else if(g==='rosto'&&f==='efeitos')abrirFormas(true,'#mFxT');
  else if(g==='rosto'&&f==='cor'){const arr=SP.emocoes[st.editPose].faixas[TL.destaque]||[];TL.sel=arr.length?{f:TL.destaque,i:0}:null;TL.t=0;renderPoseEditor()}
  renderMigalhas(s);$('#voltar').hidden=!s.length;$('#marca').hidden=!!s.length;$('#ferBar').hidden=nivel!=='ferramenta';
+ // trilho: grupo atual marcado; as ferramentas aparecem quando há uma parte do rosto escolhida
+ for(const b of $$('#trilho [data-g]'))b.setAttribute('aria-current',b.dataset.g===(g||'')?'true':'false');
+ const comParte=g==='rosto'&&!!ROTA_PARTE[p];$('#trFer').hidden=!comParte;
+ if(comParte){$('#trFerT').textContent=PARTE_NOME[st.parte];for(const b of $$('#trFer [data-fer]')){b.hidden=!fersDaParte(st.parte).includes(b.dataset.fer);b.setAttribute('aria-current',b.dataset.fer===f?'true':'false')}}
+ $('#janelaT').textContent=s.length?NOMES[s[s.length-1]]||'':'Este bicho';$('#dicaInicio').hidden=!!s.length;
  zoomPalco(modo==='parte'||(g==='rosto'&&modo==='poses')?st.parte:null);
  document.title=s.length?'Nebulosa: '+NOMES[s[s.length-1]]:'Nebulosa';
  const foco=document.activeElement;if(!foco||foco===document.body||foco.closest('[hidden]'))$('.app').focus({preventScroll:true});
@@ -1354,7 +1389,6 @@ function formasDaParte(sl){const ft=fTipo;fTipo=sl;try{return itensForma()}final
 function formaDoBicho(sl,L){const id=st.ph[SLOT_PH[sl]];return id&&SP.formas[id]?L.find(i=>i.kind==='draw'&&i.ref===id):L.find(i=>i.kind==='sys'&&i.name===st.ph.cat[PARTE_CAT[sl]])}
 function renderParte(){const sl=st.parte,ph=st.ph;if(!PARTE_NOME[sl])return;
  $('#parteT').textContent=PARTE_NOME[sl];
- for(const b of $$('#parteFer [data-fer]'))b.hidden=!fersDaParte(sl).includes(b.dataset.fer);
  $('#pTrocar').hidden=!temSlot(sl);$('#parteBoch').hidden=sl!=='bochecha';
  if(!temSlot(sl)){// contorno e terceiro olho: não têm forma desenhada; mostram o traço e a chance na espécie
   const G=sl==='contorno'?SP.forma.find(x=>x.id==='contour'):null,R=sl==='terceiro'?SP.raridades.find(x=>x.id==='terceiro'):null;
@@ -1377,7 +1411,9 @@ function abrirFormas(este,foco){const sl=st.parte;if(!temSlot(sl))return;if(st.m
 let trocaIdx=-1;
 $('#pTrocar').addEventListener('click',()=>{const sl=st.parte,L=formasDaParte(sl).filter(i=>i.kind==='draw'&&SHAPES[i.ref]);if(!L.length)return;trocaIdx=(trocaIdx+1)%L.length;PREVIEW_SHAPE={slot:sl,id:L[trocaIdx].ref};toast(`Vendo ${L[trocaIdx].name} no bicho. O DNA continua decidindo a forma.`)});
 document.addEventListener('click',e=>{const a=e.target.closest('[data-ir]');if(!a)return;e.preventDefault();const m=a.closest('[popover]');if(m)m.hidePopover();irRota(a.dataset.ir)});
-$('#parteFer').addEventListener('click',e=>{const b=e.target.closest('[data-fer]');if(b)irRota(rotaAtual+'/'+b.dataset.fer)});
+$('#trFer').addEventListener('click',e=>{const b=e.target.closest('[data-fer]');if(b)irRota('/rosto/'+PARTE_ROTA[st.parte]+'/'+b.dataset.fer)});
+// a janela da direita recolhe para uma pílula com o nome (o bicho fica com mais espaço)
+$('#janelaRecolher').addEventListener('click',e=>{const ab=e.currentTarget.getAttribute('aria-expanded')==='true';e.currentTarget.setAttribute('aria-expanded',!ab);e.currentTarget.textContent=ab?'Abrir':'Recolher';e.currentTarget.title=ab?'Abrir a janela':'Recolher a janela';$('#janelaCorpo').hidden=ab;$('.panel').classList.toggle('recolhida',ab)});
 $('#voltar').addEventListener('click',voltar);$('#pronto').addEventListener('click',voltar);
 $('#rollCorpo').addEventListener('click',()=>{genBody();if(view!=='chaveiro')setView('chaveiro')});
 $('#menuMais').addEventListener('click',e=>{if(e.target.closest('.menuItem')&&!e.target.hasAttribute('popovertarget'))$('#menuMais').hidePopover()});

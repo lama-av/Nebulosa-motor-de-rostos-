@@ -2,7 +2,7 @@
 
 Arquivo de passagem de contexto. Leia antes de mexer no código, seja você, um colaborador ou um assistente de IA no VS Code. Atualize ao fim de cada sessão de trabalho.
 
-**Última atualização:** 01/12/2026 · **Versão do editor:** 0.10.0 (branch local `ux/modernizacao`, tags locais v0.3.0 a v0.10.0, sem push) · **Tarefa em andamento:** modernização da UI, ver `docs/TAREFA-UX-AGENTE.md`. Fases 0 a 6b feitas; **save v2** (`formatoSave: 2`, `emocoes`; `poses` continua espelhando o primeiro quadro). Parado no ponto de checagem da Fase 6b (hierarquia de navegação). (Tentativa anterior guardada na branch local `ux/tentativa-1`.)
+**Última atualização:** 01/12/2026 · **Versão do editor:** 0.10.1 (branch local `ux/modernizacao`, tags locais v0.3.0 a v0.10.1, sem push; layout modo Foco: trilho `#trilho` à esquerda, palco no meio com a doca Sortear rosto/corpo sempre junto, janela `.panel` flutuante à direita) · **Tarefa em andamento:** modernização da UI, ver `docs/TAREFA-UX-AGENTE.md`. Fases 0 a 6b feitas; **save v2** (`formatoSave: 2`, `emocoes`; `poses` continua espelhando o primeiro quadro). Parado no ponto de checagem da Fase 6b (hierarquia de navegação). (Tentativa anterior guardada na branch local `ux/tentativa-1`.)
 
 ## Regra de ouro para IAs (desde 0.2.3)
 
